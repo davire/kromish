@@ -1,0 +1,1179 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+
+import org.kde.bluezqt as BluezQt
+import org.kde.networkmanager as NM
+import org.kde.notificationmanager as NMNotifications
+import org.kde.plasma.networkmanagement as PlasmaNM
+import org.kde.plasma.private.brightnesscontrolplugin as Brightness
+import org.kde.plasma.private.sessions as Sessions
+import org.kde.plasma.private.volume as PulseAudio
+
+Item {
+    id: qsRoot
+
+    property string subpage: "main" // main, network, bluetooth, audio, display, cast, focus, quickshare
+    property bool powerMenuOpen: false
+    property bool liveCaptions: false
+    property int focusMinutes: 25
+    property bool focusRunning: false
+    property int focusSecondsLeft: 25 * 60
+    property string quickShareMode: "contacts" // devices, contacts, hidden
+    property bool quickShareVisibleAll: false
+    property bool quickShareEnabled: true
+    property int batteryPercent: 100
+    property string batteryLabel: "Batterie pleine"
+
+    signal closeRequested()
+    signal runCommand(string cmd)
+
+    // Backends
+    PlasmaNM.EnabledConnections { id: nmEnabled }
+    PlasmaNM.NetworkStatus { id: nmStatus }
+    PlasmaNM.Handler { id: nmHandler }
+
+    NMNotifications.Settings { id: notifSettings }
+
+    PulseAudio.SinkModel { id: sinkModel }
+    PulseAudio.SourceModel { id: sourceModel }
+
+    Brightness.ScreenBrightnessControl { id: brightnessControl }
+
+    Sessions.SessionManagement { id: sessionMgmt }
+
+    BluezQt.DevicesModel { id: btDevicesModel }
+
+    readonly property bool wifiEnabled: nmEnabled.wirelessEnabled
+    readonly property bool btPowered: BluezQt.Manager.bluetoothOperational
+    readonly property var defaultSink: sinkModel.defaultSink
+    readonly property real currentVolume: defaultSink ? Math.min(1.0, defaultSink.volume / 65536.0) : 0.5
+    readonly property bool volumeMuted: defaultSink ? defaultSink.muted : false
+    readonly property real currentBrightness: {
+        if (brightnessControl.displays && brightnessControl.displays.length > 0) {
+            var d = brightnessControl.displays[0]
+            return d.maxBrightness > 0 ? d.brightness / d.maxBrightness : 0.8
+        }
+        return 0.8
+    }
+
+    Timer {
+        id: focusTimer
+        interval: 1000
+        repeat: true
+        running: qsRoot.focusRunning
+        onTriggered: {
+            if (qsRoot.focusSecondsLeft > 0) {
+                qsRoot.focusSecondsLeft--
+            } else {
+                qsRoot.focusRunning = false
+            }
+        }
+    }
+
+    // ========================
+    // MAIN QUICK SETTINGS PAGE
+    // ========================
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+        visible: qsRoot.subpage === "main"
+
+        // 2-column Feature Tile Grid
+        GridLayout {
+            id: tileGrid
+            Layout.fillWidth: true
+            columns: 2
+            columnSpacing: 10
+            rowSpacing: 10
+            readonly property int halfWidth: Math.max(165, Math.floor((qsRoot.width - 10) / 2))
+
+            // Row 1 Left: Wi-Fi Tile
+            Rectangle {
+                Layout.preferredWidth: tileGrid.halfWidth
+                Layout.minimumWidth: tileGrid.halfWidth
+                Layout.maximumWidth: tileGrid.halfWidth
+                Layout.preferredHeight: 60
+                radius: 18
+                color: qsRoot.wifiEnabled ? "#A8C7FA" : "#E6EBF1"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 10
+
+                    ChromeIcons {
+                        name: qsRoot.wifiEnabled ? "wifi" : "wifi-off"
+                        size: 20
+                        color: qsRoot.wifiEnabled ? "#041E49" : "#1F1F1F"
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text {
+                            Layout.fillWidth: true
+                            text: nmStatus.activeConnections !== "" ? nmStatus.activeConnections : (qsRoot.wifiEnabled ? "Wi-Fi" : "Désactivé")
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                            color: qsRoot.wifiEnabled ? "#041E49" : "#1F1F1F"
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsRoot.wifiEnabled ? (nmStatus.networkStatus || "Connecté") : "Appuyer pour activer"
+                            font.pixelSize: 11
+                            color: qsRoot.wifiEnabled ? "#041E49" : "#444746"
+                            opacity: 0.85
+                            elide: Text.ElideRight
+                        }
+                    }
+                    ChromeIcons {
+                        name: "forward"
+                        size: 16
+                        color: qsRoot.wifiEnabled ? "#041E49" : "#444746"
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: function(mouse) {
+                        if (mouse.x > width - 38) {
+                            qsRoot.subpage = "network"
+                        } else {
+                            nmHandler.enableWireless(!qsRoot.wifiEnabled)
+                        }
+                    }
+                }
+            }
+
+            // Row 1 Right: Split Capture d'écran + Ne pas déranger
+            RowLayout {
+                Layout.preferredWidth: tileGrid.halfWidth
+                Layout.minimumWidth: tileGrid.halfWidth
+                Layout.maximumWidth: tileGrid.halfWidth
+                Layout.preferredHeight: 60
+                Layout.minimumHeight: 60
+                Layout.maximumHeight: 60
+                spacing: 8
+
+                // Capture d'écran
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 18
+                    color: capMouse.containsMouse ? "#DCE2E9" : "#E6EBF1"
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        width: parent.width - 8
+                        spacing: 2
+                        ChromeIcons {
+                            Layout.alignment: Qt.AlignHCenter
+                            name: "screenshot"
+                            size: 18
+                            color: "#1F1F1F"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "Capture\nd'écran"
+                            font.pixelSize: 10
+                            lineHeight: 0.95
+                            color: "#1F1F1F"
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: capMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            qsRoot.closeRequested()
+                            qsRoot.runCommand("spectacle -r")
+                        }
+                    }
+                }
+
+                // Ne pas déranger
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 18
+                    color: notifSettings.doNotDisturb ? "#A8C7FA" : (dndMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        width: parent.width - 8
+                        spacing: 2
+                        ChromeIcons {
+                            Layout.alignment: Qt.AlignHCenter
+                            name: "dnd"
+                            size: 18
+                            color: notifSettings.doNotDisturb ? "#041E49" : "#1F1F1F"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            text: "Ne pas\ndéranger"
+                            font.pixelSize: 10
+                            lineHeight: 0.95
+                            color: notifSettings.doNotDisturb ? "#041E49" : "#1F1F1F"
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: dndMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: notifSettings.doNotDisturb = !notifSettings.doNotDisturb
+                    }
+                }
+            }
+
+            // Row 2 Left: Bluetooth Tile
+            Rectangle {
+                Layout.preferredWidth: tileGrid.halfWidth
+                Layout.minimumWidth: tileGrid.halfWidth
+                Layout.maximumWidth: tileGrid.halfWidth
+                Layout.preferredHeight: 60
+                radius: 18
+                color: qsRoot.btPowered ? "#A8C7FA" : "#E6EBF1"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 10
+
+                    ChromeIcons {
+                        name: "bluetooth"
+                        size: 20
+                        color: qsRoot.btPowered ? "#041E49" : "#1F1F1F"
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Bluetooth"
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                            color: qsRoot.btPowered ? "#041E49" : "#1F1F1F"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsRoot.btPowered ? "Activé" : "Désactivé"
+                            font.pixelSize: 11
+                            color: qsRoot.btPowered ? "#041E49" : "#444746"
+                            opacity: 0.85
+                        }
+                    }
+                    ChromeIcons {
+                        name: "forward"
+                        size: 16
+                        color: qsRoot.btPowered ? "#041E49" : "#444746"
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: function(mouse) {
+                        if (mouse.x > width - 38) {
+                            qsRoot.subpage = "bluetooth"
+                        } else {
+                            BluezQt.Manager.bluetoothBlocked = qsRoot.btPowered
+                        }
+                    }
+                }
+            }
+
+            // Row 2 Right: Caster l'écran
+            Rectangle {
+                Layout.preferredWidth: tileGrid.halfWidth
+                Layout.minimumWidth: tileGrid.halfWidth
+                Layout.maximumWidth: tileGrid.halfWidth
+                Layout.preferredHeight: 60
+                radius: 18
+                color: castMouse.containsMouse ? "#DCE2E9" : "#E6EBF1"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 10
+
+                    ChromeIcons { name: "cast"; size: 20; color: "#1F1F1F" }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Caster l'écran"
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                            color: "#1F1F1F"
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Appareils dispo..."
+                            font.pixelSize: 11
+                            color: "#444746"
+                            elide: Text.ElideRight
+                        }
+                    }
+                    ChromeIcons { name: "forward"; size: 16; color: "#444746" }
+                }
+
+                MouseArea {
+                    id: castMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: qsRoot.subpage = "cast"
+                }
+            }
+
+            // Row 3 Left: Sans distractions
+            Rectangle {
+                Layout.preferredWidth: tileGrid.halfWidth
+                Layout.minimumWidth: tileGrid.halfWidth
+                Layout.maximumWidth: tileGrid.halfWidth
+                Layout.preferredHeight: 60
+                radius: 18
+                color: qsRoot.focusRunning ? "#A8C7FA" : (focusMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 10
+
+                    ChromeIcons {
+                        name: "focus"
+                        size: 20
+                        color: qsRoot.focusRunning ? "#041E49" : "#1F1F1F"
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Sans distractions"
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                            color: qsRoot.focusRunning ? "#041E49" : "#1F1F1F"
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            visible: qsRoot.focusRunning
+                            text: Math.floor(qsRoot.focusSecondsLeft / 60) + " min restantes"
+                            font.pixelSize: 11
+                            color: "#041E49"
+                        }
+                    }
+                    ChromeIcons {
+                        name: "forward"
+                        size: 16
+                        color: qsRoot.focusRunning ? "#041E49" : "#444746"
+                    }
+                }
+
+                MouseArea {
+                    id: focusMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: qsRoot.subpage = "focus"
+                }
+            }
+
+            // Row 3 Right: Quick Share
+            Rectangle {
+                Layout.preferredWidth: tileGrid.halfWidth
+                Layout.minimumWidth: tileGrid.halfWidth
+                Layout.maximumWidth: tileGrid.halfWidth
+                Layout.preferredHeight: 60
+                radius: 18
+                color: qsRoot.quickShareEnabled ? "#A8C7FA" : "#E6EBF1"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 10
+
+                    ChromeIcons {
+                        name: "quickshare"
+                        size: 20
+                        color: qsRoot.quickShareEnabled ? "#041E49" : "#1F1F1F"
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Quick Share"
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                            color: qsRoot.quickShareEnabled ? "#041E49" : "#1F1F1F"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsRoot.quickShareEnabled ? "Contacts" : "Désactivé"
+                            font.pixelSize: 11
+                            color: qsRoot.quickShareEnabled ? "#041E49" : "#444746"
+                        }
+                    }
+                    ChromeIcons {
+                        name: "forward"
+                        size: 16
+                        color: qsRoot.quickShareEnabled ? "#041E49" : "#444746"
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: qsRoot.subpage = "quickshare"
+                }
+            }
+        }
+
+        // Volume Slider Row
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            MaterialSlider {
+                Layout.fillWidth: true
+                value: qsRoot.currentVolume
+                iconName: qsRoot.volumeMuted ? "volume-mute" : "volume"
+                muted: qsRoot.volumeMuted
+                onIconClicked: {
+                    if (qsRoot.defaultSink) qsRoot.defaultSink.muted = !qsRoot.defaultSink.muted
+                }
+                onMoved: function(newVal) {
+                    if (qsRoot.defaultSink) {
+                        qsRoot.defaultSink.muted = false
+                        qsRoot.defaultSink.volume = Math.round(newVal * 65536)
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
+                radius: 16
+                color: capToggleMouse.containsMouse ? "#DCE2E9" : "transparent"
+                ChromeIcons {
+                    anchors.centerIn: parent
+                    name: "captions"
+                    size: 18
+                    color: qsRoot.liveCaptions ? "#0B57D0" : "#444746"
+                }
+                MouseArea {
+                    id: capToggleMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: qsRoot.liveCaptions = !qsRoot.liveCaptions
+                }
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 32
+                radius: 14
+                color: audioMoreMouse.containsMouse ? "#DCE2E9" : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: "#444746" }
+                MouseArea {
+                    id: audioMoreMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: qsRoot.subpage = "audio"
+                }
+            }
+        }
+
+        // Brightness Slider Row
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            MaterialSlider {
+                Layout.fillWidth: true
+                value: qsRoot.currentBrightness
+                iconName: "brightness"
+                onMoved: function(newVal) {
+                    if (brightnessControl.displays && brightnessControl.displays.length > 0) {
+                        var d = brightnessControl.displays[0]
+                        brightnessControl.setBrightness(d.displayName, Math.round(newVal * d.maxBrightness))
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
+                radius: 16
+                color: nlMouse.containsMouse ? "#DCE2E9" : "transparent"
+                ChromeIcons {
+                    anchors.centerIn: parent
+                    name: "nightlight"
+                    size: 18
+                    color: Brightness.NightLightInhibitor.inhibited ? "#444746" : "#0B57D0"
+                }
+                MouseArea {
+                    id: nlMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Brightness.NightLightInhibitor.toggleInhibition()
+                }
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 32
+                radius: 14
+                color: dispMoreMouse.containsMouse ? "#DCE2E9" : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: "#444746" }
+                MouseArea {
+                    id: dispMoreMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: qsRoot.subpage = "display"
+                }
+            }
+        }
+
+        Item { Layout.fillHeight: true }
+
+        // Power Menu Inline Popover (when open)
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 44
+            radius: 14
+            color: "#FFFFFF"
+            visible: qsRoot.powerMenuOpen
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.margins: 6
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        { label: "Verrouiller", action: "lock" },
+                        { label: "Déconnecter", action: "logout" },
+                        { label: "Redémarrer", action: "reboot" },
+                        { label: "Éteindre", action: "shutdown" }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: 10
+                        color: pwrItemMouse.containsMouse ? "#E1E6EC" : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: "#1F1F1F"
+                        }
+                        MouseArea {
+                            id: pwrItemMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                qsRoot.powerMenuOpen = false
+                                if (modelData.action === "lock") sessionMgmt.lock()
+                                else if (modelData.action === "logout") sessionMgmt.requestLogout()
+                                else if (modelData.action === "reboot") sessionMgmt.requestReboot()
+                                else if (modelData.action === "shutdown") sessionMgmt.requestShutdown()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom Footer Bar
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Rectangle {
+                Layout.preferredWidth: 52
+                Layout.preferredHeight: 32
+                radius: 16
+                color: pwrMouse.containsMouse || qsRoot.powerMenuOpen ? "#DCE2E9" : "#E6EBF1"
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: 4
+                    ChromeIcons { name: "power"; size: 16; color: "#1F1F1F" }
+                    ChromeIcons { name: "down"; size: 12; color: "#444746" }
+                }
+                MouseArea {
+                    id: pwrMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: qsRoot.powerMenuOpen = !qsRoot.powerMenuOpen
+                }
+            }
+
+            Item { Layout.fillWidth: true }
+
+            Text {
+                text: qsRoot.batteryLabel
+                font.pixelSize: 12
+                color: "#444746"
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
+                radius: 16
+                color: mainGearMouse.containsMouse ? "#DCE2E9" : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 18; color: "#1F1F1F" }
+                MouseArea {
+                    id: mainGearMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        qsRoot.closeRequested()
+                        qsRoot.runCommand("systemsettings")
+                    }
+                }
+            }
+        }
+    }
+
+    // ========================
+    // SUBPAGE: AUDIO
+    // ========================
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+        visible: qsRoot.subpage === "audio"
+
+        SubpageHeader {
+            title: "Audio"
+            onBackClicked: qsRoot.subpage = "main"
+            onSettingsClicked: {
+                qsRoot.closeRequested()
+                qsRoot.runCommand("systemsettings kcm_pulseaudio")
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 54
+            radius: 18
+            color: "#F8FAFD"
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 12
+                ChromeIcons { name: "captions"; size: 20; color: "#1F1F1F" }
+                Text {
+                    Layout.fillWidth: true
+                    text: "Sous-titres instantanés"
+                    font.pixelSize: 13
+                    color: "#1F1F1F"
+                }
+                PillSwitch {
+                    checked: qsRoot.liveCaptions
+                    onToggled: qsRoot.liveCaptions = !qsRoot.liveCaptions
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 18
+            color: "#F8FAFD"
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 10
+
+                Text { text: "Sortie"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+                MaterialSlider {
+                    Layout.fillWidth: true
+                    value: qsRoot.currentVolume
+                    iconName: qsRoot.volumeMuted ? "volume-mute" : "volume"
+                    muted: qsRoot.volumeMuted
+                    onMoved: function(v) {
+                        if (qsRoot.defaultSink) qsRoot.defaultSink.volume = Math.round(v * 65536)
+                    }
+                }
+
+                Text { text: "Entrée"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+                MaterialSlider {
+                    Layout.fillWidth: true
+                    value: sourceModel.defaultSource ? Math.min(1.0, sourceModel.defaultSource.volume / 65536.0) : 0.4
+                    iconName: "volume"
+                    muted: sourceModel.defaultSource ? sourceModel.defaultSource.muted : true
+                    onMoved: function(v) {
+                        if (sourceModel.defaultSource) sourceModel.defaultSource.volume = Math.round(v * 65536)
+                    }
+                }
+                Item { Layout.fillHeight: true }
+            }
+        }
+    }
+
+    // ========================
+    // SUBPAGE: ÉCRAN (DISPLAY)
+    // ========================
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+        visible: qsRoot.subpage === "display"
+
+        SubpageHeader {
+            title: "Écran"
+            onBackClicked: qsRoot.subpage = "main"
+            onSettingsClicked: {
+                qsRoot.closeRequested()
+                qsRoot.runCommand("systemsettings kcm_kscreen")
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 68
+                radius: 18
+                color: !Brightness.NightLightInhibitor.inhibited ? "#A8C7FA" : "#F8FAFD"
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 10
+                    ChromeIcons { name: "nightlight"; size: 20; color: "#1F1F1F" }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text { text: "Éclairage nocturne"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F"; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: Brightness.NightLightInhibitor.inhibited ? "Désactivé" : "Activé"; font.pixelSize: 11; color: "#444746" }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: Brightness.NightLightInhibitor.toggleInhibition()
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 68
+                radius: 18
+                color: Brightness.DarkModeControl.darkMode ? "#A8C7FA" : "#F8FAFD"
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 14
+                    spacing: 10
+                    ChromeIcons { name: "darkmode"; size: 20; color: "#1F1F1F" }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text { text: "Thème sombre"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F"; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: Brightness.DarkModeControl.darkMode ? "Activé" : "Désactivé"; font.pixelSize: 11; color: "#444746" }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        var targetScheme = Brightness.DarkModeControl.darkMode ? "ChromeOSLight" : "BreezeDark"
+                        qsRoot.runCommand("plasma-apply-colorscheme " + targetScheme)
+                    }
+                }
+            }
+        }
+
+        MaterialSlider {
+            Layout.fillWidth: true
+            value: qsRoot.currentBrightness
+            iconName: "brightness"
+            onMoved: function(v) {
+                if (brightnessControl.displays && brightnessControl.displays.length > 0) {
+                    var d = brightnessControl.displays[0]
+                    brightnessControl.setBrightness(d.displayName, Math.round(v * d.maxBrightness))
+                }
+            }
+        }
+
+        Item { Layout.fillHeight: true }
+    }
+
+    // ========================
+    // SUBPAGE: RÉSEAU (WIFI)
+    // ========================
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+        visible: qsRoot.subpage === "network"
+
+        SubpageHeader {
+            title: "Réseau"
+            onBackClicked: qsRoot.subpage = "main"
+            onSettingsClicked: {
+                qsRoot.closeRequested()
+                qsRoot.runCommand("systemsettings kcm_networkmanagement")
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 54
+            radius: 18
+            color: "#F8FAFD"
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 12
+                ChromeIcons { name: "wifi"; size: 20; color: "#1F1F1F" }
+                Text { Layout.fillWidth: true; text: "Wi-Fi"; font.pixelSize: 14; font.weight: Font.Medium; color: "#1F1F1F" }
+                PillSwitch {
+                    checked: qsRoot.wifiEnabled
+                    onToggled: nmHandler.enableWireless(!qsRoot.wifiEnabled)
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 18
+            color: "#F8FAFD"
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 10
+                Text { text: "Réseaux connus"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
+                    visible: nmStatus.activeConnections !== ""
+                    ChromeIcons { name: "wifi"; size: 18; color: "#1F1F1F" }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text { text: nmStatus.activeConnections; font.pixelSize: 13; color: "#1F1F1F" }
+                        Text { text: "Connecté"; font.pixelSize: 11; color: "#137333" }
+                    }
+                }
+                Text {
+                    visible: nmStatus.activeConnections === ""
+                    text: qsRoot.wifiEnabled ? "Aucun réseau connecté" : "Wi-Fi désactivé"
+                    font.pixelSize: 13
+                    color: "#5F6368"
+                }
+                Item { Layout.fillHeight: true }
+            }
+        }
+    }
+
+    // ========================
+    // SUBPAGE: BLUETOOTH
+    // ========================
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+        visible: qsRoot.subpage === "bluetooth"
+
+        SubpageHeader {
+            title: "Bluetooth"
+            onBackClicked: qsRoot.subpage = "main"
+            onSettingsClicked: {
+                qsRoot.closeRequested()
+                qsRoot.runCommand("systemsettings kcm_bluetooth")
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 54
+            radius: 18
+            color: "#F8FAFD"
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 12
+                ChromeIcons { name: "bluetooth"; size: 20; color: "#1F1F1F" }
+                Text { Layout.fillWidth: true; text: qsRoot.btPowered ? "Activé" : "Désactivé"; font.pixelSize: 14; font.weight: Font.Medium; color: "#1F1F1F" }
+                PillSwitch {
+                    checked: qsRoot.btPowered
+                    onToggled: BluezQt.Manager.bluetoothBlocked = qsRoot.btPowered
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 18
+            color: "#F8FAFD"
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 10
+                Text {
+                    text: "+  Associer un nouvel appareil"
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    color: "#0B57D0"
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            qsRoot.closeRequested()
+                            qsRoot.runCommand("bluedevil-wizard")
+                        }
+                    }
+                }
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: btDevicesModel
+                    delegate: RowLayout {
+                        required property var model
+                        width: ListView.view.width
+                        height: 36
+                        spacing: 10
+                        ChromeIcons { name: "bluetooth"; size: 16; color: model.Connected ? "#0B57D0" : "#444746" }
+                        Text { Layout.fillWidth: true; text: model.Name || "Appareil"; font.pixelSize: 13; color: "#1F1F1F" }
+                        Text { text: model.Connected ? "Connecté" : ""; font.pixelSize: 11; color: "#137333" }
+                    }
+                }
+            }
+        }
+    }
+
+    // ========================
+    // SUBPAGE: SANS DISTRACTIONS
+    // ========================
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+        visible: qsRoot.subpage === "focus"
+
+        SubpageHeader {
+            title: "Sans distractions"
+            showSettings: false
+            onBackClicked: qsRoot.subpage = "main"
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 68
+            radius: 18
+            color: "#F8FAFD"
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 12
+                ChromeIcons { name: "focus"; size: 22; color: "#1F1F1F" }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text { text: "Sans distractions"; font.pixelSize: 14; font.weight: Font.Medium; color: "#1F1F1F" }
+                    Text { text: "Ajoutez une durée et une tâche"; font.pixelSize: 11; color: "#444746" }
+                }
+                Rectangle {
+                    Layout.preferredWidth: 92
+                    Layout.preferredHeight: 36
+                    radius: 18
+                    color: "#0B57D0"
+                    Text {
+                        anchors.centerIn: parent
+                        text: qsRoot.focusRunning ? "Arrêter" : "Démarrer"
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        color: "#FFFFFF"
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (!qsRoot.focusRunning) {
+                                qsRoot.focusSecondsLeft = qsRoot.focusMinutes * 60
+                            }
+                            qsRoot.focusRunning = !qsRoot.focusRunning
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 84
+            radius: 18
+            color: "#F8FAFD"
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                spacing: 8
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text { text: "Horloge"; font.pixelSize: 12; color: "#444746" }
+                    Text {
+                        text: qsRoot.focusRunning
+                              ? Math.floor(qsRoot.focusSecondsLeft / 60) + ":" + String(qsRoot.focusSecondsLeft % 60).padStart(2, "0")
+                              : qsRoot.focusMinutes + " minutes"
+                        font.pixelSize: 20
+                        font.weight: Font.Medium
+                        color: "#1F1F1F"
+                    }
+                }
+                Rectangle {
+                    Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18; color: "#E6EBF1"
+                    ChromeIcons { anchors.centerIn: parent; name: "down"; size: 16; color: "#1F1F1F" }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: if (qsRoot.focusMinutes > 5) qsRoot.focusMinutes -= 5
+                    }
+                }
+                Rectangle {
+                    Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18; color: "#E6EBF1"
+                    ChromeIcons { anchors.centerIn: parent; name: "up"; size: 16; color: "#1F1F1F" }
+                    MouseArea {
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: if (qsRoot.focusMinutes < 120) qsRoot.focusMinutes += 5
+                    }
+                }
+            }
+        }
+
+        Item { Layout.fillHeight: true }
+    }
+
+    // ========================
+    // SUBPAGE: QUICK SHARE
+    // ========================
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+        visible: qsRoot.subpage === "quickshare"
+
+        SubpageHeader {
+            title: "Quick Share"
+            onBackClicked: qsRoot.subpage = "main"
+            onSettingsClicked: {
+                qsRoot.closeRequested()
+                qsRoot.runCommand("kdeconnect-settings")
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 54
+            radius: 18
+            color: "#F8FAFD"
+            RowLayout {
+                anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
+                Text { Layout.fillWidth: true; text: qsRoot.quickShareEnabled ? "Activé" : "Désactivé"; font.pixelSize: 14; color: "#1F1F1F" }
+                PillSwitch { checked: qsRoot.quickShareEnabled; onToggled: qsRoot.quickShareEnabled = !qsRoot.quickShareEnabled }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 18
+            color: "#F8FAFD"
+            ColumnLayout {
+                anchors.fill: parent; anchors.margins: 16; spacing: 12
+                Repeater {
+                    model: [
+                        { id: "devices", title: "Vos appareils", sub: "Seulement vos appareils connectés" },
+                        { id: "contacts", title: "Contacts", sub: "Seulement vos contacts approuvés" },
+                        { id: "hidden", title: "Masqué", sub: "Personne ne peut partager avec vous" }
+                    ]
+                    delegate: RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true; spacing: 10
+                        ColumnLayout {
+                            Layout.fillWidth: true; spacing: 1
+                            Text { text: modelData.title; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
+                            Text { text: modelData.sub; font.pixelSize: 11; color: "#444746"; elide: Text.ElideRight; Layout.fillWidth: true }
+                        }
+                        ChromeIcons {
+                            visible: qsRoot.quickShareMode === modelData.id
+                            name: "check"; size: 18; color: "#0B57D0"
+                        }
+                        MouseArea {
+                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            onClicked: qsRoot.quickShareMode = modelData.id
+                        }
+                    }
+                }
+                Item { Layout.fillHeight: true }
+            }
+        }
+    }
+
+    // ========================
+    // SUBPAGE: CASTER L'ÉCRAN
+    // ========================
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+        visible: qsRoot.subpage === "cast"
+
+        SubpageHeader {
+            title: "Caster l'écran"
+            showSettings: false
+            onBackClicked: qsRoot.subpage = "main"
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 18
+            color: "#F8FAFD"
+            ColumnLayout {
+                anchors.fill: parent; anchors.margins: 16; spacing: 12
+                Text {
+                    text: "Aucun récepteur Cast actif détecté.\nUtilisez Chrome ou Chromium pour caster un onglet ou l'écran."
+                    font.pixelSize: 13
+                    color: "#444746"
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+                Item { Layout.fillHeight: true }
+            }
+        }
+    }
+}

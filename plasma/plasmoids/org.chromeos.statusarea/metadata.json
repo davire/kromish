@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ChromeOS Plasma Theme"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "ChromeOS Material You Status Area, Quick Settings, Calendar, Notifications & Phone Hub",
+        "EnabledByDefault": true,
+        "FormFactors": [
+            "desktop"
+        ],
+        "Icon": "preferences-system",
+        "Id": "org.chromeos.statusarea",
+        "License": "GPL-3.0+",
+        "Name": "ChromeOS Status Area",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

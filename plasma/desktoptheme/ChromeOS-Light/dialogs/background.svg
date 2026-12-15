@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <rect id="hint-tile-center" x="10" y="10" width="8" height="8" fill="#ff00ff" opacity="0"/>
+  <path id="topleft" d="M 124,100 A 24,24 0 0 0 100,124 L 124,124 Z" fill="#F0F4F9" fill-opacity="0.95"/>
+  <rect id="top" x="124" y="100" width="40" height="24" fill="#F0F4F9" fill-opacity="0.95"/>
+  <path id="topright" d="M 164,100 A 24,24 0 0 1 188,124 L 164,124 Z" fill="#F0F4F9" fill-opacity="0.95"/>
+  <rect id="left" x="100" y="124" width="24" height="40" fill="#F0F4F9" fill-opacity="0.95"/>
+  <rect id="center" x="124" y="124" width="40" height="40" fill="#F0F4F9" fill-opacity="0.95"/>
+  <rect id="right" x="164" y="124" width="24" height="40" fill="#F0F4F9" fill-opacity="0.95"/>
+  <path id="bottomleft" d="M 100,164 A 24,24 0 0 0 124,188 L 124,164 Z" fill="#F0F4F9" fill-opacity="0.95"/>
+  <rect id="bottom" x="124" y="164" width="40" height="24" fill="#F0F4F9" fill-opacity="0.95"/>
+  <path id="bottomright" d="M 188,164 A 24,24 0 0 1 164,188 L 164,164 Z" fill="#F0F4F9" fill-opacity="0.95"/>
+  <rect x="124" y="100" width="40" height="1" fill="#FFFFFF" fill-opacity="0.8"/>
+  <rect id="hint-top-margin" x="134" y="100" width="4" height="10" fill="#00ff00" opacity="0"/>
+  <rect id="hint-bottom-margin" x="134" y="178" width="4" height="10" fill="#00ff00" opacity="0"/>
+  <rect id="hint-left-margin" x="100" y="134" width="10" height="4" fill="#00ff00" opacity="0"/>
+  <rect id="hint-right-margin" x="178" y="134" width="10" height="4" fill="#00ff00" opacity="0"/>
+  <path id="mask-topleft" d="M 324,100 A 24,24 0 0 0 300,124 L 324,124 Z" fill="#000000"/>
+  <rect id="mask-top" x="324" y="100" width="40" height="24" fill="#000000"/>
+  <path id="mask-topright" d="M 364,100 A 24,24 0 0 1 388,124 L 364,124 Z" fill="#000000"/>
+  <rect id="mask-left" x="300" y="124" width="24" height="40" fill="#000000"/>
+  <rect id="mask-center" x="324" y="124" width="40" height="40" fill="#000000"/>
+  <rect id="mask-right" x="364" y="124" width="24" height="40" fill="#000000"/>
+  <path id="mask-bottomleft" d="M 300,164 A 24,24 0 0 0 324,188 L 324,164 Z" fill="#000000"/>
+  <rect id="mask-bottom" x="324" y="164" width="40" height="24" fill="#000000"/>
+  <path id="mask-bottomright" d="M 388,164 A 24,24 0 0 1 364,188 L 364,164 Z" fill="#000000"/>
+  <rect id="shadow-topleft" x="100" y="300" width="14" height="14" fill="#000000" fill-opacity="0.0"/>
+  <rect id="shadow-top" x="114" y="300" width="40" height="14" fill="#000000" fill-opacity="0.0"/>
+  <rect id="shadow-topright" x="154" y="300" width="14" height="14" fill="#000000" fill-opacity="0.0"/>
+  <rect id="shadow-left" x="100" y="314" width="14" height="40" fill="#000000" fill-opacity="0.0"/>
+  <rect id="shadow-center" x="114" y="314" width="40" height="40" fill="#000000" fill-opacity="0.0"/>
+  <rect id="shadow-right" x="154" y="314" width="14" height="40" fill="#000000" fill-opacity="0.0"/>
+  <rect id="shadow-bottomleft" x="100" y="354" width="14" height="14" fill="#000000" fill-opacity="0.0"/>
+  <rect id="shadow-bottom" x="114" y="354" width="40" height="14" fill="#000000" fill-opacity="0.0"/>
+  <rect id="shadow-bottomright" x="154" y="354" width="14" height="14" fill="#000000" fill-opacity="0.0"/>
+  <rect id="shadow-hint-top-margin" x="124" y="300" width="4" height="14" fill="#00ff00" opacity="0"/>
+  <rect id="shadow-hint-bottom-margin" x="124" y="354" width="4" height="14" fill="#00ff00" opacity="0"/>
+  <rect id="shadow-hint-left-margin" x="100" y="324" width="14" height="4" fill="#00ff00" opacity="0"/>
+  <rect id="shadow-hint-right-margin" x="154" y="324" width="14" height="4" fill="#00ff00" opacity="0"/>
+</svg>

@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+echo "==> Installing ChromeOS Light Color Scheme..."
+mkdir -p "$HOME/.local/share/color-schemes"
+cp -f "$REPO_DIR/color-schemes/ChromeOSLight.colors" "$HOME/.local/share/color-schemes/"
+
+echo "==> Installing ChromeOS-Light Plasma Desktop Theme..."
+mkdir -p "$HOME/.local/share/plasma/desktoptheme"
+rm -rf "$HOME/.local/share/plasma/desktoptheme/ChromeOS-Light"
+cp -r "$REPO_DIR/plasma/desktoptheme/ChromeOS-Light" "$HOME/.local/share/plasma/desktoptheme/"
+
+echo "==> Installing ChromeOS Look and Feel..."
+mkdir -p "$HOME/.local/share/plasma/look-and-feel"
+rm -rf "$HOME/.local/share/plasma/look-and-feel/org.chromeos.light"
+cp -r "$REPO_DIR/plasma/look-and-feel/org.chromeos.light" "$HOME/.local/share/plasma/look-and-feel/"
+
+install_applet() {
+    local applet_dir="$1"
+    local applet_id="$2"
+    echo "==> Installing plasmoid: $applet_id"
+    if kpackagetool6 -t Plasma/Applet -s "$applet_id" >/dev/null 2>&1; then
+        kpackagetool6 -t Plasma/Applet -u "$applet_dir"
+    else
+        kpackagetool6 -t Plasma/Applet -i "$applet_dir"
+    fi
+}
+
+install_applet "$REPO_DIR/plasma/plasmoids/org.chromeos.launcher" "org.chromeos.launcher"
+install_applet "$REPO_DIR/plasma/plasmoids/org.chromeos.statusarea" "org.chromeos.statusarea"
+
+if [[ "${1:-}" == "--apply" ]]; then
+    echo "==> Applying ChromeOS Light theme & layout..."
+    plasma-apply-colorscheme ChromeOSLight || true
+    plasma-apply-desktoptheme ChromeOS-Light || true
+    plasma-apply-lookandfeel -a org.chromeos.light --resetLayout || true
+    echo "==> Restarting plasmashell..."
+    systemctl --user restart plasma-plasmashell || true
+    echo "==> Done!"
+else
+    echo ""
+    echo "Installation complete!"
+    echo "To apply the full ChromeOS look & feel (including the ChromeOS Shelf layout), run:"
+    echo "  $0 --apply"
+    echo "Or apply individually in KDE System Settings (Appearance & Colors -> ChromeOS Light)."
+fi

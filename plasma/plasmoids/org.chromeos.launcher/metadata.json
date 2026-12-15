@@ -1,0 +1,25 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ChromeOS Plasma Theme"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "ChromeOS Material You Application Launcher",
+        "EnabledByDefault": true,
+        "FormFactors": [
+            "desktop"
+        ],
+        "Icon": "start-here-kde",
+        "Id": "org.chromeos.launcher",
+        "License": "GPL-3.0+",
+        "Name": "ChromeOS Launcher",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}

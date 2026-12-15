@@ -1,0 +1,134 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.notificationmanager as NMNotifications
+
+Item {
+    id: notifRoot
+
+    required property var notificationsModel
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 10
+
+        Text {
+            visible: notifRoot.notificationsModel.count === 0
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            text: "Aucune notification"
+            font.pixelSize: 14
+            color: "#5F6368"
+        }
+
+        ListView {
+            id: notifList
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: notifRoot.notificationsModel.count > 0
+            clip: true
+            spacing: 8
+            model: notifRoot.notificationsModel
+
+            delegate: Rectangle {
+                required property int index
+                required property string applicationName
+                required property string applicationIconName
+                required property string summary
+                required property string body
+
+                width: notifList.width
+                implicitHeight: cardCol.implicitHeight + 24
+                radius: 18
+                color: "#F8FAFD"
+
+                ColumnLayout {
+                    id: cardCol
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 6
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 18
+                            Layout.preferredHeight: 18
+                            source: applicationIconName || "notifications"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: (applicationName || "Système") + " • maintenant"
+                            font.pixelSize: 11
+                            color: "#444746"
+                            elide: Text.ElideRight
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
+                            color: dismissMouse.containsMouse ? "#E1E6EC" : "transparent"
+                            Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: "#444746" }
+                            MouseArea {
+                                id: dismissMouse
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: notifRoot.notificationsModel.close(notifRoot.notificationsModel.index(index, 0))
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: summary || ""
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        color: "#1F1F1F"
+                        wrapMode: Text.WordWrap
+                        visible: text.length > 0
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: body || ""
+                        font.pixelSize: 12
+                        color: "#444746"
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 3
+                        elide: Text.ElideRight
+                        visible: text.length > 0
+                    }
+                }
+            }
+        }
+
+        // Bottom "Tout effacer" bar
+        RowLayout {
+            Layout.fillWidth: true
+            visible: notifRoot.notificationsModel.count > 0
+            Item { Layout.fillWidth: true }
+            Rectangle {
+                Layout.preferredWidth: clearLabel.implicitWidth + 24
+                Layout.preferredHeight: 32
+                radius: 16
+                color: clearAllMouse.containsMouse ? "#DCE2E9" : "transparent"
+                Text {
+                    id: clearLabel
+                    anchors.centerIn: parent
+                    text: "Tout effacer"
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    color: "#0B57D0"
+                }
+                MouseArea {
+                    id: clearAllMouse
+                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: notifRoot.notificationsModel.expireAll(NMNotifications.Notifications.ClearReason.User)
+                }
+            }
+        }
+    }
+}
