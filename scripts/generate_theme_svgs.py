@@ -109,14 +109,24 @@ def make_ninepatch_svg(
 
 
 def make_tasks_svg(out_path: str):
-    """Create ChromeOS Shelf task indicator SVG (subtle pill + bottom dot)."""
-    # Plasma tasks.svg uses prefixes: normal, hover, focus, active, attention, and directional south-*, north-*, etc.
-    prefixes = ["normal", "hover", "focus", "active", "attention"]
+    """Create ChromeOS Shelf task indicator SVG (rounded quarter-corners + single centered bottom indicator)."""
+    prefixes = ["normal", "hover", "focus", "minimized", "attention"]
     dirs = ["", "south-", "north-", "east-", "west-"]
     parts = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">',
+        '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">',
+        '  <rect id="hint-stretch-borders" x="2" y="2" width="4" height="4" fill="#00ff00" opacity="0"/>',
     ]
+
+    def qcorner(cx, cy, qx, qy, c):
+        if (qx, qy) == (-1, -1):
+            return f"M {cx+c},{cy} A {c},{c} 0 0 0 {cx},{cy+c} L {cx+c},{cy+c} Z"
+        if (qx, qy) == (1, -1):
+            return f"M {cx},{cy} A {c},{c} 0 0 1 {cx+c},{cy+c} L {cx},{cy+c} Z"
+        if (qx, qy) == (-1, 1):
+            return f"M {cx},{cy} A {c},{c} 0 0 0 {cx+c},{cy+c} L {cx+c},{cy} Z"
+        return f"M {cx+c},{cy} A {c},{c} 0 0 1 {cx},{cy+c} L {cx},{cy} Z"
+
     y = 20
     for d in dirs:
         x = 20
@@ -124,47 +134,55 @@ def make_tasks_svg(out_path: str):
             pid = f"{d}{p}"
             bg_alpha = 0.0
             dot = False
-            dot_color = "#444746"
-            if p == "hover":
-                bg_alpha = 0.07
-            elif p == "focus":
-                bg_alpha = 0.11
-                dot = True
-                dot_color = "#1F1F1F"
-            elif p == "active":
+            dot_color = "#5F6368"
+            dot_w = 8
+            if p == "normal":
                 bg_alpha = 0.0
                 dot = True
                 dot_color = "#5F6368"
+                dot_w = 6
+            elif p == "hover":
+                bg_alpha = 0.08
+                dot = False
+            elif p == "focus":
+                bg_alpha = 0.12
+                dot = True
+                dot_color = "#1F1F1F"
+                dot_w = 12
+            elif p == "minimized":
+                bg_alpha = 0.0
+                dot = True
+                dot_color = "#9AA0A6"
+                dot_w = 6
             elif p == "attention":
-                bg_alpha = 0.15
+                bg_alpha = 0.16
                 dot = True
                 dot_color = "#0B57D0"
+                dot_w = 12
 
-            c = 8
-            s = 24
-            # 9-patch for each state
+            c = 10
+            s_w = 30
             parts.extend([
-                f'  <rect id="{pid}-topleft" x="{x}" y="{y}" width="{c}" height="{c}" rx="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-top" x="{x+c}" y="{y}" width="{s}" height="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-topright" x="{x+c+s}" y="{y}" width="{c}" height="{c}" rx="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-left" x="{x}" y="{y+c}" width="{c}" height="{s}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-center" x="{x+c}" y="{y+c}" width="{s}" height="{s}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-right" x="{x+c+s}" y="{y+c}" width="{c}" height="{s}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-bottomleft" x="{x}" y="{y+c+s}" width="{c}" height="{c}" rx="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'  <path id="{pid}-topleft" d="{qcorner(x, y, -1, -1, c)}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'  <rect id="{pid}-top" x="{x+c}" y="{y}" width="{s_w}" height="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'  <path id="{pid}-topright" d="{qcorner(x+c+s_w, y, 1, -1, c)}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'  <rect id="{pid}-left" x="{x}" y="{y+c}" width="{c}" height="{s_w}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'  <rect id="{pid}-center" x="{x+c}" y="{y+c}" width="{s_w}" height="{s_w}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'  <rect id="{pid}-right" x="{x+c+s_w}" y="{y+c}" width="{c}" height="{s_w}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'  <path id="{pid}-bottomleft" d="{qcorner(x, y+c+s_w, -1, 1, c)}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
                 f'  <g id="{pid}-bottom">',
-                f'    <rect x="{x+c}" y="{y+c+s}" width="{s}" height="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'    <rect x="{x+c}" y="{y+c+s_w}" width="{s_w}" height="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
             ])
             if dot:
-                # ChromeOS tiny centered indicator dot/pill at the bottom
-                parts.append(f'    <rect x="{x+c+(s//2)-3}" y="{y+c+s+3}" width="6" height="3" rx="1.5" fill="{dot_color}"/>')
+                dx = x + c + (s_w - dot_w) // 2
+                parts.append(f'    <rect x="{dx}" y="{y+c+s_w+c-4}" width="{dot_w}" height="3" rx="1.5" fill="{dot_color}"/>')
             parts.extend([
-                f'  </g>',
-                f'  <rect id="{pid}-bottomright" x="{x+c+s}" y="{y+c+s}" width="{c}" height="{c}" rx="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                '  </g>',
+                f'  <path id="{pid}-bottomright" d="{qcorner(x+c+s_w, y+c+s_w, 1, 1, c)}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
             ])
-            x += 56
-        y += 56
+            x += 64
+        y += 64
 
-    # Margins
     parts.extend([
         '  <rect id="hint-top-margin" x="10" y="10" width="4" height="4" fill="#00ff00" opacity="0"/>',
         '  <rect id="hint-bottom-margin" x="10" y="14" width="4" height="6" fill="#00ff00" opacity="0"/>',

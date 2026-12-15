@@ -5,6 +5,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.milou as Milou
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.kicker as Kicker
@@ -30,10 +31,6 @@ PlasmoidItem {
     Kicker.RecentUsageModel {
         id: recentDocsModel
         shownItems: Kicker.RecentUsageModel.OnlyDocs
-    }
-
-    Kicker.RunnerModel {
-        id: runnerModel
     }
 
     // Circular ChromeOS Launcher Button on the Shelf
@@ -127,40 +124,11 @@ PlasmoidItem {
                     anchors.rightMargin: 14
                     spacing: 10
 
-                    // Multicolor G badge
-                    Canvas {
-                        Layout.preferredWidth: 20
-                        Layout.preferredHeight: 20
-                        onPaint: {
-                            var ctx = getContext("2d")
-                            ctx.reset()
-                            ctx.lineWidth = 3.2
-                            ctx.lineCap = "butt"
-                            var cx = 10, cy = 10, r = 7.5
-                            // Blue arc
-                            ctx.beginPath()
-                            ctx.strokeStyle = "#4285F4"
-                            ctx.arc(cx, cy, r, -0.1, 0.95)
-                            ctx.stroke()
-                            // Green arc
-                            ctx.beginPath()
-                            ctx.strokeStyle = "#34A853"
-                            ctx.arc(cx, cy, r, 0.95, 2.35)
-                            ctx.stroke()
-                            // Yellow arc
-                            ctx.beginPath()
-                            ctx.strokeStyle = "#FBBC05"
-                            ctx.arc(cx, cy, r, 2.35, 3.65)
-                            ctx.stroke()
-                            // Red arc
-                            ctx.beginPath()
-                            ctx.strokeStyle = "#EA4335"
-                            ctx.arc(cx, cy, r, 3.65, 5.55)
-                            ctx.stroke()
-                            // Horizontal bar
-                            ctx.fillStyle = "#4285F4"
-                            ctx.fillRect(10, 8.6, 8.5, 2.8)
-                        }
+                    // Clean KRunner Search Icon
+                    Kirigami.Icon {
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
+                        source: "search"
                     }
 
                     TextInput {
@@ -170,15 +138,13 @@ PlasmoidItem {
                         color: "#1F1F1F"
                         clip: true
                         verticalAlignment: TextInput.AlignVCenter
-                        onTextChanged: {
-                            fullRoot.searchText = text.trim()
-                            runnerModel.query = fullRoot.searchText
-                        }
+                        Keys.forwardTo: [krunnerResults]
+                        onTextChanged: fullRoot.searchText = text.trim()
 
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
-                            text: "Rechercher dans vos images, fichiers, applis, etc...."
+                            text: "Rechercher des applis, fichiers, calculs (KRunner)..."
                             color: "#5F6368"
                             font.pixelSize: 13
                             visible: !searchField.text && !searchField.activeFocus
@@ -325,57 +291,15 @@ PlasmoidItem {
                 }
             }
 
-            // Search Results List (when searching)
-            ListView {
-                id: searchList
+            // KRunner Search Results (when searching)
+            Milou.ResultsView {
+                id: krunnerResults
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: fullRoot.searchText.length > 0
+                queryString: fullRoot.searchText
                 clip: true
-                spacing: 4
-                model: runnerModel.count > 0 ? runnerModel.modelForRow(0) : null
-
-                delegate: Rectangle {
-                    required property int index
-                    required property string display
-                    required property var decoration
-                    width: searchList.width
-                    height: 46
-                    radius: 12
-                    color: resMouse.containsMouse ? "#E1E6EC" : "transparent"
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 12
-                        Kirigami.Icon {
-                            Layout.preferredWidth: 28
-                            Layout.preferredHeight: 28
-                            source: decoration || "application-x-executable"
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: display || ""
-                            font.pixelSize: 13
-                            color: "#1F1F1F"
-                            elide: Text.ElideRight
-                        }
-                    }
-
-                    MouseArea {
-                        id: resMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (searchList.model && searchList.model.trigger) {
-                                searchList.model.trigger(index, "", null)
-                            }
-                            root.expanded = false
-                        }
-                    }
-                }
+                onActivated: root.expanded = false
             }
 
             // 5-Column ChromeOS App Grid (when not searching)

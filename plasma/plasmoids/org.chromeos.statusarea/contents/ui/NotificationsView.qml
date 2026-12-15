@@ -126,7 +126,12 @@ Item {
                 MouseArea {
                     id: clearAllMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: notifRoot.notificationsModel.expireAll(NMNotifications.Notifications.ClearReason.User)
+                    onClicked: {
+                        for (var i = notifRoot.notificationsModel.count - 1; i >= 0; i--) {
+                            notifRoot.notificationsModel.close(notifRoot.notificationsModel.index(i, 0))
+                        }
+                        notifRoot.notificationsModel.clear(NMNotifications.Notifications.ClearExpired)
+                    }
                 }
             }
         }

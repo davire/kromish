@@ -28,22 +28,10 @@ tasks.writeConfig("launchers", [
 tasks.writeConfig("groupedTaskVisualization", 2);
 tasks.writeConfig("maxStripes", 1);
 tasks.writeConfig("iconSpacing", 1);
+tasks.writeConfig("showOnlyCurrentDesktop", false);
 
 // 4. Right Spacer
 shelf.addWidget("org.kde.plasma.panelspacer");
 
-// 5. Minimal System Tray (keeps Klipper clipboard manager & app tray icons active)
-var tray = shelf.addWidget("org.kde.plasma.systemtray");
-tray.currentConfigGroup = ["General"];
-tray.writeConfig("extraItems", ["org.kde.plasma.clipboard"]);
-tray.writeConfig("hiddenItems", [
-    "org.kde.plasma.networkmanagement",
-    "org.kde.plasma.bluetooth",
-    "org.kde.plasma.volume",
-    "org.kde.plasma.battery",
-    "org.kde.plasma.brightness",
-    "org.kde.plasma.notifications"
-]);
-
-// 6. Right: ChromeOS Status Area (Phone Hub, Notifications, Date, Quick Settings)
+// 5. Right: ChromeOS Status Area (Tray ^, Clipboard, Phone Hub, Notifications, Date, Quick Settings)
 shelf.addWidget("org.chromeos.statusarea");

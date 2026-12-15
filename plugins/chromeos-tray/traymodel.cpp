@@ -1,0 +1,485 @@
+#include "traymodel.h"
+
+#include <QBuffer>
+#include <QCoreApplication>
+#include <QCursor>
+#include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDBusMetaType>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDirIterator>
+#include <QFileInfo>
+#include <QIcon>
+#include <QImage>
+#include <QMenu>
+#include <QTimeZone>
+#include <QtEndian>
+
+#include <dbusmenuimporter.h>
+
+const QDBusArgument &operator>>(const QDBusArgument &arg, SNIPixmap &pix)
+{
+    arg.beginStructure();
+    arg >> pix.width >> pix.height >> pix.data;
+    arg.endStructure();
+    return arg;
+}
+
+QDBusArgument &operator<<(QDBusArgument &arg, const SNIPixmap &pix)
+{
+    arg.beginStructure();
+    arg << pix.width << pix.height << pix.data;
+    arg.endStructure();
+    return arg;
+}
+
+const QDBusArgument &operator>>(const QDBusArgument &arg, SNIToolTip &tt)
+{
+    arg.beginStructure();
+    arg >> tt.iconName >> tt.iconPixmap >> tt.title >> tt.subTitle;
+    arg.endStructure();
+    return arg;
+}
+
+QDBusArgument &operator<<(QDBusArgument &arg, const SNIToolTip &tt)
+{
+    arg.beginStructure();
+    arg << tt.iconName << tt.iconPixmap << tt.title << tt.subTitle;
+    arg.endStructure();
+    return arg;
+}
+
+TrayModel::TrayModel(QObject *parent)
+    : QAbstractListModel(parent)
+{
+    qDBusRegisterMetaType<SNIPixmap>();
+    qDBusRegisterMetaType<QList<SNIPixmap>>();
+    qDBusRegisterMetaType<SNIToolTip>();
+
+    registerHost();
+    fetchItems();
+
+    auto bus = QDBusConnection::sessionBus();
+    bus.connect(QStringLiteral("org.kde.StatusNotifierWatcher"),
+                QStringLiteral("/StatusNotifierWatcher"),
+                QStringLiteral("org.kde.StatusNotifierWatcher"),
+                QStringLiteral("StatusNotifierItemRegistered"),
+                this,
+                SLOT(onItemRegistered(QString)));
+
+    bus.connect(QStringLiteral("org.kde.StatusNotifierWatcher"),
+                QStringLiteral("/StatusNotifierWatcher"),
+                QStringLiteral("org.kde.StatusNotifierWatcher"),
+                QStringLiteral("StatusNotifierItemUnregistered"),
+                this,
+                SLOT(onItemUnregistered(QString)));
+}
+
+TrayModel::~TrayModel() = default;
+
+int TrayModel::rowCount(const QModelIndex &parent) const
+{
+    if (parent.isValid()) return 0;
+    return m_items.size();
+}
+
+QVariant TrayModel::data(const QModelIndex &index, int role) const
+{
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_items.size()) {
+        return {};
+    }
+    const auto &item = m_items.at(index.row());
+    switch (role) {
+    case ItemIdRole:
+        return item.id;
+    case TitleRole:
+        return item.title;
+    case StatusRole:
+        return item.status;
+    case IconNameRole:
+        return item.iconName;
+    case IconDataUrlRole:
+        return item.iconDataUrl;
+    case TooltipRole:
+        return item.tooltip.isEmpty() ? item.title : item.tooltip;
+    case KeyRole:
+        return item.key;
+    case HasMenuRole:
+        return !item.menuPath.isEmpty();
+    default:
+        return {};
+    }
+}
+
+QHash<int, QByteArray> TrayModel::roleNames() const
+{
+    return {
+        {ItemIdRole, "itemId"},
+        {TitleRole, "title"},
+        {StatusRole, "status"},
+        {IconNameRole, "iconName"},
+        {IconDataUrlRole, "iconDataUrl"},
+        {TooltipRole, "tooltip"},
+        {KeyRole, "key"},
+        {HasMenuRole, "hasMenu"}
+    };
+}
+
+void TrayModel::registerHost()
+{
+    const QString hostName = QStringLiteral("org.kde.StatusNotifierHost-%1")
+                                 .arg(QCoreApplication::applicationPid());
+    auto bus = QDBusConnection::sessionBus();
+    bus.registerService(hostName);
+
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QStringLiteral("org.kde.StatusNotifierWatcher"),
+        QStringLiteral("/StatusNotifierWatcher"),
+        QStringLiteral("org.kde.StatusNotifierWatcher"),
+        QStringLiteral("RegisterStatusNotifierHost"));
+    msg << hostName;
+    bus.asyncCall(msg);
+}
+
+void TrayModel::refresh()
+{
+    beginResetModel();
+    m_items.clear();
+    endResetModel();
+    emit countChanged();
+    fetchItems();
+}
+
+void TrayModel::fetchItems()
+{
+    QDBusInterface watcher(QStringLiteral("org.kde.StatusNotifierWatcher"),
+                           QStringLiteral("/StatusNotifierWatcher"),
+                           QStringLiteral("org.kde.StatusNotifierWatcher"),
+                           QDBusConnection::sessionBus());
+    if (!watcher.isValid()) return;
+
+    const QStringList items = watcher.property("RegisteredStatusNotifierItems").toStringList();
+    for (const QString &entry : items) {
+        addItem(entry);
+    }
+}
+
+void TrayModel::onItemRegistered(const QString &serviceAndPath)
+{
+    addItem(serviceAndPath);
+}
+
+void TrayModel::onItemUnregistered(const QString &serviceAndPath)
+{
+    for (int i = 0; i < m_items.size(); ++i) {
+        if (m_items.at(i).key == serviceAndPath) {
+            beginRemoveRows(QModelIndex(), i, i);
+            m_items.removeAt(i);
+            endRemoveRows();
+            emit countChanged();
+            return;
+        }
+    }
+}
+
+void TrayModel::addItem(const QString &serviceAndPath)
+{
+    for (const auto &it : m_items) {
+        if (it.key == serviceAndPath) return;
+    }
+
+    const int slashIdx = serviceAndPath.indexOf(QLatin1Char('/'));
+    if (slashIdx <= 0) return;
+
+    const QString service = serviceAndPath.left(slashIdx);
+    const QString path = serviceAndPath.mid(slashIdx);
+    fetchProperties(serviceAndPath, service, path, QStringLiteral("org.kde.StatusNotifierItem"));
+}
+
+void TrayModel::fetchProperties(const QString &key, const QString &service, const QString &path, const QString &iface)
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        service, path,
+        QStringLiteral("org.freedesktop.DBus.Properties"),
+        QStringLiteral("GetAll"));
+    msg << iface;
+
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, key, service, path, iface]() {
+        watcher->deleteLater();
+        QDBusPendingReply<QVariantMap> reply = *watcher;
+        if (reply.isError()) {
+            if (iface == QLatin1String("org.kde.StatusNotifierItem")) {
+                fetchProperties(key, service, path, QStringLiteral("org.freedesktop.StatusNotifierItem"));
+            }
+            return;
+        }
+
+        const QVariantMap props = reply.value();
+        TrayItem item;
+        item.key = key;
+        item.service = service;
+        item.objectPath = path;
+        item.interfaceName = iface;
+        item.id = props.value(QStringLiteral("Id")).toString();
+        item.status = props.value(QStringLiteral("Status")).toString();
+
+        // Parse ToolTip for better human-readable name & fallback icon
+        QString ttTitle;
+        QString ttIconName;
+        QImage ttImage;
+        if (props.contains(QStringLiteral("ToolTip"))) {
+            const QVariant ttVar = props.value(QStringLiteral("ToolTip"));
+            if (ttVar.canConvert<QDBusArgument>()) {
+                SNIToolTip tt;
+                ttVar.value<QDBusArgument>() >> tt;
+                ttTitle = tt.title;
+                ttIconName = tt.iconName;
+                ttImage = pixmapsToImage(tt.iconPixmap);
+                item.tooltip = tt.title;
+            }
+        }
+
+        const QString rawTitle = props.value(QStringLiteral("Title")).toString();
+        item.title = cleanDisplayName(rawTitle, ttTitle, item.id);
+
+        const QString themePath = props.value(QStringLiteral("IconThemePath")).toString();
+        QString rawIcon = props.value(QStringLiteral("IconName")).toString();
+        if (item.status == QLatin1String("NeedsAttention")) {
+            const QString attIcon = props.value(QStringLiteral("AttentionIconName")).toString();
+            if (!attIcon.isEmpty()) rawIcon = attIcon;
+        }
+        if (rawIcon.isEmpty()) rawIcon = ttIconName;
+        item.iconName = rawIcon;
+
+        // Resolve QImage from IconPixmap -> AttentionIconPixmap -> IconName/ThemePath -> ToolTip
+        QImage iconImg;
+        if (item.status == QLatin1String("NeedsAttention") && props.contains(QStringLiteral("AttentionIconPixmap"))) {
+            const QVariant v = props.value(QStringLiteral("AttentionIconPixmap"));
+            if (v.canConvert<QDBusArgument>()) iconImg = pixmapArgToImage(v.value<QDBusArgument>());
+        }
+        if (iconImg.isNull() && props.contains(QStringLiteral("IconPixmap"))) {
+            const QVariant v = props.value(QStringLiteral("IconPixmap"));
+            if (v.canConvert<QDBusArgument>()) iconImg = pixmapArgToImage(v.value<QDBusArgument>());
+        }
+        if (iconImg.isNull() && !rawIcon.isEmpty()) {
+            iconImg = resolveIconImage(rawIcon, themePath);
+        }
+        if (iconImg.isNull() && !ttImage.isNull()) {
+            iconImg = ttImage;
+        }
+        if (!iconImg.isNull()) {
+            item.iconDataUrl = toMonochromeDataUrl(iconImg);
+        }
+
+        if (props.contains(QStringLiteral("Menu"))) {
+            const QVariant menuVar = props.value(QStringLiteral("Menu"));
+            if (menuVar.canConvert<QDBusObjectPath>()) {
+                item.menuPath = menuVar.value<QDBusObjectPath>().path();
+            } else {
+                item.menuPath = menuVar.toString();
+            }
+        }
+
+        for (int i = 0; i < m_items.size(); ++i) {
+            if (m_items.at(i).key == key) {
+                m_items[i] = item;
+                emit dataChanged(index(i), index(i));
+                return;
+            }
+        }
+
+        const int row = m_items.size();
+        beginInsertRows(QModelIndex(), row, row);
+        m_items.append(item);
+        endInsertRows();
+        emit countChanged();
+    });
+}
+
+QString TrayModel::cleanDisplayName(const QString &title, const QString &tooltipTitle, const QString &id) const
+{
+    auto isUgly = [](const QString &s) {
+        return s.isEmpty() || s.startsWith(QLatin1String("chrome_status_icon")) ||
+               s.startsWith(QLatin1String("org.kde.StatusNotifierItem")) ||
+               s.startsWith(QLatin1Char(':'));
+    };
+
+    if (title == QLatin1String("JavaEmbeddedFrame")) return QStringLiteral("JDownloader");
+    if (title == QLatin1String("Aucun message non lu") || title.contains(QLatin1String("message non lu"), Qt::CaseInsensitive)) {
+        if (id.contains(QLatin1String("slack"), Qt::CaseInsensitive) || id.startsWith(QLatin1String("chrome_status_icon"))) {
+            return QStringLiteral("Slack");
+        }
+    }
+    if (!isUgly(title)) return title;
+    if (!isUgly(tooltipTitle)) return tooltipTitle;
+
+    QString cleaned = id;
+    cleaned.replace(QLatin1String("org.kde.StatusNotifierItem-"), QLatin1String(""));
+    cleaned.replace(QLatin1String("org.freedesktop.StatusNotifierItem-"), QLatin1String(""));
+    if (cleaned.startsWith(QLatin1String("chrome_status_icon"))) {
+        return QStringLiteral("Chrome App");
+    }
+    if (!cleaned.isEmpty()) {
+        cleaned[0] = cleaned[0].toUpper();
+    }
+    return cleaned.isEmpty() ? QStringLiteral("Application") : cleaned;
+}
+
+QImage TrayModel::resolveIconImage(const QString &iconName, const QString &themePath) const
+{
+    if (iconName.isEmpty()) return {};
+
+    if (QFileInfo::exists(iconName)) {
+        return QImage(iconName);
+    }
+
+    if (!themePath.isEmpty()) {
+        // Direct check
+        for (const QString &ext : {QStringLiteral(".svg"), QStringLiteral(".png"), QString()}) {
+            const QString candidate = themePath + QLatin1Char('/') + iconName + ext;
+            if (QFileInfo::exists(candidate)) {
+                QImage img(candidate);
+                if (!img.isNull()) return img;
+            }
+        }
+        // Recursive search inside IconThemePath (for hicolor/NxN/apps/...)
+        QDirIterator it(themePath, {iconName + QStringLiteral(".*"), iconName},
+                        QDir::Files, QDirIterator::Subdirectories);
+        if (it.hasNext()) {
+            QImage img(it.next());
+            if (!img.isNull()) return img;
+        }
+    }
+
+    const QIcon icon = QIcon::fromTheme(iconName);
+    if (!icon.isNull()) {
+        return icon.pixmap(48, 48).toImage();
+    }
+    return {};
+}
+
+QImage TrayModel::pixmapArgToImage(const QDBusArgument &arg) const
+{
+    QList<SNIPixmap> pixmaps;
+    arg >> pixmaps;
+    return pixmapsToImage(pixmaps);
+}
+
+QImage TrayModel::pixmapsToImage(const QList<SNIPixmap> &pixmaps) const
+{
+    if (pixmaps.isEmpty()) return {};
+
+    const SNIPixmap *best = &pixmaps.first();
+    for (const auto &p : pixmaps) {
+        if (p.width > best->width) best = &p;
+    }
+    if (best->width <= 0 || best->height <= 0 || best->data.size() < best->width * best->height * 4) {
+        return {};
+    }
+
+    QImage img(best->width, best->height, QImage::Format_ARGB32);
+    const uchar *src = reinterpret_cast<const uchar *>(best->data.constData());
+    for (int y = 0; y < best->height; ++y) {
+        QRgb *dst = reinterpret_cast<QRgb *>(img.scanLine(y));
+        for (int x = 0; x < best->width; ++x) {
+            const int off = (y * best->width + x) * 4;
+            dst[x] = qFromBigEndian<quint32>(src + off);
+        }
+    }
+    return img;
+}
+
+QString TrayModel::toMonochromeDataUrl(const QImage &src) const
+{
+    if (src.isNull()) return {};
+
+    QImage img = src.convertToFormat(QImage::Format_ARGB32);
+    if (img.width() > 48 || img.height() > 48) {
+        img = img.scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    }
+
+    // Detect if image has transparent background; if opaque square, use luminance as inverse alpha
+    const QRgb c0 = img.pixel(0, 0);
+    const bool hasAlphaBg = qAlpha(c0) < 200;
+
+    for (int y = 0; y < img.height(); ++y) {
+        QRgb *line = reinterpret_cast<QRgb *>(img.scanLine(y));
+        for (int x = 0; x < img.width(); ++x) {
+            const QRgb px = line[x];
+            const int a = qAlpha(px);
+            if (a == 0) {
+                line[x] = qRgba(31, 31, 31, 0);
+            } else if (hasAlphaBg) {
+                // Keep anti-aliased alpha, tint to ChromeOS #1F1F1F
+                line[x] = qRgba(31, 31, 31, a);
+            } else {
+                const int lum = (qRed(px) * 299 + qGreen(px) * 587 + qBlue(px) * 114) / 1000;
+                const int monoAlpha = qBound(0, 255 - lum, 255);
+                line[x] = qRgba(31, 31, 31, monoAlpha);
+            }
+        }
+    }
+
+    QByteArray pngBytes;
+    QBuffer buf(&pngBytes);
+    buf.open(QIODevice::WriteOnly);
+    img.save(&buf, "PNG");
+    return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(pngBytes.toBase64());
+}
+
+void TrayModel::activate(int idx)
+{
+    if (idx < 0 || idx >= m_items.size()) return;
+    const auto &item = m_items.at(idx);
+    const QPoint pos = QCursor::pos();
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        item.service, item.objectPath, item.interfaceName, QStringLiteral("Activate"));
+    msg << pos.x() << pos.y();
+    QDBusConnection::sessionBus().asyncCall(msg);
+}
+
+void TrayModel::secondaryActivate(int idx)
+{
+    if (idx < 0 || idx >= m_items.size()) return;
+    const auto &item = m_items.at(idx);
+    const QPoint pos = QCursor::pos();
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        item.service, item.objectPath, item.interfaceName, QStringLiteral("SecondaryActivate"));
+    msg << pos.x() << pos.y();
+    QDBusConnection::sessionBus().asyncCall(msg);
+}
+
+void TrayModel::contextMenu(int idx)
+{
+    if (idx < 0 || idx >= m_items.size()) return;
+    const auto &item = m_items.at(idx);
+    const QPoint pos = QCursor::pos();
+
+    if (!item.menuPath.isEmpty() && item.menuPath != QLatin1String("/NO_DBUSMENU")) {
+        if (m_menuImporter) {
+            m_menuImporter->deleteLater();
+        }
+        m_menuImporter = new DBusMenuImporter(item.service, item.menuPath, this);
+        QMenu *menu = m_menuImporter->menu();
+        if (menu) {
+            m_menuImporter->updateMenu();
+            menu->popup(pos);
+            return;
+        }
+    }
+
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        item.service, item.objectPath, item.interfaceName, QStringLiteral("ContextMenu"));
+    msg << pos.x() << pos.y();
+    QDBusConnection::sessionBus().asyncCall(msg);
+}
+
+QString TrayModel::formatTimeZone(const QString &tzId) const
+{
+    const QTimeZone tz(tzId.toUtf8());
+    if (!tz.isValid()) return QStringLiteral("--:--");
+    return QDateTime::currentDateTime().toTimeZone(tz).toString(QStringLiteral("HH:mm"));
+}

@@ -285,6 +285,60 @@ Canvas {
             ctx.lineTo(13, 15)
             ctx.stroke()
             break
+        case "clipboard":
+            ctx.strokeRect(6, 5, 12, 15)
+            ctx.strokeRect(9, 3, 6, 3)
+            ctx.beginPath()
+            ctx.moveTo(9, 10.5)
+            ctx.lineTo(15, 10.5)
+            ctx.moveTo(9, 14.5)
+            ctx.lineTo(13.5, 14.5)
+            ctx.stroke()
+            break
+        case "music":
+            ctx.beginPath()
+            ctx.arc(8, 17, 3, 0, Math.PI * 2)
+            ctx.stroke()
+            ctx.beginPath()
+            ctx.arc(17, 15.5, 3, 0, Math.PI * 2)
+            ctx.stroke()
+            ctx.beginPath()
+            ctx.moveTo(11, 17)
+            ctx.lineTo(11, 5.5)
+            ctx.lineTo(20, 4)
+            ctx.lineTo(20, 15.5)
+            ctx.stroke()
+            break
+        case "play":
+            ctx.beginPath()
+            ctx.moveTo(8, 5.5)
+            ctx.lineTo(19, 12)
+            ctx.lineTo(8, 18.5)
+            ctx.closePath()
+            ctx.fill()
+            break
+        case "pause":
+            ctx.fillRect(7.5, 5.5, 3.2, 13)
+            ctx.fillRect(13.3, 5.5, 3.2, 13)
+            break
+        case "prev":
+            ctx.fillRect(6, 6, 2.2, 12)
+            ctx.beginPath()
+            ctx.moveTo(18, 6)
+            ctx.lineTo(10, 12)
+            ctx.lineTo(18, 18)
+            ctx.closePath()
+            ctx.fill()
+            break
+        case "next":
+            ctx.fillRect(15.8, 6, 2.2, 12)
+            ctx.beginPath()
+            ctx.moveTo(6, 6)
+            ctx.lineTo(14, 12)
+            ctx.lineTo(6, 18)
+            ctx.closePath()
+            ctx.fill()
+            break
         default:
             ctx.beginPath()
             ctx.arc(12, 12, 8, 0, Math.PI * 2)

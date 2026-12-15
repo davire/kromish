@@ -193,8 +193,7 @@ Item {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            qsRoot.closeRequested()
-                            qsRoot.runCommand("spectacle -r")
+                            qsRoot.runCommand("spectacle -r &")
                         }
                     }
                 }

@@ -3,11 +3,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
+import org.chromeos.tray as ChromeTray
+import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as NMNotifications
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.networkmanagement as PlasmaNM
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
+import org.kde.plasma.private.mpris as Mpris
 
 PlasmoidItem {
     id: root
@@ -55,6 +58,10 @@ PlasmoidItem {
 
     PlasmaNM.EnabledConnections { id: nmEnabled }
 
+    ChromeTray.TrayModel { id: trayModel }
+
+    Mpris.Mpris2Model { id: mprisModel }
+
     // ========================
     // SHELF STATUS AREA PILLS
     // ========================
@@ -63,6 +70,132 @@ PlasmoidItem {
         spacing: 6
         Layout.minimumWidth: implicitWidth
         Layout.minimumHeight: 36
+
+        // Pinned Tray Items (configured via ★ in the ^ popup)
+        Repeater {
+            model: trayModel
+            delegate: Rectangle {
+                required property int index
+                required property string itemId
+                required property string title
+                required property string iconName
+                required property string iconDataUrl
+
+                readonly property bool pinned: (Plasmoid.configuration.pinnedTrayIds || []).indexOf(itemId || title) !== -1
+                visible: pinned
+                Layout.preferredWidth: pinned ? 32 : 0
+                Layout.preferredHeight: 32
+                radius: 16
+                color: pinTrayMouse.containsMouse ? "#D0D7E0" : "#DCE2E9"
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 18
+                    height: 18
+                    visible: iconDataUrl !== ""
+                    source: iconDataUrl
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
+
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 18
+                    height: 18
+                    visible: iconDataUrl === ""
+                    source: iconName !== "" ? iconName : "application-x-executable"
+                }
+
+                MouseArea {
+                    id: pinTrayMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: function(mouse) {
+                        if (mouse.button === Qt.RightButton) trayModel.contextMenu(index)
+                        else trayModel.activate(index)
+                    }
+                }
+            }
+        }
+
+        // ^ ChromeOS System Tray Drawer Pill
+        Rectangle {
+            Layout.preferredWidth: 32
+            Layout.preferredHeight: 32
+            radius: 16
+            visible: trayModel.count > 0 || (root.expanded && root.activeView === "tray")
+            color: (root.expanded && root.activeView === "tray") ? "#A8C7FA" : (trayPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+
+            Behavior on color { ColorAnimation { duration: 130 } }
+
+            ChromeIcons {
+                anchors.centerIn: parent
+                name: (root.expanded && root.activeView === "tray") ? "down" : "up"
+                size: 14
+                color: (root.expanded && root.activeView === "tray") ? "#041E49" : "#1F1F1F"
+            }
+
+            MouseArea {
+                id: trayPillMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggleView("tray")
+            }
+        }
+
+        // Multimedia Pill (visible whenever a media player is active)
+        Rectangle {
+            Layout.preferredWidth: 34
+            Layout.preferredHeight: 32
+            radius: 16
+            visible: !!mprisModel.currentPlayer || (root.expanded && root.activeView === "media")
+            color: (root.expanded && root.activeView === "media") ? "#A8C7FA" : (mediaPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+
+            Behavior on color { ColorAnimation { duration: 130 } }
+
+            ChromeIcons {
+                anchors.centerIn: parent
+                name: (mprisModel.currentPlayer && mprisModel.currentPlayer.playbackStatus === Mpris.PlaybackStatus.Playing) ? "music" : "play"
+                size: 16
+                color: (root.expanded && root.activeView === "media") ? "#041E49" : "#1F1F1F"
+            }
+
+            MouseArea {
+                id: mediaPillMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggleView("media")
+            }
+        }
+
+        // 0. Clipboard Pill
+        Rectangle {
+            Layout.preferredWidth: 34
+            Layout.preferredHeight: 32
+            radius: 16
+            color: (root.expanded && root.activeView === "clipboard") ? "#A8C7FA" : (clipPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+
+            Behavior on color { ColorAnimation { duration: 130 } }
+
+            ChromeIcons {
+                anchors.centerIn: parent
+                name: "clipboard"
+                size: 16
+                color: (root.expanded && root.activeView === "clipboard") ? "#041E49" : "#1F1F1F"
+            }
+
+            MouseArea {
+                id: clipPillMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggleView("clipboard")
+            }
+        }
 
         // 1. Phone Hub Pill
         Rectangle {
@@ -200,7 +333,7 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: popupRoot
         implicitWidth: 408
-        implicitHeight: root.activeView === "calendar" ? 410 : (root.activeView === "phonehub" ? 370 : 440)
+        implicitHeight: root.activeView === "calendar" ? 410 : (root.activeView === "media" ? 250 : (root.activeView === "phonehub" ? 370 : 440))
         Layout.minimumWidth: 390
         Layout.minimumHeight: 340
         Layout.preferredWidth: 408
@@ -233,6 +366,29 @@ PlasmoidItem {
             visible: root.activeView === "phonehub"
             onCloseRequested: root.expanded = false
             onRunCommand: function(cmd) { executable.connectSource(cmd) }
+        }
+
+        ClipboardView {
+            anchors.fill: parent
+            anchors.margins: 14
+            visible: root.activeView === "clipboard"
+            onCloseRequested: root.expanded = false
+        }
+
+        TrayView {
+            anchors.fill: parent
+            anchors.margins: 14
+            visible: root.activeView === "tray"
+            trayModel: trayModel
+            onCloseRequested: root.expanded = false
+        }
+
+        MediaView {
+            anchors.fill: parent
+            anchors.margins: 14
+            visible: root.activeView === "media"
+            mprisModel: mprisModel
+            onCloseRequested: root.expanded = false
         }
     }
 }

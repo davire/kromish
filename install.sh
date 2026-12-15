@@ -3,6 +3,16 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+echo "==> Building & installing ChromeOS Tray QML plugin..."
+mkdir -p "$HOME/.local/lib/qml"
+cmake -S "$REPO_DIR/plugins/chromeos-tray" -B "$REPO_DIR/plugins/chromeos-tray/build" -G Ninja -DCMAKE_INSTALL_PREFIX="$HOME/.local/lib/qml" >/dev/null
+cmake --build "$REPO_DIR/plugins/chromeos-tray/build" >/dev/null
+cmake --install "$REPO_DIR/plugins/chromeos-tray/build" >/dev/null
+
+mkdir -p "$HOME/.config/environment.d"
+echo "QML_IMPORT_PATH=$HOME/.local/lib/qml" > "$HOME/.config/environment.d/chromeos-qml.conf"
+systemctl --user set-environment QML_IMPORT_PATH="$HOME/.local/lib/qml" || true
+
 echo "==> Installing ChromeOS Light Color Scheme..."
 mkdir -p "$HOME/.local/share/color-schemes"
 cp -f "$REPO_DIR/color-schemes/ChromeOSLight.colors" "$HOME/.local/share/color-schemes/"
