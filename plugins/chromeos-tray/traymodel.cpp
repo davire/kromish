@@ -53,17 +53,48 @@ QDBusArgument &operator<<(QDBusArgument &arg, const SNIToolTip &tt)
     return arg;
 }
 
+const QDBusArgument &operator>>(const QDBusArgument &arg, KeyboardLayoutInfo &kl)
+{
+    arg.beginStructure();
+    arg >> kl.shortName >> kl.variantName >> kl.longName;
+    arg.endStructure();
+    return arg;
+}
+
+QDBusArgument &operator<<(QDBusArgument &arg, const KeyboardLayoutInfo &kl)
+{
+    arg.beginStructure();
+    arg << kl.shortName << kl.variantName << kl.longName;
+    arg.endStructure();
+    return arg;
+}
+
 TrayModel::TrayModel(QObject *parent)
     : QAbstractListModel(parent)
 {
     qDBusRegisterMetaType<SNIPixmap>();
     qDBusRegisterMetaType<QList<SNIPixmap>>();
     qDBusRegisterMetaType<SNIToolTip>();
+    qDBusRegisterMetaType<KeyboardLayoutInfo>();
+    qDBusRegisterMetaType<QList<KeyboardLayoutInfo>>();
 
     registerHost();
     fetchItems();
+    refreshKeyboardLayouts();
 
     auto bus = QDBusConnection::sessionBus();
+    bus.connect(QStringLiteral("org.kde.keyboard"),
+                QStringLiteral("/Layouts"),
+                QStringLiteral("org.kde.KeyboardLayouts"),
+                QStringLiteral("layoutChanged"),
+                this,
+                SLOT(onKeyboardLayoutChanged(uint)));
+    bus.connect(QStringLiteral("org.kde.keyboard"),
+                QStringLiteral("/Layouts"),
+                QStringLiteral("org.kde.KeyboardLayouts"),
+                QStringLiteral("layoutListChanged"),
+                this,
+                SLOT(refreshKeyboardLayouts()));
     bus.connect(QStringLiteral("org.kde.StatusNotifierWatcher"),
                 QStringLiteral("/StatusNotifierWatcher"),
                 QStringLiteral("org.kde.StatusNotifierWatcher"),
@@ -579,4 +610,61 @@ void TrayModel::connectWifi(const QString &ssid) const
     if (ssid.isEmpty()) return;
     QProcess::startDetached(QStringLiteral("nmcli"),
                             {QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("connect"), ssid});
+}
+
+void TrayModel::refreshKeyboardLayouts()
+{
+    QDBusInterface iface(QStringLiteral("org.kde.keyboard"),
+                         QStringLiteral("/Layouts"),
+                         QStringLiteral("org.kde.KeyboardLayouts"),
+                         QDBusConnection::sessionBus());
+    if (!iface.isValid()) return;
+
+    QDBusReply<QList<KeyboardLayoutInfo>> listReply = iface.call(QStringLiteral("getLayoutsList"));
+    if (listReply.isValid()) {
+        m_keyboardLayouts.clear();
+        const auto list = listReply.value();
+        for (int i = 0; i < list.size(); ++i) {
+            QVariantMap m;
+            m.insert(QStringLiteral("index"), i);
+            m.insert(QStringLiteral("code"), list[i].shortName.toUpper());
+            m.insert(QStringLiteral("variant"), list[i].variantName);
+            m.insert(QStringLiteral("name"), list[i].longName.isEmpty() ? list[i].shortName.toUpper() : list[i].longName);
+            m_keyboardLayouts.append(m);
+        }
+        emit keyboardLayoutsChanged();
+    }
+
+    QDBusReply<uint> curReply = iface.call(QStringLiteral("getLayout"));
+    if (curReply.isValid()) {
+        m_currentLayoutIndex = static_cast<int>(curReply.value());
+        emit currentLayoutChanged();
+    }
+}
+
+void TrayModel::onKeyboardLayoutChanged(uint index)
+{
+    m_currentLayoutIndex = static_cast<int>(index);
+    emit currentLayoutChanged();
+}
+
+void TrayModel::setKeyboardLayout(int index)
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QStringLiteral("org.kde.keyboard"),
+        QStringLiteral("/Layouts"),
+        QStringLiteral("org.kde.KeyboardLayouts"),
+        QStringLiteral("setLayout"));
+    msg << static_cast<uint>(index);
+    QDBusConnection::sessionBus().asyncCall(msg);
+    m_currentLayoutIndex = index;
+    emit currentLayoutChanged();
+}
+
+QString TrayModel::currentLayoutCode() const
+{
+    if (m_currentLayoutIndex >= 0 && m_currentLayoutIndex < m_keyboardLayouts.size()) {
+        return m_keyboardLayouts.at(m_currentLayoutIndex).toMap().value(QStringLiteral("code")).toString();
+    }
+    return QStringLiteral("FR");
 }

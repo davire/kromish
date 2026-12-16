@@ -178,6 +178,34 @@ PlasmoidItem {
             }
         }
 
+        // Input Method Pill ("FR", "US", ...)
+        Rectangle {
+            Layout.preferredWidth: kbdCodeLbl.implicitWidth + 18
+            Layout.preferredHeight: 32
+            radius: 16
+            visible: trayModel.keyboardLayouts.length > 0 || (root.expanded && root.activeView === "input")
+            color: (root.expanded && root.activeView === "input") ? "#A8C7FA" : (kbdPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+
+            Behavior on color { ColorAnimation { duration: 130 } }
+
+            Text {
+                id: kbdCodeLbl
+                anchors.centerIn: parent
+                text: trayModel.currentLayoutCode || "FR"
+                font.pixelSize: 12
+                font.weight: Font.Medium
+                color: (root.expanded && root.activeView === "input") ? "#041E49" : "#1F1F1F"
+            }
+
+            MouseArea {
+                id: kbdPillMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggleView("input")
+            }
+        }
+
         // Multimedia Pill (visible whenever a media player is active)
         Rectangle {
             Layout.preferredWidth: 34
@@ -427,6 +455,15 @@ PlasmoidItem {
             visible: root.activeView === "media"
             mprisModel: mprisModel
             onCloseRequested: root.expanded = false
+        }
+
+        InputMethodsView {
+            anchors.fill: parent
+            anchors.margins: 14
+            visible: root.activeView === "input"
+            trayModel: trayModel
+            onCloseRequested: root.expanded = false
+            onRunCommand: function(cmd) { executable.connectSource(cmd) }
         }
     }
 }

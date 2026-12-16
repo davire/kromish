@@ -26,6 +26,14 @@ struct SNIToolTip {
 };
 Q_DECLARE_METATYPE(SNIToolTip)
 
+struct KeyboardLayoutInfo {
+    QString shortName;
+    QString variantName;
+    QString longName;
+};
+Q_DECLARE_METATYPE(KeyboardLayoutInfo)
+Q_DECLARE_METATYPE(QList<KeyboardLayoutInfo>)
+
 struct TrayItem {
     QString key;          // service + path
     QString service;
@@ -46,6 +54,9 @@ class TrayModel : public QAbstractListModel
     QML_ELEMENT
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     Q_PROPERTY(bool screenLockInhibited READ screenLockInhibited WRITE setScreenLockInhibited NOTIFY screenLockInhibitedChanged)
+    Q_PROPERTY(QVariantList keyboardLayouts READ keyboardLayouts NOTIFY keyboardLayoutsChanged)
+    Q_PROPERTY(int currentLayoutIndex READ currentLayoutIndex NOTIFY currentLayoutChanged)
+    Q_PROPERTY(QString currentLayoutCode READ currentLayoutCode NOTIFY currentLayoutChanged)
 
 public:
     enum Roles {
@@ -73,6 +84,11 @@ public:
     Q_INVOKABLE QString formatTimeZone(const QString &tzId) const;
     Q_INVOKABLE QVariantList listWifiNetworks() const;
     Q_INVOKABLE void connectWifi(const QString &ssid) const;
+    Q_INVOKABLE void setKeyboardLayout(int index);
+
+    QVariantList keyboardLayouts() const { return m_keyboardLayouts; }
+    int currentLayoutIndex() const { return m_currentLayoutIndex; }
+    QString currentLayoutCode() const;
 
     bool screenLockInhibited() const { return m_screenLockInhibited; }
     void setScreenLockInhibited(bool inhibited);
@@ -80,10 +96,14 @@ public:
 signals:
     void countChanged();
     void screenLockInhibitedChanged();
+    void keyboardLayoutsChanged();
+    void currentLayoutChanged();
 
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
     void onItemUnregistered(const QString &serviceAndPath);
+    void onKeyboardLayoutChanged(uint index);
+    void refreshKeyboardLayouts();
 
 private:
     void registerHost();
@@ -101,4 +121,6 @@ private:
     bool m_screenLockInhibited = false;
     uint m_screenSaverCookie = 0;
     uint m_powerMgmtCookie = 0;
+    QVariantList m_keyboardLayouts;
+    int m_currentLayoutIndex = 0;
 };
