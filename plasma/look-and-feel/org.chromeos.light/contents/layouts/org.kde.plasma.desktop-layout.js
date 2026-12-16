@@ -8,7 +8,7 @@ for (var j = 0; j < desktopsArray.length; j++) {
 var shelf = new Panel("org.kde.panel");
 shelf.location = "bottom";
 shelf.height = 48;
-shelf.floating = false;
+shelf.floating = true;
 shelf.hiding = "none";
 
 // 1. Left: ChromeOS Circular Launcher

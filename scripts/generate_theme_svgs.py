@@ -192,10 +192,10 @@ def make_tasks_svg(out_path: str):
         y += 64
 
     parts.extend([
-        '  <rect id="hint-top-margin" x="10" y="10" width="4" height="4" fill="#00ff00" opacity="0"/>',
-        '  <rect id="hint-bottom-margin" x="10" y="14" width="4" height="6" fill="#00ff00" opacity="0"/>',
-        '  <rect id="hint-left-margin" x="10" y="10" width="4" height="4" fill="#00ff00" opacity="0"/>',
-        '  <rect id="hint-right-margin" x="14" y="10" width="4" height="4" fill="#00ff00" opacity="0"/>',
+        '  <rect id="hint-top-margin" x="10" y="10" width="4" height="8" fill="#00ff00" opacity="0"/>',
+        '  <rect id="hint-bottom-margin" x="10" y="18" width="4" height="9" fill="#00ff00" opacity="0"/>',
+        '  <rect id="hint-left-margin" x="10" y="10" width="8" height="4" fill="#00ff00" opacity="0"/>',
+        '  <rect id="hint-right-margin" x="18" y="10" width="8" height="4" fill="#00ff00" opacity="0"/>',
         '</svg>',
     ])
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -204,15 +204,15 @@ def make_tasks_svg(out_path: str):
 
 
 if __name__ == "__main__":
-    # 1. ChromeOS Shelf (panel-background.svg) - rounded 16px top corners, square bottom
+    # 1. ChromeOS Shelf (panel-background.svg) - floating 16px rounded corners
     make_ninepatch_svg(
         os.path.join(THEME, "widgets", "panel-background.svg"),
         radius=16,
-        bottom_radius=0,
+        bottom_radius=16,
         fill_hex="#EFF3F8",
-        fill_alpha=0.90,
+        fill_alpha=0.92,
         border_hex="#FFFFFF",
-        border_alpha=0.70,
+        border_alpha=0.75,
         margin_x=8,
         margin_y=3,
         shadow_size=8,

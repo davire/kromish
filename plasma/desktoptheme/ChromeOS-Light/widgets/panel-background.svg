@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
   <rect id="hint-tile-center" x="10" y="10" width="8" height="8" fill="#ff00ff" opacity="0"/>
-  <path id="topleft" d="M 116,100 A 16,16 0 0 0 100,116 L 116,116 Z" fill="#EFF3F8" fill-opacity="0.9"/>
-  <rect id="top" x="116" y="100" width="40" height="16" fill="#EFF3F8" fill-opacity="0.9"/>
-  <path id="topright" d="M 156,100 A 16,16 0 0 1 172,116 L 156,116 Z" fill="#EFF3F8" fill-opacity="0.9"/>
-  <rect id="left" x="100" y="116" width="16" height="40" fill="#EFF3F8" fill-opacity="0.9"/>
-  <rect id="center" x="116" y="116" width="40" height="40" fill="#EFF3F8" fill-opacity="0.9"/>
-  <rect id="right" x="156" y="116" width="16" height="40" fill="#EFF3F8" fill-opacity="0.9"/>
-  <path id="bottomleft" d="M 100,156 h 16 v 16 h -16 Z" fill="#EFF3F8" fill-opacity="0.9"/>
-  <rect id="bottom" x="116" y="156" width="40" height="16" fill="#EFF3F8" fill-opacity="0.9"/>
-  <path id="bottomright" d="M 156,156 h 16 v 16 h -16 Z" fill="#EFF3F8" fill-opacity="0.9"/>
-  <rect x="116" y="100" width="40" height="1" fill="#FFFFFF" fill-opacity="0.7"/>
+  <path id="topleft" d="M 116,100 A 16,16 0 0 0 100,116 L 116,116 Z" fill="#EFF3F8" fill-opacity="0.92"/>
+  <rect id="top" x="116" y="100" width="40" height="16" fill="#EFF3F8" fill-opacity="0.92"/>
+  <path id="topright" d="M 156,100 A 16,16 0 0 1 172,116 L 156,116 Z" fill="#EFF3F8" fill-opacity="0.92"/>
+  <rect id="left" x="100" y="116" width="16" height="40" fill="#EFF3F8" fill-opacity="0.92"/>
+  <rect id="center" x="116" y="116" width="40" height="40" fill="#EFF3F8" fill-opacity="0.92"/>
+  <rect id="right" x="156" y="116" width="16" height="40" fill="#EFF3F8" fill-opacity="0.92"/>
+  <path id="bottomleft" d="M 100,156 A 16,16 0 0 0 116,172 L 116,156 Z" fill="#EFF3F8" fill-opacity="0.92"/>
+  <rect id="bottom" x="116" y="156" width="40" height="16" fill="#EFF3F8" fill-opacity="0.92"/>
+  <path id="bottomright" d="M 172,156 A 16,16 0 0 1 156,172 L 156,156 Z" fill="#EFF3F8" fill-opacity="0.92"/>
+  <rect x="116" y="100" width="40" height="1" fill="#FFFFFF" fill-opacity="0.75"/>
   <rect id="hint-top-margin" x="126" y="100" width="4" height="3" fill="#00ff00" opacity="0"/>
   <rect id="hint-bottom-margin" x="126" y="169" width="4" height="3" fill="#00ff00" opacity="0"/>
   <rect id="hint-left-margin" x="100" y="126" width="8" height="4" fill="#00ff00" opacity="0"/>
@@ -21,9 +21,9 @@
   <rect id="mask-left" x="300" y="116" width="16" height="40" fill="#000000"/>
   <rect id="mask-center" x="316" y="116" width="40" height="40" fill="#000000"/>
   <rect id="mask-right" x="356" y="116" width="16" height="40" fill="#000000"/>
-  <path id="mask-bottomleft" d="M 300,156 h 16 v 16 h -16 Z" fill="#000000"/>
+  <path id="mask-bottomleft" d="M 300,156 A 16,16 0 0 0 316,172 L 316,156 Z" fill="#000000"/>
   <rect id="mask-bottom" x="316" y="156" width="40" height="16" fill="#000000"/>
-  <path id="mask-bottomright" d="M 356,156 h 16 v 16 h -16 Z" fill="#000000"/>
+  <path id="mask-bottomright" d="M 372,156 A 16,16 0 0 1 356,172 L 356,156 Z" fill="#000000"/>
   <rect id="shadow-topleft" x="100" y="300" width="8" height="8" fill="#000000" fill-opacity="0.0"/>
   <rect id="shadow-top" x="108" y="300" width="40" height="8" fill="#000000" fill-opacity="0.0"/>
   <rect id="shadow-topright" x="148" y="300" width="8" height="8" fill="#000000" fill-opacity="0.0"/>
