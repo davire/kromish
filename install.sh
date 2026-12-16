@@ -41,6 +41,7 @@ install_applet() {
 
 install_applet "$REPO_DIR/plasma/plasmoids/org.chromeos.launcher" "org.chromeos.launcher"
 install_applet "$REPO_DIR/plasma/plasmoids/org.chromeos.statusarea" "org.chromeos.statusarea"
+install_applet "$REPO_DIR/plasma/plasmoids/org.chromeos.tasks" "org.chromeos.tasks"
 
 if [[ "${1:-}" == "--apply" ]]; then
     echo "==> Applying ChromeOS Light theme & layout..."

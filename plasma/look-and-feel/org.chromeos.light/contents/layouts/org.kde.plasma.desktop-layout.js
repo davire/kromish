@@ -17,18 +17,8 @@ shelf.addWidget("org.chromeos.launcher");
 // 2. Centering Spacer
 shelf.addWidget("org.kde.plasma.panelspacer");
 
-// 3. Center: Icon-Only Task Manager (ChromeOS Pinned & Running Apps)
-var tasks = shelf.addWidget("org.kde.plasma.icontasks");
-tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", [
-    "applications:org.kde.dolphin.desktop",
-    "applications:org.kde.konsole.desktop",
-    "applications:systemsettings.desktop"
-]);
-tasks.writeConfig("groupedTaskVisualization", 2);
-tasks.writeConfig("maxStripes", 1);
-tasks.writeConfig("iconSpacing", 1);
-tasks.writeConfig("showOnlyCurrentDesktop", false);
+// 3. Center: ChromeOS Taskbar (white circular icons + virtual desktop badges)
+shelf.addWidget("org.chromeos.tasks");
 
 // 4. Right Spacer
 shelf.addWidget("org.kde.plasma.panelspacer");

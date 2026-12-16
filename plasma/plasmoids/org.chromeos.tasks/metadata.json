@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ChromeOS Plasma Theme"
+            }
+        ],
+        "Category": "Windows and Tasks",
+        "Description": "ChromeOS Shelf Taskbar with Virtual Desktop badges",
+        "EnabledByDefault": true,
+        "FormFactors": [
+            "desktop"
+        ],
+        "Icon": "preferences-system-windows",
+        "Id": "org.chromeos.tasks",
+        "License": "GPL-3.0+",
+        "Name": "ChromeOS Taskbar",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
