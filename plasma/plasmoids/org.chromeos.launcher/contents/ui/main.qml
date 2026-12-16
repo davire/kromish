@@ -9,6 +9,7 @@ import org.kde.milou as Milou
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.kicker as Kicker
+import org.chromeos.tray as ChromeOSTray
 
 PlasmoidItem {
     id: root
@@ -32,6 +33,10 @@ PlasmoidItem {
     Kicker.RecentUsageModel {
         id: recentDocsModel
         shownItems: Kicker.RecentUsageModel.OnlyDocs
+    }
+
+    ChromeOSTray.TrayModel {
+        id: trayHelper
     }
 
     // Circular ChromeOS Launcher Button on the Shelf
@@ -196,18 +201,18 @@ PlasmoidItem {
                         text: "Reprendre où vous avez arrêté"
                         font.pixelSize: 12
                         font.weight: Font.Medium
-                        color: "#444746"
+                        color: root.isDark ? "#9AA0A6" : "#444746"
                     }
                     Rectangle {
                         Layout.preferredWidth: 24
                         Layout.preferredHeight: 24
                         radius: 12
-                        color: recentToggleMouse.containsMouse ? "#DDE3EA" : "transparent"
+                        color: recentToggleMouse.containsMouse ? (root.isDark ? "#333538" : "#DDE3EA") : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: fullRoot.recentExpanded ? "⌃" : "⌄"
                             font.pixelSize: 14
-                            color: "#444746"
+                            color: root.isDark ? "#9AA0A6" : "#444746"
                         }
                         MouseArea {
                             id: recentToggleMouse
@@ -227,13 +232,16 @@ PlasmoidItem {
                     visible: fullRoot.recentExpanded
 
                     Repeater {
-                        model: Math.min(4, recentDocsModel.count)
+                        model: recentDocsModel
                         delegate: Rectangle {
                             required property int index
+                            required property var model
+                            visible: index < 4
+                            readonly property string docUrl: String(model.url || "")
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 46
+                            Layout.preferredHeight: visible ? 46 : 0
                             radius: 12
-                            color: docMouse.containsMouse ? "#E1E6EC" : "transparent"
+                            color: docMouse.containsMouse ? (root.isDark ? "#333538" : "#E1E6EC") : "transparent"
 
                             RowLayout {
                                 anchors.fill: parent
@@ -245,12 +253,12 @@ PlasmoidItem {
                                     Layout.preferredWidth: 28
                                     Layout.preferredHeight: 28
                                     radius: 6
-                                    color: "#FCE8E6"
+                                    color: root.isDark ? "#3C2B2B" : "#FCE8E6"
                                     Kirigami.Icon {
                                         anchors.centerIn: parent
                                         width: 18
                                         height: 18
-                                        source: recentDocsModel.data(recentDocsModel.index(index, 0), Qt.DecorationRole) || "text-x-generic"
+                                        source: model.decoration || "text-x-generic"
                                     }
                                 }
 
@@ -259,17 +267,17 @@ PlasmoidItem {
                                     spacing: 1
                                     Text {
                                         Layout.fillWidth: true
-                                        text: recentDocsModel.data(recentDocsModel.index(index, 0), Qt.DisplayRole) || ""
+                                        text: model.display || ""
                                         font.pixelSize: 12
                                         font.weight: Font.Medium
-                                        color: "#1F1F1F"
+                                        color: root.isDark ? "#E3E3E3" : "#1F1F1F"
                                         elide: Text.ElideRight
                                     }
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "Ouvert récemment"
+                                        text: trayHelper.formatFileOpenedTime(docUrl)
                                         font.pixelSize: 11
-                                        color: "#5F6368"
+                                        color: root.isDark ? "#9AA0A6" : "#5F6368"
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -436,8 +444,7 @@ PlasmoidItem {
 
                 delegate: Item {
                     required property int index
-                    required property string display
-                    required property var decoration
+                    required property var model
                     width: appGrid.cellWidth
                     height: appGrid.cellHeight
 
@@ -445,7 +452,7 @@ PlasmoidItem {
                         anchors.fill: parent
                         anchors.margins: 4
                         radius: 14
-                        color: appMouse.containsMouse ? "#E1E6EC" : "transparent"
+                        color: appMouse.containsMouse ? (root.isDark ? "#333538" : "#E1E6EC") : "transparent"
 
                         ColumnLayout {
                             anchors.centerIn: parent
@@ -456,15 +463,15 @@ PlasmoidItem {
                                 Layout.alignment: Qt.AlignHCenter
                                 Layout.preferredWidth: 44
                                 Layout.preferredHeight: 44
-                                source: decoration || "application-x-executable"
+                                source: model.decoration || "application-x-executable"
                             }
 
                             Text {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
-                                text: display || ""
+                                text: model.display || ""
                                 font.pixelSize: 11
-                                color: "#1F1F1F"
+                                color: root.isDark ? "#E3E3E3" : "#1F1F1F"
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
                             }
@@ -474,11 +481,176 @@ PlasmoidItem {
                             id: appMouse
                             anchors.fill: parent
                             hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.RightButton) {
+                                    var pt = mapToItem(fullRoot, mouse.x, mouse.y)
+                                    appContextMenu.openFor(index, model.display || "", model.decoration || "application-x-executable", model.actionList || [], pt.x, pt.y)
+                                    return
+                                }
                                 if (root.appsModel) {
                                     root.appsModel.trigger(index, "", null)
                                 }
+                                root.expanded = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ChromeOS-styled right-click context menu for app icons
+        QQC2.Popup {
+            id: appContextMenu
+            parent: fullRoot
+            modal: false
+            focus: true
+            closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutside
+            padding: 6
+            width: 224
+
+            property int targetIndex: -1
+            property string targetName: ""
+            property string targetIcon: ""
+            property var targetActions: []
+
+            function openFor(idx, name, icon, actionList, px, py) {
+                targetIndex = idx
+                targetName = name
+                targetIcon = icon
+                var clean = []
+                if (actionList && actionList.length) {
+                    for (var i = 0; i < actionList.length; i++) {
+                        var act = actionList[i]
+                        if (act && act.type !== "separator" && act.text) {
+                            clean.push(act)
+                        }
+                    }
+                }
+                targetActions = clean
+                x = Math.max(8, Math.min(px, fullRoot.width - width - 8))
+                y = Math.max(8, Math.min(py, fullRoot.height - implicitHeight - 8))
+                open()
+            }
+
+            background: Rectangle {
+                radius: 16
+                color: root.isDark ? "#282A2E" : "#FFFFFF"
+                border.width: 1
+                border.color: root.isDark ? "#3C4043" : "#DDE3EA"
+            }
+
+            contentItem: ColumnLayout {
+                spacing: 2
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    Layout.topMargin: 4
+                    Layout.bottomMargin: 4
+                    spacing: 8
+
+                    Kirigami.Icon {
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
+                        source: appContextMenu.targetIcon
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: appContextMenu.targetName
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                        elide: Text.ElideRight
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: root.isDark ? "#3C4043" : "#E8EAED"
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 34
+                    radius: 10
+                    color: openMenuMouse.containsMouse ? (root.isDark ? "#394457" : "#E8F0FE") : "transparent"
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 10
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
+                            source: "system-run"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Ouvrir"
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                        }
+                    }
+
+                    MouseArea {
+                        id: openMenuMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.appsModel && appContextMenu.targetIndex >= 0) {
+                                root.appsModel.trigger(appContextMenu.targetIndex, "", null)
+                            }
+                            appContextMenu.close()
+                            root.expanded = false
+                        }
+                    }
+                }
+
+                Repeater {
+                    model: appContextMenu.targetActions
+                    delegate: Rectangle {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 34
+                        radius: 10
+                        color: actMouse.containsMouse ? (root.isDark ? "#333538" : "#E1E6EC") : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 10
+                            Kirigami.Icon {
+                                Layout.preferredWidth: 16
+                                Layout.preferredHeight: 16
+                                source: modelData.icon || "application-x-executable"
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.text || ""
+                                font.pixelSize: 12
+                                color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        MouseArea {
+                            id: actMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.appsModel && appContextMenu.targetIndex >= 0) {
+                                    root.appsModel.trigger(appContextMenu.targetIndex, modelData.actionId, modelData.actionArgument)
+                                }
+                                appContextMenu.close()
                                 root.expanded = false
                             }
                         }

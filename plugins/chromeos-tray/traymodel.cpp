@@ -11,12 +11,14 @@
 #include <QDBusPendingReply>
 #include <QDBusReply>
 #include <QDirIterator>
+#include <QDateTime>
 #include <QFileInfo>
 #include <QIcon>
 #include <QImage>
 #include <QMenu>
 #include <QProcess>
 #include <QTimeZone>
+#include <QUrl>
 #include <QtEndian>
 
 #include <dbusmenuimporter.h>
@@ -719,4 +721,21 @@ bool TrayModel::phoneCharging(const QString &deviceId) const
                          QDBusConnection::sessionBus());
     if (!iface.isValid()) return false;
     return iface.property("isCharging").toBool();
+}
+
+QString TrayModel::formatFileOpenedTime(const QString &urlOrPath) const
+{
+    if (urlOrPath.isEmpty()) return QStringLiteral("Ouvert récemment");
+    QString localPath = urlOrPath;
+    if (urlOrPath.startsWith(QStringLiteral("file://"))) {
+        localPath = QUrl(urlOrPath).toLocalFile();
+    }
+    QFileInfo fi(localPath);
+    if (!fi.exists()) return QStringLiteral("Ouvert récemment");
+    QDateTime dt = fi.lastRead().isValid() ? fi.lastRead() : fi.lastModified();
+    if (!dt.isValid()) return QStringLiteral("Ouvert récemment");
+    if (dt.date() == QDate::currentDate()) {
+        return QStringLiteral("Ouvert par vous - ") + dt.toString(QStringLiteral("HH:mm"));
+    }
+    return QStringLiteral("Ouvert par vous - ") + dt.toString(QStringLiteral("dd/MM HH:mm"));
 }

@@ -88,6 +88,7 @@ public:
     Q_INVOKABLE void setKeyboardLayout(int index);
     Q_INVOKABLE int phoneBattery(const QString &deviceId) const;
     Q_INVOKABLE bool phoneCharging(const QString &deviceId) const;
+    Q_INVOKABLE QString formatFileOpenedTime(const QString &urlOrPath) const;
 
     QString powerProfile() const { return m_powerProfile; }
     void setPowerProfile(const QString &profile);
