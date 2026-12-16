@@ -138,6 +138,7 @@ private:
     QImage resolveIconImage(const QString &iconName, const QString &themePath) const;
     QString toMonochromeDataUrl(const QImage &src) const;
     QString cleanDisplayName(const QString &title, const QString &tooltipTitle, const QString &id) const;
+    void applyScreenLockInhibition(bool inhibited);
 
     QList<TrayItem> m_items;
     QPointer<DBusMenuImporter> m_menuImporter;

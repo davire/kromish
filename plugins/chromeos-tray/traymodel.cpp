@@ -103,6 +103,11 @@ TrayModel::TrayModel(QObject *parent)
         refreshAccentColor();
     });
 
+    QSettings stateCfg(cfgDir + QStringLiteral("/chromeos-statusarea.conf"), QSettings::IniFormat);
+    if (stateCfg.value(QStringLiteral("ScreenLockInhibited"), false).toBool()) {
+        applyScreenLockInhibition(true);
+    }
+
     QProcess pp;
     pp.start(QStringLiteral("powerprofilesctl"), {QStringLiteral("get")});
     if (pp.waitForFinished(1000)) {
@@ -141,7 +146,7 @@ TrayModel::TrayModel(QObject *parent)
 TrayModel::~TrayModel()
 {
     if (m_screenLockInhibited) {
-        setScreenLockInhibited(false);
+        applyScreenLockInhibition(false);
     }
 }
 
@@ -566,6 +571,16 @@ QString TrayModel::formatTimeZone(const QString &tzId) const
 }
 
 void TrayModel::setScreenLockInhibited(bool inhibited)
+{
+    const QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
+    QSettings stateCfg(cfgDir + QStringLiteral("/chromeos-statusarea.conf"), QSettings::IniFormat);
+    stateCfg.setValue(QStringLiteral("ScreenLockInhibited"), inhibited);
+    stateCfg.sync();
+
+    applyScreenLockInhibition(inhibited);
+}
+
+void TrayModel::applyScreenLockInhibition(bool inhibited)
 {
     if (m_screenLockInhibited == inhibited) return;
 
