@@ -35,7 +35,7 @@ Item {
         spacing: 10
 
         Text {
-            visible: notifRoot.notificationsModel.count === 0
+            visible: notifRoot.notificationsModel.notifCount === 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter
@@ -49,7 +49,7 @@ Item {
             id: notifList
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: notifRoot.notificationsModel.count > 0
+            visible: notifRoot.notificationsModel.notifCount > 0
             clip: true
             spacing: 8
             model: notifRoot.notificationsModel
@@ -184,7 +184,7 @@ Item {
         // Bottom "Tout effacer" bar
         RowLayout {
             Layout.fillWidth: true
-            visible: notifRoot.notificationsModel.count > 0
+            visible: notifRoot.notificationsModel.notifCount > 0
             Item { Layout.fillWidth: true }
             Rectangle {
                 Layout.preferredWidth: clearLabel.implicitWidth + 24
@@ -203,7 +203,7 @@ Item {
                     id: clearAllMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        for (var i = notifRoot.notificationsModel.count - 1; i >= 0; i--) {
+                        for (var i = notifRoot.notificationsModel.rowCount() - 1; i >= 0; i--) {
                             notifRoot.notificationsModel.close(notifRoot.notificationsModel.index(i, 0))
                         }
                         notifRoot.notificationsModel.clear(NMNotifications.Notifications.ClearExpired)

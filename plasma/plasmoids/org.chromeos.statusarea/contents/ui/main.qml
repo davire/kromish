@@ -113,6 +113,7 @@ PlasmoidItem {
         }
         onRowsRemoved: syncCount()
         onModelReset: syncCount()
+        onLayoutChanged: syncCount()
     }
 
     PlasmaNM.EnabledConnections { id: nmEnabled }
