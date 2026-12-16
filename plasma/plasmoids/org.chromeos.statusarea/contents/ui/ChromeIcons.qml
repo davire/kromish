@@ -383,6 +383,16 @@ Canvas {
             ctx.lineTo(14, 7)
             ctx.stroke()
             break
+        case "tote":
+            ctx.strokeRect(4, 5, 16, 14)
+            ctx.beginPath()
+            ctx.moveTo(12, 8)
+            ctx.lineTo(12, 14)
+            ctx.moveTo(9, 11.5)
+            ctx.lineTo(12, 14.5)
+            ctx.lineTo(15, 11.5)
+            ctx.stroke()
+            break
         default:
             ctx.beginPath()
             ctx.arc(12, 12, 8, 0, Math.PI * 2)

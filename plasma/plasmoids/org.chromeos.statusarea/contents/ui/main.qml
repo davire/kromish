@@ -178,6 +178,31 @@ PlasmoidItem {
             }
         }
 
+        // Tote / Pinned Files Pill
+        Rectangle {
+            Layout.preferredWidth: 34
+            Layout.preferredHeight: 32
+            radius: 16
+            color: (root.expanded && root.activeView === "tote") ? "#A8C7FA" : (totePillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+
+            Behavior on color { ColorAnimation { duration: 130 } }
+
+            ChromeIcons {
+                anchors.centerIn: parent
+                name: "tote"
+                size: 16
+                color: (root.expanded && root.activeView === "tote") ? "#041E49" : "#1F1F1F"
+            }
+
+            MouseArea {
+                id: totePillMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.toggleView("tote")
+            }
+        }
+
         // Input Method Pill ("FR", "US", ...)
         Rectangle {
             Layout.preferredWidth: kbdCodeLbl.implicitWidth + 18
@@ -464,6 +489,13 @@ PlasmoidItem {
             trayModel: trayModel
             onCloseRequested: root.expanded = false
             onRunCommand: function(cmd) { executable.connectSource(cmd) }
+        }
+
+        ToteView {
+            anchors.fill: parent
+            anchors.margins: 14
+            visible: root.activeView === "tote"
+            onCloseRequested: root.expanded = false
         }
     }
 }

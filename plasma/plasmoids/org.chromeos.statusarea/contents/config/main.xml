@@ -11,5 +11,8 @@
     <entry name="pinnedTrayIds" type="StringList">
       <default></default>
     </entry>
+    <entry name="pinnedFiles" type="StringList">
+      <default></default>
+    </entry>
   </group>
 </kcfg>
