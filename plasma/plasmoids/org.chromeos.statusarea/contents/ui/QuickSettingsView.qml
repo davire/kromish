@@ -15,8 +15,10 @@ import org.kde.plasma.private.volume as PulseAudio
 Item {
     id: qsRoot
 
+    required property var trayModel
     property string subpage: "main" // main, network, bluetooth, audio, display, cast, focus, quickshare
     property bool powerMenuOpen: false
+    readonly property int desiredHeight: subpage === "main" ? (powerMenuOpen ? 430 : 372) : 410
     property bool liveCaptions: false
     property int focusMinutes: 25
     property bool focusRunning: false
@@ -635,6 +637,43 @@ Item {
                 }
             }
 
+            // Keep Awake / Inhibit Screen Lock Pill
+            Rectangle {
+                Layout.preferredWidth: caffLbl.implicitWidth + 32
+                Layout.preferredHeight: 32
+                radius: 16
+                color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "#A8C7FA" : (caffMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: 5
+                    ChromeIcons {
+                        name: "caffeine"
+                        size: 15
+                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "#041E49" : "#1F1F1F"
+                    }
+                    Text {
+                        id: caffLbl
+                        text: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "Écran débloqué" : "Garder allumé"
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "#041E49" : "#444746"
+                    }
+                }
+
+                MouseArea {
+                    id: caffMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (qsRoot.trayModel) {
+                            qsRoot.trayModel.screenLockInhibited = !qsRoot.trayModel.screenLockInhibited
+                        }
+                    }
+                }
+            }
+
             Item { Layout.fillWidth: true }
 
             Text {
@@ -1120,17 +1159,22 @@ Item {
                         { id: "contacts", title: "Contacts", sub: "Seulement vos contacts approuvés" },
                         { id: "hidden", title: "Masqué", sub: "Personne ne peut partager avec vous" }
                     ]
-                    delegate: RowLayout {
+                    delegate: Item {
                         required property var modelData
-                        Layout.fillWidth: true; spacing: 10
-                        ColumnLayout {
-                            Layout.fillWidth: true; spacing: 1
-                            Text { text: modelData.title; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
-                            Text { text: modelData.sub; font.pixelSize: 11; color: "#444746"; elide: Text.ElideRight; Layout.fillWidth: true }
-                        }
-                        ChromeIcons {
-                            visible: qsRoot.quickShareMode === modelData.id
-                            name: "check"; size: 18; color: "#0B57D0"
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 42
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: 10
+                            ColumnLayout {
+                                Layout.fillWidth: true; spacing: 1
+                                Text { text: modelData.title; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
+                                Text { text: modelData.sub; font.pixelSize: 11; color: "#444746"; elide: Text.ElideRight; Layout.fillWidth: true }
+                            }
+                            ChromeIcons {
+                                visible: qsRoot.quickShareMode === modelData.id
+                                name: "check"; size: 18; color: "#0B57D0"
+                            }
                         }
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
