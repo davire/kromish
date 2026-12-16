@@ -10,6 +10,25 @@ Item {
     id: notifRoot
 
     required property var notificationsModel
+    property date nowTime: new Date()
+
+    Timer {
+        interval: 30000
+        running: notifRoot.visible
+        repeat: true
+        onTriggered: notifRoot.nowTime = new Date()
+    }
+
+    function relativeTime(createdDate) {
+        if (!createdDate || isNaN(createdDate.getTime())) return "maintenant"
+        var diffSec = Math.max(0, Math.floor((nowTime.getTime() - createdDate.getTime()) / 1000))
+        if (diffSec < 60) return "maintenant"
+        var mins = Math.floor(diffSec / 60)
+        if (mins < 60) return mins + " m"
+        var hrs = Math.floor(mins / 60)
+        if (hrs < 24) return hrs + " h"
+        return Math.floor(hrs / 24) + " j"
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -41,6 +60,9 @@ Item {
                 required property string applicationIconName
                 required property string summary
                 required property string body
+                required property date created
+
+                property bool cardExpanded: false
 
                 width: notifList.width
                 implicitHeight: cardCol.implicitHeight + 24
@@ -64,10 +86,26 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: (applicationName || "Système") + " • maintenant"
+                            text: (applicationName || "Système") + " • " + notifRoot.relativeTime(created)
                             font.pixelSize: 11
                             color: "#444746"
                             elide: Text.ElideRight
+                        }
+                        Rectangle {
+                            Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
+                            visible: (body || "").length > 60
+                            color: expMouse.containsMouse ? "#E1E6EC" : "transparent"
+                            ChromeIcons {
+                                anchors.centerIn: parent
+                                name: cardExpanded ? "up" : "down"
+                                size: 12
+                                color: "#444746"
+                            }
+                            MouseArea {
+                                id: expMouse
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: cardExpanded = !cardExpanded
+                            }
                         }
                         Rectangle {
                             Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
@@ -97,7 +135,7 @@ Item {
                         font.pixelSize: 12
                         color: "#444746"
                         wrapMode: Text.WordWrap
-                        maximumLineCount: 3
+                        maximumLineCount: cardExpanded ? 12 : 2
                         elide: Text.ElideRight
                         visible: text.length > 0
                     }
