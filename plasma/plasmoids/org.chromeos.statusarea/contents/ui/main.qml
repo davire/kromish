@@ -17,7 +17,8 @@ PlasmoidItem {
 
     preferredRepresentation: compactRepresentation
 
-    property string activeView: "quicksettings" // quicksettings, calendar, notifications, phonehub
+    property string activeView: "quicksettings" // quicksettings, calendar, notifications, phonehub, clipboard, tray, media, input, tote
+    property bool mediaPinned: false
     property date currentTime: new Date()
 
     readonly property var shortMonths: [
@@ -231,12 +232,12 @@ PlasmoidItem {
             }
         }
 
-        // Multimedia Pill (visible whenever a media player is active)
+        // Multimedia Pill (visible whenever a media player is active or pinned)
         Rectangle {
             Layout.preferredWidth: 34
             Layout.preferredHeight: 32
             radius: 16
-            visible: !!mprisModel.currentPlayer || (root.expanded && root.activeView === "media")
+            visible: root.mediaPinned || !!mprisModel.currentPlayer || (root.expanded && root.activeView === "media")
             color: (root.expanded && root.activeView === "media") ? "#A8C7FA" : (mediaPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
 
             Behavior on color { ColorAnimation { duration: 130 } }
@@ -479,6 +480,8 @@ PlasmoidItem {
             anchors.margins: 14
             visible: root.activeView === "media"
             mprisModel: mprisModel
+            mediaPinned: root.mediaPinned
+            onTogglePin: root.mediaPinned = !root.mediaPinned
             onCloseRequested: root.expanded = false
         }
 

@@ -9,10 +9,27 @@ Item {
     id: mediaRoot
 
     required property var mprisModel
+    property bool mediaPinned: false
+    signal togglePin()
     signal closeRequested()
 
     readonly property var player: mprisModel ? mprisModel.currentPlayer : null
     readonly property bool isPlaying: player ? (player.playbackStatus === Mpris.PlaybackStatus.Playing) : false
+    readonly property real lengthSec: (player && player.length > 0) ? player.length / 1000000.0 : 0
+    property real positionSec: (player && player.position > 0) ? player.position / 1000000.0 : 0
+
+    onPlayerChanged: positionSec = (player && player.position > 0) ? player.position / 1000000.0 : 0
+
+    Timer {
+        interval: 1000
+        running: mediaRoot.visible && mediaRoot.isPlaying && mediaRoot.lengthSec > 0
+        repeat: true
+        onTriggered: {
+            if (mediaRoot.player) {
+                mediaRoot.positionSec = mediaRoot.player.position / 1000000.0
+            }
+        }
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -61,6 +78,23 @@ Item {
                             mediaRoot.mprisModel.currentIndex = (mediaRoot.mprisModel.currentIndex + 1) % c
                         }
                     }
+                }
+            }
+
+            // Pin button (matching PXL_20261216_115744794.jpg)
+            Rectangle {
+                Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
+                color: mediaRoot.mediaPinned ? "#A8C7FA" : (pinMedMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                Text {
+                    anchors.centerIn: parent
+                    text: "📌"
+                    font.pixelSize: 13
+                    color: mediaRoot.mediaPinned ? "#041E49" : "#444746"
+                }
+                MouseArea {
+                    id: pinMedMouse
+                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: mediaRoot.togglePin()
                 }
             }
         }
@@ -214,6 +248,36 @@ Item {
                     }
 
                     Item { Layout.fillWidth: true }
+                }
+
+                // Progress / Seek Bar
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 4
+                    radius: 2
+                    color: "#DCE2E9"
+                    visible: mediaRoot.lengthSec > 0
+
+                    Rectangle {
+                        height: parent.height
+                        radius: 2
+                        width: mediaRoot.lengthSec > 0 ? Math.min(parent.width, parent.width * (mediaRoot.positionSec / mediaRoot.lengthSec)) : 0
+                        color: "#0B57D0"
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.topMargin: -6
+                        anchors.bottomMargin: -6
+                        cursorShape: Qt.PointingHandCursor
+                        enabled: mediaRoot.player ? mediaRoot.player.canSeek : false
+                        onClicked: function(mouse) {
+                            if (mediaRoot.player && mediaRoot.lengthSec > 0) {
+                                var targetUs = Math.round((mouse.x / width) * mediaRoot.lengthSec * 1000000)
+                                mediaRoot.player.Seek(targetUs - mediaRoot.player.position)
+                            }
+                        }
+                    }
                 }
             }
         }
