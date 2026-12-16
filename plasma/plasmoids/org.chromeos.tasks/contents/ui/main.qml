@@ -196,7 +196,14 @@ PlasmoidItem {
         ctxDialog.isWindow = isWin
         ctxDialog.isLauncher = isLnch
         ctxDialog.launcherUrl = String(url)
-        ctxDialog.visible = true
+        ctxOpenTimer.restart()
+    }
+
+    Timer {
+        id: ctxOpenTimer
+        interval: 40
+        repeat: false
+        onTriggered: ctxDialog.visible = true
     }
 
     PlasmaCore.Dialog {
