@@ -68,15 +68,19 @@ PlasmoidItem {
         return 0
     }
 
-    fullRepresentation: RowLayout {
-        id: taskRow
-        spacing: 8
-        Layout.minimumWidth: implicitWidth
-        Layout.preferredWidth: implicitWidth
+    fullRepresentation: Item {
+        id: tasksContainer
+        Layout.fillWidth: true
+        Layout.minimumWidth: taskRow.implicitWidth
         Layout.minimumHeight: 44
         Layout.preferredHeight: 44
 
-        Repeater {
+        RowLayout {
+            id: taskRow
+            anchors.centerIn: parent
+            spacing: 8
+
+            Repeater {
             model: tasksModel
 
             delegate: Item {
@@ -179,6 +183,7 @@ PlasmoidItem {
                             } else {
                                 tasksModel.requestActivate(idx)
                             }
+                        }
                         }
                     }
                 }

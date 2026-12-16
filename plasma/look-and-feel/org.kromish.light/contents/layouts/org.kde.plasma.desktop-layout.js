@@ -14,14 +14,8 @@ shelf.hiding = "none";
 // 1. Left: ChromeOS Circular Launcher
 shelf.addWidget("org.kromish.launcher");
 
-// 2. Centering Spacer
-shelf.addWidget("org.kde.plasma.panelspacer");
-
-// 3. Center: Kromish Taskbar (white circular icons + virtual desktop badges)
+// 2. Center: Kromish Taskbar (auto-fills and centers between Launcher & Status Area)
 shelf.addWidget("org.kromish.tasks");
 
-// 4. Right Spacer
-shelf.addWidget("org.kde.plasma.panelspacer");
-
-// 5. Right: Kromish Status Area (Tray ^, Clipboard, Phone Hub, Notifications, Date, Quick Settings)
+// 3. Right: Kromish Status Area (Tray ^, Clipboard, Phone Hub, Notifications, Date, Quick Settings)
 shelf.addWidget("org.kromish.statusarea");

@@ -30,6 +30,15 @@ PlasmoidItem {
     readonly property color pillFg: isDark ? "#E3E3E3" : "#1F1F1F"
     readonly property color pillActiveFg: isDark ? trayModel.accentColor : trayModel.accentTextColor
 
+    property string hoverTitle: "Zone d'état Kromish"
+    property string hoverSub: ""
+    function setTooltip(main, sub) {
+        hoverTitle = main || ""
+        hoverSub = sub || ""
+    }
+    toolTipMainText: hoverTitle
+    toolTipSubText: hoverSub
+
     readonly property var shortMonths: [
         "janv.", "févr.", "mars", "avr.", "mai", "juin",
         "juil.", "août", "sept.", "oct.", "nov.", "déc."
@@ -128,7 +137,10 @@ PlasmoidItem {
     compactRepresentation: RowLayout {
         id: shelfRow
         spacing: 6
+        Layout.fillWidth: false
         Layout.minimumWidth: implicitWidth
+        Layout.preferredWidth: implicitWidth
+        Layout.maximumWidth: implicitWidth
         Layout.minimumHeight: 36
 
         // Pinned Tray Items (configured via ★ in the ^ popup)
@@ -148,10 +160,6 @@ PlasmoidItem {
                 Layout.preferredHeight: 32
                 radius: 16
                 color: pinTrayMouse.containsMouse ? root.pillHoverBg : root.pillBg
-
-                QQC2.ToolTip.visible: pinTrayMouse.containsMouse
-                QQC2.ToolTip.text: tooltip || title || ""
-                QQC2.ToolTip.delay: 400
 
                 Image {
                     anchors.centerIn: parent
@@ -177,6 +185,7 @@ PlasmoidItem {
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
+                    onEntered: root.setTooltip(title || "Application", tooltip || "")
                     onClicked: function(mouse) {
                         if (mouse.button === Qt.RightButton) trayModel.contextMenu(index)
                         else trayModel.activate(index)
@@ -207,6 +216,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: root.setTooltip("Icônes de la barre d'état", trayModel.count + " application(s) en arrière-plan")
                 onClicked: root.toggleView("tray")
             }
         }
@@ -232,6 +242,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: root.setTooltip("Tote", "Fichiers récents et épinglés")
                 onClicked: root.toggleView("tote")
             }
         }
@@ -260,6 +271,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: root.setTooltip("Modes de saisie", "Disposition active : " + (trayModel.currentLayoutCode || "FR"))
                 onClicked: root.toggleView("input")
             }
         }
@@ -286,6 +298,10 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: {
+                    var p = mprisModel.currentPlayer
+                    root.setTooltip(p && p.track ? p.track : "Lecteur multimédia", p && p.artist ? p.artist : "Contrôles de lecture")
+                }
                 onClicked: root.toggleView("media")
             }
         }
@@ -311,6 +327,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: root.setTooltip("Presse-papiers", "Historique et favoris")
                 onClicked: root.toggleView("clipboard")
             }
         }
@@ -336,6 +353,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: root.setTooltip("Phone Hub", "Appareils KDE Connect")
                 onClicked: root.toggleView("phonehub")
             }
         }
@@ -371,6 +389,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: root.setTooltip("Notifications", notificationsModel.notifCount + " notification(s)")
                 onClicked: root.toggleView("notifications")
             }
         }
@@ -398,6 +417,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: root.setTooltip("Calendrier", Qt.formatDate(root.currentTime, "dddd d MMMM yyyy"))
                 onClicked: root.toggleView("calendar")
             }
         }
@@ -443,6 +463,7 @@ PlasmoidItem {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                onEntered: root.setTooltip("Paramètres rapides", root.batteryLabel)
                 onClicked: root.toggleView("quicksettings")
             }
         }
