@@ -19,11 +19,14 @@ def make_ninepatch_svg(
     margin_y: int = 8,
     shadow_size: int = 12,
     include_thick: bool = False,
+    bottom_radius: int = -1,
 ):
     """Create a Plasma 6 compatible 9-patch SVG with mask and shadow elements."""
     # Geometry:
     # We place the 9-patch box at (100, 100) with corner size C = max(radius, 4) and center size S = 40.
-    c = max(radius, 4)
+    r_top = radius
+    r_bot = radius if bottom_radius < 0 else bottom_radius
+    c = max(r_top, r_bot, 4)
     s = 40
     ox, oy = 100, 100
 
@@ -51,15 +54,15 @@ def make_ninepatch_svg(
         '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">',
         f'  <rect id="hint-tile-center" x="10" y="10" width="8" height="8" fill="#ff00ff" opacity="0"/>',
         # Main 9-patch
-        f'  <path id="topleft" d="{corner_path(ox, oy, -1, -1, radius)}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
+        f'  <path id="topleft" d="{corner_path(ox, oy, -1, -1, r_top)}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
         f'  <rect id="top" x="{ox+c}" y="{oy}" width="{s}" height="{c}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
-        f'  <path id="topright" d="{corner_path(ox+c+s, oy, 1, -1, radius)}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
+        f'  <path id="topright" d="{corner_path(ox+c+s, oy, 1, -1, r_top)}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
         f'  <rect id="left" x="{ox}" y="{oy+c}" width="{c}" height="{s}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
         f'  <rect id="center" x="{ox+c}" y="{oy+c}" width="{s}" height="{s}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
         f'  <rect id="right" x="{ox+c+s}" y="{oy+c}" width="{c}" height="{s}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
-        f'  <path id="bottomleft" d="{corner_path(ox, oy+c+s, -1, 1, radius)}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
+        f'  <path id="bottomleft" d="{corner_path(ox, oy+c+s, -1, 1, r_bot)}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
         f'  <rect id="bottom" x="{ox+c}" y="{oy+c+s}" width="{s}" height="{c}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
-        f'  <path id="bottomright" d="{corner_path(ox+c+s, oy+c+s, 1, 1, radius)}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
+        f'  <path id="bottomright" d="{corner_path(ox+c+s, oy+c+s, 1, 1, r_bot)}" fill="{fill_hex}" fill-opacity="{fill_alpha}"/>',
         # Subtle top edge highlight for ChromeOS frosted glass look
         f'  <rect x="{ox+c}" y="{oy}" width="{s}" height="1" fill="{border_hex}" fill-opacity="{border_alpha}"/>',
         # Margins
@@ -68,15 +71,15 @@ def make_ninepatch_svg(
         f'  <rect id="hint-left-margin" x="{ox}" y="{oy+c+10}" width="{margin_x}" height="4" fill="#00ff00" opacity="0"/>',
         f'  <rect id="hint-right-margin" x="{ox+2*c+s-margin_x}" y="{oy+c+10}" width="{margin_x}" height="4" fill="#00ff00" opacity="0"/>',
         # Mask 9-patch (for KWin blur)
-        f'  <path id="mask-topleft" d="{corner_path(mx, my, -1, -1, radius)}" fill="#000000"/>',
+        f'  <path id="mask-topleft" d="{corner_path(mx, my, -1, -1, r_top)}" fill="#000000"/>',
         f'  <rect id="mask-top" x="{mx+c}" y="{my}" width="{s}" height="{c}" fill="#000000"/>',
-        f'  <path id="mask-topright" d="{corner_path(mx+c+s, my, 1, -1, radius)}" fill="#000000"/>',
+        f'  <path id="mask-topright" d="{corner_path(mx+c+s, my, 1, -1, r_top)}" fill="#000000"/>',
         f'  <rect id="mask-left" x="{mx}" y="{my+c}" width="{c}" height="{s}" fill="#000000"/>',
         f'  <rect id="mask-center" x="{mx+c}" y="{my+c}" width="{s}" height="{s}" fill="#000000"/>',
         f'  <rect id="mask-right" x="{mx+c+s}" y="{my+c}" width="{c}" height="{s}" fill="#000000"/>',
-        f'  <path id="mask-bottomleft" d="{corner_path(mx, my+c+s, -1, 1, radius)}" fill="#000000"/>',
+        f'  <path id="mask-bottomleft" d="{corner_path(mx, my+c+s, -1, 1, r_bot)}" fill="#000000"/>',
         f'  <rect id="mask-bottom" x="{mx+c}" y="{my+c+s}" width="{s}" height="{c}" fill="#000000"/>',
-        f'  <path id="mask-bottomright" d="{corner_path(mx+c+s, my+c+s, 1, 1, radius)}" fill="#000000"/>',
+        f'  <path id="mask-bottomright" d="{corner_path(mx+c+s, my+c+s, 1, 1, r_bot)}" fill="#000000"/>',
         # Shadow 9-patch (clean transparent padding so 24px rounded corners stay crisp)
         f'  <rect id="shadow-topleft" x="{sx}" y="{sy}" width="{sh}" height="{sh}" fill="#000000" fill-opacity="0.0"/>',
         f'  <rect id="shadow-top" x="{sx+sh}" y="{sy}" width="{s}" height="{sh}" fill="#000000" fill-opacity="0.0"/>',
@@ -196,15 +199,16 @@ def make_tasks_svg(out_path: str):
 
 
 if __name__ == "__main__":
-    # 1. ChromeOS Shelf (panel-background.svg)
+    # 1. ChromeOS Shelf (panel-background.svg) - rounded 24px top corners, square bottom
     make_ninepatch_svg(
         os.path.join(THEME, "widgets", "panel-background.svg"),
-        radius=0,
+        radius=24,
+        bottom_radius=0,
         fill_hex="#EFF3F8",
         fill_alpha=0.88,
         border_hex="#FFFFFF",
         border_alpha=0.70,
-        margin_x=6,
+        margin_x=8,
         margin_y=3,
         shadow_size=8,
         include_thick=True,
