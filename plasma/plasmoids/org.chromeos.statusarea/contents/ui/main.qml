@@ -50,6 +50,38 @@ PlasmoidItem {
         }
     }
 
+    P5Support.DataSource {
+        id: pmSource
+        engine: "powermanagement"
+        connectedSources: ["Battery", "AC Adapter"]
+    }
+
+    readonly property int batteryPercent: {
+        var b = pmSource.data["Battery"]
+        return (b && b["Percent"] !== undefined) ? b["Percent"] : 100
+    }
+    readonly property bool batteryCharging: {
+        var b = pmSource.data["Battery"]
+        var ac = pmSource.data["AC Adapter"]
+        var st = b ? (b["State"] || "") : ""
+        return st === "Charging" || (ac && ac["Plugged in"] === true && batteryPercent < 100)
+    }
+    readonly property string batteryLabel: {
+        var b = pmSource.data["Battery"]
+        if (!b || b["Has Battery"] === false) return "Secteur"
+        var pct = batteryPercent
+        var st = b["State"] || ""
+        if (st === "FullyCharged" || (pct >= 99 && !batteryCharging)) return "Batterie pleine"
+        var remMs = b["Remaining msec"] || 0
+        if (remMs > 60000) {
+            var mins = Math.round(remMs / 60000)
+            var h = Math.floor(mins / 60)
+            var m = String(mins % 60).padStart(2, "0")
+            return pct + " % - " + h + ":" + m + (batteryCharging ? " avant charge complète" : " restantes")
+        }
+        return pct + " %" + (batteryCharging ? " (en charge)" : "")
+    }
+
     NMNotifications.Notifications {
         id: notificationsModel
         showExpired: true
@@ -313,6 +345,8 @@ PlasmoidItem {
                 ChromeIcons {
                     name: "battery"
                     size: 15
+                    batteryPercent: root.batteryPercent
+                    batteryCharging: root.batteryCharging
                     color: (root.expanded && root.activeView === "quicksettings") ? "#041E49" : "#1F1F1F"
                 }
             }
@@ -345,6 +379,8 @@ PlasmoidItem {
             anchors.margins: 14
             visible: root.activeView === "quicksettings"
             trayModel: trayModel
+            batteryPercent: root.batteryPercent
+            batteryLabel: root.batteryLabel
             onCloseRequested: root.expanded = false
             onRunCommand: function(cmd) { executable.connectSource(cmd) }
         }

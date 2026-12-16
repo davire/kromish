@@ -8,6 +8,8 @@ Canvas {
     property string name: "settings"
     property color color: "#1F1F1F"
     property real size: 20
+    property int batteryPercent: 100
+    property bool batteryCharging: false
 
     implicitWidth: size
     implicitHeight: size
@@ -17,6 +19,8 @@ Canvas {
     onNameChanged: requestPaint()
     onColorChanged: requestPaint()
     onSizeChanged: requestPaint()
+    onBatteryPercentChanged: if (name === "battery") requestPaint()
+    onBatteryChargingChanged: if (name === "battery") requestPaint()
 
     onPaint: {
         var ctx = getContext("2d")
@@ -223,7 +227,25 @@ Canvas {
         case "battery":
             ctx.strokeRect(8, 5, 8, 15)
             ctx.fillRect(10, 3, 4, 2)
-            ctx.fillRect(9.5, 8, 5, 10.5)
+            var pct = Math.max(0, Math.min(100, iconCanvas.batteryPercent))
+            var fillH = 11.5 * (pct / 100.0)
+            if (fillH > 0.5) {
+                ctx.fillRect(9.5, 18.5 - fillH, 5, fillH)
+            }
+            if (iconCanvas.batteryCharging) {
+                ctx.save()
+                ctx.fillStyle = "#FFFFFF"
+                ctx.beginPath()
+                ctx.moveTo(12.5, 7)
+                ctx.lineTo(10, 12.5)
+                ctx.lineTo(12, 12.5)
+                ctx.lineTo(11.5, 17)
+                ctx.lineTo(14, 11.5)
+                ctx.lineTo(12, 11.5)
+                ctx.closePath()
+                ctx.fill()
+                ctx.restore()
+            }
             break
         case "calendar":
             ctx.strokeRect(4, 5, 16, 15)
@@ -338,6 +360,28 @@ Canvas {
             ctx.lineTo(6, 18)
             ctx.closePath()
             ctx.fill()
+            break
+        case "caffeine":
+            // Coffee cup / keep-awake icon
+            ctx.beginPath()
+            ctx.moveTo(5, 9)
+            ctx.lineTo(16, 9)
+            ctx.lineTo(15, 17)
+            ctx.quadraticCurveTo(14.5, 19, 10.5, 19)
+            ctx.quadraticCurveTo(6.5, 19, 6, 17)
+            ctx.closePath()
+            ctx.stroke()
+            ctx.beginPath()
+            ctx.arc(16, 12.5, 2.5, -Math.PI / 2, Math.PI / 2)
+            ctx.stroke()
+            ctx.beginPath()
+            ctx.moveTo(8, 5.5)
+            ctx.lineTo(8, 7)
+            ctx.moveTo(11, 4.5)
+            ctx.lineTo(11, 7)
+            ctx.moveTo(14, 5.5)
+            ctx.lineTo(14, 7)
+            ctx.stroke()
             break
         default:
             ctx.beginPath()
