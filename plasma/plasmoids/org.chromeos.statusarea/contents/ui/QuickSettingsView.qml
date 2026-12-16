@@ -27,7 +27,7 @@ Item {
         return null
     }
     readonly property bool vpnConnected: activeVpn !== null
-    readonly property int desiredHeight: subpage === "main" ? ((powerMenuOpen ? 446 : 390) + (hasVpn ? 68 : 0)) : 410
+    readonly property int desiredHeight: subpage === "main" ? Math.ceil(mainCol.implicitHeight + 32) : 410
     property bool liveCaptions: false
     property int focusMinutes: 25
     property bool focusRunning: false
@@ -121,6 +121,7 @@ Item {
     // MAIN QUICK SETTINGS PAGE
     // ========================
     ColumnLayout {
+        id: mainCol
         anchors.fill: parent
         spacing: 12
         visible: qsRoot.subpage === "main"
