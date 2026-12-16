@@ -39,6 +39,7 @@ Item {
     property bool quickShareEnabled: true
     property var wifiNetworks: []
     property var castDevices: []
+    property var selectedCastDevice: null
     property int batteryPercent: 100
     property string batteryLabel: "Batterie pleine"
 
@@ -1633,10 +1634,11 @@ Item {
                     model: qsRoot.castDevices
                     delegate: Rectangle {
                         required property var modelData
+                        readonly property bool isSel: Boolean(qsRoot.selectedCastDevice && qsRoot.selectedCastDevice.name === modelData.name && qsRoot.selectedCastDevice.ip === modelData.ip)
                         width: ListView.view.width
                         height: 48
                         radius: 14
-                        color: castDevMouse.containsMouse ? "#E6EBF1" : "transparent"
+                        color: isSel ? "#E8F0FE" : (castDevMouse.containsMouse ? "#E6EBF1" : "transparent")
 
                         RowLayout {
                             anchors.fill: parent
@@ -1684,16 +1686,77 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                qsRoot.runCommand("chromium || google-chrome")
-                                qsRoot.closeRequested()
+                                qsRoot.selectedCastDevice = modelData
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    visible: qsRoot.selectedCastDevice !== null
+                    Layout.fillWidth: true
+                    implicitHeight: castActionRow.implicitHeight + 14
+                    radius: 14
+                    color: "#E8F0FE"
+
+                    RowLayout {
+                        id: castActionRow
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 8
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+                            Text {
+                                Layout.fillWidth: true
+                                text: qsRoot.selectedCastDevice ? ("Prêt pour " + qsRoot.selectedCastDevice.name) : ""
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: "#041E49"
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: "VLC → Lecture → Rendu"
+                                font.pixelSize: 11
+                                color: "#444746"
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: vlcBtnLbl.implicitWidth + 20
+                            Layout.preferredHeight: 30
+                            radius: 15
+                            color: vlcBtnMouse.containsMouse ? "#0842A0" : "#0B57D0"
+                            Text {
+                                id: vlcBtnLbl
+                                anchors.centerIn: parent
+                                text: "Ouvrir VLC"
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: "#FFFFFF"
+                            }
+                            MouseArea {
+                                id: vlcBtnMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    qsRoot.runCommand("vlc")
+                                    qsRoot.closeRequested()
+                                }
                             }
                         }
                     }
                 }
 
                 Text {
-                    visible: qsRoot.castDevices.length > 0
-                    text: "Découverte mDNS (_googlecast._tcp) · Cliquez pour ouvrir Chrome/Chromium Cast"
+                    visible: qsRoot.castDevices.length > 0 && qsRoot.selectedCastDevice === null
+                    text: "Découverte mDNS (_googlecast._tcp) · Sélectionnez un appareil"
                     font.pixelSize: 11
                     color: "#5F6368"
                     elide: Text.ElideRight
