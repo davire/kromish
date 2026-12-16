@@ -5,35 +5,35 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "==> Building & installing ChromeOS Tray QML plugin..."
 mkdir -p "$HOME/.local/lib/qml"
-cmake -S "$REPO_DIR/plugins/chromeos-tray" -B "$REPO_DIR/plugins/chromeos-tray/build" -G Ninja -DCMAKE_INSTALL_PREFIX="$HOME/.local/lib/qml" >/dev/null
-cmake --build "$REPO_DIR/plugins/chromeos-tray/build" >/dev/null
-cmake --install "$REPO_DIR/plugins/chromeos-tray/build" >/dev/null
+cmake -S "$REPO_DIR/plugins/kromish-tray" -B "$REPO_DIR/plugins/kromish-tray/build" -G Ninja -DCMAKE_INSTALL_PREFIX="$HOME/.local/lib/qml" >/dev/null
+cmake --build "$REPO_DIR/plugins/kromish-tray/build" >/dev/null
+cmake --install "$REPO_DIR/plugins/kromish-tray/build" >/dev/null
 
 mkdir -p "$HOME/.config/environment.d"
 echo "QML_IMPORT_PATH=$HOME/.local/lib/qml" > "$HOME/.config/environment.d/chromeos-qml.conf"
 systemctl --user set-environment QML_IMPORT_PATH="$HOME/.local/lib/qml" || true
 
-echo "==> Installing ChromeOS Light & Dark Color Schemes..."
+echo "==> Installing Kromish Light & Dark Color Schemes..."
 mkdir -p "$HOME/.local/share/color-schemes"
-cp -f "$REPO_DIR/color-schemes/ChromeOSLight.colors" "$HOME/.local/share/color-schemes/"
-cp -f "$REPO_DIR/color-schemes/ChromeOSDark.colors" "$HOME/.local/share/color-schemes/"
+cp -f "$REPO_DIR/color-schemes/KromishLight.colors" "$HOME/.local/share/color-schemes/"
+cp -f "$REPO_DIR/color-schemes/KromishDark.colors" "$HOME/.local/share/color-schemes/"
 
-echo "==> Installing ChromeOS-Light & ChromeOS-Dark Plasma Desktop Themes..."
+echo "==> Installing Kromish-Light & Kromish-Dark Plasma Desktop Themes..."
 mkdir -p "$HOME/.local/share/plasma/desktoptheme"
-rm -rf "$HOME/.local/share/plasma/desktoptheme/ChromeOS-Light" "$HOME/.local/share/plasma/desktoptheme/ChromeOS-Dark"
-cp -r "$REPO_DIR/plasma/desktoptheme/ChromeOS-Light" "$HOME/.local/share/plasma/desktoptheme/"
-cp -r "$REPO_DIR/plasma/desktoptheme/ChromeOS-Dark" "$HOME/.local/share/plasma/desktoptheme/"
-rm -f "$HOME/.cache/plasma_theme_ChromeOS-Light.kcache" "$HOME/.cache/plasma_theme_ChromeOS-Dark.kcache" "$HOME/.cache/ksvg-elements"
+rm -rf "$HOME/.local/share/plasma/desktoptheme/Kromish-Light" "$HOME/.local/share/plasma/desktoptheme/Kromish-Dark"
+cp -r "$REPO_DIR/plasma/desktoptheme/Kromish-Light" "$HOME/.local/share/plasma/desktoptheme/"
+cp -r "$REPO_DIR/plasma/desktoptheme/Kromish-Dark" "$HOME/.local/share/plasma/desktoptheme/"
+rm -f "$HOME/.cache/plasma_theme_Kromish-Light.kcache" "$HOME/.cache/plasma_theme_Kromish-Dark.kcache" "$HOME/.cache/ksvg-elements"
 
 echo "==> Installing ChromeOS Look and Feel..."
 mkdir -p "$HOME/.local/share/plasma/look-and-feel"
-rm -rf "$HOME/.local/share/plasma/look-and-feel/org.chromeos.light"
-cp -r "$REPO_DIR/plasma/look-and-feel/org.chromeos.light" "$HOME/.local/share/plasma/look-and-feel/"
+rm -rf "$HOME/.local/share/plasma/look-and-feel/org.kromish.light"
+cp -r "$REPO_DIR/plasma/look-and-feel/org.kromish.light" "$HOME/.local/share/plasma/look-and-feel/"
 
-echo "==> Installing ChromeOS-Icons Material You Icon Pack..."
+echo "==> Installing Kromish-Icons Material You Icon Pack..."
 mkdir -p "$HOME/.local/share/icons"
-rm -rf "$HOME/.local/share/icons/ChromeOS-Icons"
-cp -r "$REPO_DIR/icons/ChromeOS-Icons" "$HOME/.local/share/icons/"
+rm -rf "$HOME/.local/share/icons/Kromish-Icons"
+cp -r "$REPO_DIR/icons/Kromish-Icons" "$HOME/.local/share/icons/"
 
 install_applet() {
     local applet_dir="$1"
@@ -46,16 +46,16 @@ install_applet() {
     fi
 }
 
-install_applet "$REPO_DIR/plasma/plasmoids/org.chromeos.launcher" "org.chromeos.launcher"
-install_applet "$REPO_DIR/plasma/plasmoids/org.chromeos.statusarea" "org.chromeos.statusarea"
-install_applet "$REPO_DIR/plasma/plasmoids/org.chromeos.tasks" "org.chromeos.tasks"
+install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.launcher" "org.kromish.launcher"
+install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.statusarea" "org.kromish.statusarea"
+install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.tasks" "org.kromish.tasks"
 
 if [[ "${1:-}" == "--apply" ]]; then
-    echo "==> Applying ChromeOS Light theme & layout..."
-    plasma-apply-colorscheme ChromeOSLight || true
-    plasma-apply-desktoptheme ChromeOS-Light || true
-    plasma-apply-lookandfeel -a org.chromeos.light --resetLayout || true
-    kwriteconfig6 --file kdeglobals --group Icons --key Theme ChromeOS-Icons || true
+    echo "==> Applying Kromish Light theme & layout..."
+    plasma-apply-colorscheme KromishLight || true
+    plasma-apply-desktoptheme Kromish-Light || true
+    plasma-apply-lookandfeel -a org.kromish.light --resetLayout || true
+    kwriteconfig6 --file kdeglobals --group Icons --key Theme Kromish-Icons || true
     kwriteconfig6 --file breezerc --group Common --key OutlineIntensity OutlineOff || true
     kwriteconfig6 --file breezerc --group Windeco --key DrawBackgroundGradient false || true
     kwriteconfig6 --file breezerc --group Windeco --key DrawBorderOnMaximizedWindows false || true
@@ -66,7 +66,7 @@ if [[ "${1:-}" == "--apply" ]]; then
 else
     echo ""
     echo "Installation complete!"
-    echo "To apply the full ChromeOS look & feel (including the ChromeOS Shelf layout), run:"
+    echo "To apply the full ChromeOS look & feel (including the Kromish Shelf layout), run:"
     echo "  $0 --apply"
-    echo "Or apply individually in KDE System Settings (Appearance & Colors -> ChromeOS Light)."
+    echo "Or apply individually in KDE System Settings (Appearance & Colors -> Kromish Light)."
 fi

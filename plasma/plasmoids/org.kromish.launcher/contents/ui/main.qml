@@ -1,0 +1,662 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.milou as Milou
+import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasmoid
+import org.kde.plasma.private.kicker as Kicker
+import org.kromish.tray as KromishTray
+
+PlasmoidItem {
+    id: root
+
+    preferredRepresentation: compactRepresentation
+    readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+
+    Kicker.RootModel {
+        id: rootModel
+        autoPopulate: true
+        showAllApps: true
+        showAllAppsCategorized: false
+        showRecentApps: false
+        showRecentDocs: false
+        showPowerSession: false
+        showFavoritesPlaceholder: false
+    }
+
+    readonly property var appsModel: rootModel.count > 0 ? rootModel.modelForRow(0) : null
+
+    Kicker.RecentUsageModel {
+        id: recentDocsModel
+        shownItems: Kicker.RecentUsageModel.OnlyDocs
+    }
+
+    KromishTray.TrayModel {
+        id: trayHelper
+    }
+
+    // Circular Kromish Launcher Button on the Shelf
+    compactRepresentation: Item {
+        id: compactRoot
+        implicitWidth: 40
+        implicitHeight: 40
+        Layout.minimumWidth: 40
+        Layout.minimumHeight: 40
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 34
+            height: 34
+            radius: 17
+            color: root.expanded ? (root.isDark ? Qt.darker(trayHelper.accentPrimaryColor, 1.35) : trayHelper.accentColor) : (compactMouse.containsMouse ? (root.isDark ? "#333538" : "#DCE2E9") : "transparent")
+
+            Behavior on color {
+                ColorAnimation { duration: 140 }
+            }
+
+            // Outer ring
+            Rectangle {
+                anchors.centerIn: parent
+                width: 20
+                height: 20
+                radius: 10
+                color: "transparent"
+                border.width: 1.6
+                border.color: root.expanded ? (root.isDark ? "#D3E3FD" : "#041E49") : (root.isDark ? "#C4C7C5" : "#444746")
+            }
+
+            // Inner filled disc
+            Rectangle {
+                anchors.centerIn: parent
+                width: 10
+                height: 10
+                radius: 5
+                color: root.expanded ? (root.isDark ? "#D3E3FD" : "#041E49") : (root.isDark ? "#E3E3E3" : "#1F1F1F")
+            }
+        }
+
+        MouseArea {
+            id: compactMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.expanded = !root.expanded
+        }
+    }
+
+    // Kromish Launcher Card Popup
+    fullRepresentation: Item {
+        id: fullRoot
+        implicitWidth: 540
+        implicitHeight: 620
+        Layout.minimumWidth: 500
+        Layout.minimumHeight: 540
+        Layout.preferredWidth: 540
+        Layout.preferredHeight: 620
+
+        property string searchText: ""
+        property bool recentExpanded: true
+
+        onVisibleChanged: {
+            if (visible) {
+                searchField.text = ""
+                searchField.forceActiveFocus()
+            }
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 18
+            spacing: 14
+
+            // Top Google-style Pill Search Bar
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 44
+                radius: 22
+                color: root.isDark ? "#1E1F22" : "#FFFFFF"
+                border.width: 1
+                border.color: searchField.activeFocus ? "#A8C7FA" : (root.isDark ? "#3C4043" : "#DDE3EA")
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    spacing: 10
+
+                    // Clean KRunner Search Icon
+                    Kirigami.Icon {
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
+                        source: "search"
+                    }
+
+                    TextInput {
+                        id: searchField
+                        Layout.fillWidth: true
+                        font.pixelSize: 14
+                        color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                        clip: true
+                        verticalAlignment: TextInput.AlignVCenter
+                        Keys.forwardTo: [krunnerResults]
+                        onTextChanged: fullRoot.searchText = text.trim()
+
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            text: "Rechercher des applis, fichiers, calculs (KRunner)..."
+                            color: root.isDark ? "#9AA0A6" : "#5F6368"
+                            font.pixelSize: 13
+                            visible: !searchField.text && !searchField.activeFocus
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    // Clear button when typing
+                    Rectangle {
+                        visible: searchField.text.length > 0
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+                        radius: 12
+                        color: clearMouse.containsMouse ? "#E1E6EC" : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✕"
+                            font.pixelSize: 12
+                            color: "#444746"
+                        }
+                        MouseArea {
+                            id: clearMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: searchField.text = ""
+                        }
+                    }
+
+                    // Subtle Sparkle icon (like ChromeOS launcher)
+                    Text {
+                        visible: searchField.text.length === 0
+                        text: "✦"
+                        font.pixelSize: 15
+                        color: "#4285F4"
+                    }
+                }
+            }
+
+            // "Reprendre où vous avez arrêté" Recent Files Section
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                visible: fullRoot.searchText.length === 0 && recentDocsModel.count > 0
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Reprendre où vous avez arrêté"
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        color: root.isDark ? "#9AA0A6" : "#444746"
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
+                        radius: 12
+                        color: recentToggleMouse.containsMouse ? (root.isDark ? "#333538" : "#DDE3EA") : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: fullRoot.recentExpanded ? "⌃" : "⌄"
+                            font.pixelSize: 14
+                            color: root.isDark ? "#9AA0A6" : "#444746"
+                        }
+                        MouseArea {
+                            id: recentToggleMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: fullRoot.recentExpanded = !fullRoot.recentExpanded
+                        }
+                    }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 2
+                    columnSpacing: 12
+                    rowSpacing: 6
+                    visible: fullRoot.recentExpanded
+
+                    Repeater {
+                        model: recentDocsModel
+                        delegate: Rectangle {
+                            required property int index
+                            required property var model
+                            visible: index < 4
+                            readonly property string docUrl: String(model.url || "")
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: visible ? 46 : 0
+                            radius: 12
+                            color: docMouse.containsMouse ? (root.isDark ? "#333538" : "#E1E6EC") : "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 8
+                                spacing: 10
+
+                                Rectangle {
+                                    Layout.preferredWidth: 28
+                                    Layout.preferredHeight: 28
+                                    radius: 6
+                                    color: root.isDark ? "#3C2B2B" : "#FCE8E6"
+                                    Kirigami.Icon {
+                                        anchors.centerIn: parent
+                                        width: 18
+                                        height: 18
+                                        source: model.decoration || "text-x-generic"
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: model.display || ""
+                                        font.pixelSize: 12
+                                        font.weight: Font.Medium
+                                        color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                                        elide: Text.ElideRight
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: trayHelper.formatFileOpenedTime(docUrl)
+                                        font.pixelSize: 11
+                                        color: root.isDark ? "#9AA0A6" : "#5F6368"
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: docMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    recentDocsModel.trigger(index, "", null)
+                                    root.expanded = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // KRunner Search Results (when searching) — ChromeOS Material You rounded card
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: fullRoot.searchText.length > 0
+                radius: 16
+                color: root.isDark ? "#282A2E" : "#F8FAFD"
+                border.width: 1
+                border.color: root.isDark ? "#3C4043" : "#E1E3E6"
+                clip: true
+
+                Milou.ResultsView {
+                    id: krunnerResults
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    queryString: fullRoot.searchText
+                    queryField: searchField
+                    clip: true
+                    spacing: 2
+                    highlight: Item {}
+                    onActivated: root.expanded = false
+
+                    QQC2.ScrollBar.vertical: QQC2.ScrollBar {
+                        policy: QQC2.ScrollBar.AsNeeded
+                    }
+
+                    section.delegate: Item {
+                        required property string section
+                        width: krunnerResults.width
+                        height: section.length > 0 ? 28 : 0
+                        visible: section.length > 0
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 10
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 4
+                            text: section
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: root.isDark ? "#9AA0A6" : "#5F6368"
+                        }
+                    }
+
+                    delegate: Item {
+                        required property int index
+                        required property var model
+                        readonly property bool isCurrent: ListView.isCurrentItem
+                        width: krunnerResults.width
+                        height: 50
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.leftMargin: 2
+                            anchors.rightMargin: 2
+                            radius: 12
+                            color: (resultMouse.containsMouse || isCurrent)
+                                ? (root.isDark ? "#394457" : "#E8F0FE")
+                                : "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 12
+                                spacing: 12
+
+                                Rectangle {
+                                    Layout.preferredWidth: 34
+                                    Layout.preferredHeight: 34
+                                    radius: 10
+                                    color: root.isDark ? "#1E1F22" : "#FFFFFF"
+                                    border.width: 1
+                                    border.color: root.isDark ? "#3C4043" : "#E8EAED"
+
+                                    Kirigami.Icon {
+                                        anchors.centerIn: parent
+                                        width: 22
+                                        height: 22
+                                        source: model.decoration || "application-x-executable"
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: model.display || ""
+                                        font.pixelSize: 13
+                                        font.weight: Font.Medium
+                                        color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        visible: (model.subtext || "").length > 0
+                                        text: model.subtext || ""
+                                        font.pixelSize: 11
+                                        color: root.isDark ? "#9AA0A6" : "#5F6368"
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Text {
+                                    visible: isCurrent || resultMouse.containsMouse
+                                    text: "↵"
+                                    font.pixelSize: 13
+                                    color: root.isDark ? "#A8C7FA" : "#1A73E8"
+                                }
+                            }
+
+                            MouseArea {
+                                id: resultMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: krunnerResults.currentIndex = index
+                                onClicked: {
+                                    krunnerResults.model.run(krunnerResults.model.index(index, 0))
+                                    root.expanded = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5-Column ChromeOS App Grid (when not searching)
+            GridView {
+                id: appGrid
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: fullRoot.searchText.length === 0
+                clip: true
+                cellWidth: Math.floor(width / 5)
+                cellHeight: 92
+                model: root.appsModel
+
+                QQC2.ScrollBar.vertical: QQC2.ScrollBar {
+                    policy: QQC2.ScrollBar.AsNeeded
+                }
+
+                delegate: Item {
+                    required property int index
+                    required property var model
+                    width: appGrid.cellWidth
+                    height: appGrid.cellHeight
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        radius: 14
+                        color: appMouse.containsMouse ? (root.isDark ? "#333538" : "#E1E6EC") : "transparent"
+
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            width: parent.width - 10
+                            spacing: 6
+
+                            Kirigami.Icon {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: 44
+                                Layout.preferredHeight: 44
+                                source: model.decoration || "application-x-executable"
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                text: model.display || ""
+                                font.pixelSize: 11
+                                color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
+                        }
+
+                        MouseArea {
+                            id: appMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.RightButton) {
+                                    var pt = mapToItem(fullRoot, mouse.x, mouse.y)
+                                    appContextMenu.openFor(index, model.display || "", model.decoration || "application-x-executable", model.actionList || [], pt.x, pt.y)
+                                    return
+                                }
+                                if (root.appsModel) {
+                                    root.appsModel.trigger(index, "", null)
+                                }
+                                root.expanded = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ChromeOS-styled right-click context menu for app icons
+        QQC2.Popup {
+            id: appContextMenu
+            parent: fullRoot
+            modal: false
+            focus: true
+            closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutside
+            padding: 6
+            width: 224
+
+            property int targetIndex: -1
+            property string targetName: ""
+            property string targetIcon: ""
+            property var targetActions: []
+
+            function openFor(idx, name, icon, actionList, px, py) {
+                targetIndex = idx
+                targetName = name
+                targetIcon = icon
+                var clean = []
+                if (actionList && actionList.length) {
+                    for (var i = 0; i < actionList.length; i++) {
+                        var act = actionList[i]
+                        if (act && act.type !== "separator" && act.text) {
+                            clean.push(act)
+                        }
+                    }
+                }
+                targetActions = clean
+                x = Math.max(8, Math.min(px, fullRoot.width - width - 8))
+                y = Math.max(8, Math.min(py, fullRoot.height - implicitHeight - 8))
+                open()
+            }
+
+            background: Rectangle {
+                radius: 16
+                color: root.isDark ? "#282A2E" : "#FFFFFF"
+                border.width: 1
+                border.color: root.isDark ? "#3C4043" : "#DDE3EA"
+            }
+
+            contentItem: ColumnLayout {
+                spacing: 2
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 8
+                    Layout.rightMargin: 8
+                    Layout.topMargin: 4
+                    Layout.bottomMargin: 4
+                    spacing: 8
+
+                    Kirigami.Icon {
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
+                        source: appContextMenu.targetIcon
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: appContextMenu.targetName
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                        color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                        elide: Text.ElideRight
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: root.isDark ? "#3C4043" : "#E8EAED"
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 34
+                    radius: 10
+                    color: openMenuMouse.containsMouse ? (root.isDark ? "#394457" : "#E8F0FE") : "transparent"
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 10
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
+                            source: "system-run"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Ouvrir"
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                        }
+                    }
+
+                    MouseArea {
+                        id: openMenuMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.appsModel && appContextMenu.targetIndex >= 0) {
+                                root.appsModel.trigger(appContextMenu.targetIndex, "", null)
+                            }
+                            appContextMenu.close()
+                            root.expanded = false
+                        }
+                    }
+                }
+
+                Repeater {
+                    model: appContextMenu.targetActions
+                    delegate: Rectangle {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 34
+                        radius: 10
+                        color: actMouse.containsMouse ? (root.isDark ? "#333538" : "#E1E6EC") : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 10
+                            Kirigami.Icon {
+                                Layout.preferredWidth: 16
+                                Layout.preferredHeight: 16
+                                source: modelData.icon || "application-x-executable"
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.text || ""
+                                font.pixelSize: 12
+                                color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        MouseArea {
+                            id: actMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.appsModel && appContextMenu.targetIndex >= 0) {
+                                    root.appsModel.trigger(appContextMenu.targetIndex, modelData.actionId, modelData.actionArgument)
+                                }
+                                appContextMenu.close()
+                                root.expanded = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

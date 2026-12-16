@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ChromeOS Plasma Theme"
+            }
+        ],
+        "Category": "",
+        "Description": "ChromeOS Material You Light Plasma theme",
+        "EnabledByDefault": true,
+        "Id": "Kromish-Light",
+        "License": "GPL-3.0+",
+        "Name": "Kromish Light",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API": "5.0"
+}

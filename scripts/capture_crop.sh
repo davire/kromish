@@ -11,7 +11,7 @@ CROP_H="${5:-240}"
 export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/1000}"
 
-TMP_FULL="/tmp/chromeos_screen.png"
+TMP_FULL="/tmp/kromish_screen.png"
 spectacle -b -n -o "$TMP_FULL"
 
 python3 - "$TMP_FULL" "$OUT" "$X_OFF" "$Y_OFF" "$CROP_W" "$CROP_H" <<'EOF'

@@ -5,8 +5,8 @@ import os
 import shutil
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-THEME = os.path.join(BASE, "plasma", "desktoptheme", "ChromeOS-Light")
-THEME_DARK = os.path.join(BASE, "plasma", "desktoptheme", "ChromeOS-Dark")
+THEME = os.path.join(BASE, "plasma", "desktoptheme", "Kromish-Light")
+THEME_DARK = os.path.join(BASE, "plasma", "desktoptheme", "Kromish-Dark")
 
 
 def make_ninepatch_svg(
@@ -113,7 +113,7 @@ def make_ninepatch_svg(
 
 
 def make_tasks_svg(out_path: str):
-    """Create ChromeOS Shelf task indicator SVG (rounded quarter-corners + single centered bottom indicator)."""
+    """Create Kromish Shelf task indicator SVG (rounded quarter-corners + single centered bottom indicator)."""
     prefixes = ["normal", "hover", "focus", "minimized", "attention"]
     dirs = ["", "south-", "north-", "east-", "west-"]
     parts = [
@@ -205,7 +205,7 @@ def make_tasks_svg(out_path: str):
 
 
 if __name__ == "__main__":
-    # 1. ChromeOS Shelf (panel-background.svg) - floating 16px rounded corners
+    # 1. Kromish Shelf (panel-background.svg) - floating 16px rounded corners
     make_ninepatch_svg(
         os.path.join(THEME, "widgets", "panel-background.svg"),
         radius=16,
@@ -232,15 +232,15 @@ if __name__ == "__main__":
         shadow_size=14,
         include_thick=False,
     )
-    # 3. ChromeOS Shelf Task Indicators (widgets/tasks.svg)
+    # 3. Kromish Shelf Task Indicators (widgets/tasks.svg)
     make_tasks_svg(os.path.join(THEME, "widgets", "tasks.svg"))
     # Copy colors
     shutil.copyfile(
-        os.path.join(BASE, "color-schemes", "ChromeOSLight.colors"),
+        os.path.join(BASE, "color-schemes", "KromishLight.colors"),
         os.path.join(THEME, "colors"),
     )
 
-    # Generate ChromeOS-Dark SVGs
+    # Generate Kromish-Dark SVGs
     make_ninepatch_svg(
         os.path.join(THEME_DARK, "widgets", "panel-background.svg"),
         radius=16,
@@ -268,7 +268,7 @@ if __name__ == "__main__":
     )
     make_tasks_svg(os.path.join(THEME_DARK, "widgets", "tasks.svg"))
     shutil.copyfile(
-        os.path.join(BASE, "color-schemes", "ChromeOSDark.colors"),
+        os.path.join(BASE, "color-schemes", "KromishDark.colors"),
         os.path.join(THEME_DARK, "colors"),
     )
-    print("Generated ChromeOS-Light and ChromeOS-Dark theme SVGs successfully.")
+    print("Generated Kromish-Light and Kromish-Dark theme SVGs successfully.")

@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ChromeOS Plasma Theme"
+            }
+        ],
+        "Category": "",
+        "Description": "ChromeOS Material You Light Look and Feel",
+        "EnabledByDefault": true,
+        "Id": "org.kromish.light",
+        "License": "GPL-3.0+",
+        "Name": "Kromish Light",
+        "Version": "1.0.0"
+    }
+}

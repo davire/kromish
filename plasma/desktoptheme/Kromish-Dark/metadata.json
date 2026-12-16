@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ChromeOS Plasma Theme"
+            }
+        ],
+        "Category": "",
+        "Description": "ChromeOS Material You Dark Plasma theme",
+        "EnabledByDefault": true,
+        "Id": "Kromish-Dark",
+        "License": "GPL-3.0+",
+        "Name": "Kromish Dark",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API": "5.0"
+}
