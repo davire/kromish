@@ -37,3 +37,4 @@ For **every** UI feature or visual fix implemented:
   - Maintain `DEVLOG.md` and `TODO.md`.
   - Commit one logical feature or fix per commit after verification.
   - Keep `plugins/*/build/` and `exemples/` out of commits.
+  - **GitHub account**: This is a personal project under `davire` (not `mrm-david`). Run `gh auth switch -u davire` before `gh` / `git push` operations.
