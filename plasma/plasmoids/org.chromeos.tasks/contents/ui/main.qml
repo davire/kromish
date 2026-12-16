@@ -29,10 +29,16 @@ PlasmoidItem {
         id: virtualDesktopInfo
     }
 
+    TaskManager.ActivityInfo {
+        id: activityInfo
+    }
+
     TaskManager.TasksModel {
         id: tasksModel
         virtualDesktop: virtualDesktopInfo.currentDesktop
+        activity: activityInfo.currentActivity
         filterByVirtualDesktop: false
+        filterByActivity: true
         groupMode: TaskManager.TasksModel.GroupApplications
         sortMode: TaskManager.TasksModel.SortManual
         Component.onCompleted: launcherList = root.getLaunchers()
