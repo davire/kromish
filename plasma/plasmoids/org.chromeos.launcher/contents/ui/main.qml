@@ -46,9 +46,7 @@ PlasmoidItem {
             width: 34
             height: 34
             radius: 17
-            color: root.expanded ? "#A8C7FA" : (compactMouse.containsMouse ? "#D0D7E0" : "#E1E6EC")
-            border.width: 1
-            border.color: root.expanded ? "#8AB4F8" : "#FFFFFF88"
+            color: root.expanded ? "#A8C7FA" : (compactMouse.containsMouse ? "#DCE2E9" : "transparent")
 
             Behavior on color {
                 ColorAnimation { duration: 140 }
@@ -57,21 +55,21 @@ PlasmoidItem {
             // Outer ring
             Rectangle {
                 anchors.centerIn: parent
-                width: 18
-                height: 18
-                radius: 9
+                width: 20
+                height: 20
+                radius: 10
                 color: "transparent"
-                border.width: 2
+                border.width: 1.6
                 border.color: root.expanded ? "#041E49" : "#444746"
             }
 
-            // Inner dot
+            // Inner filled disc
             Rectangle {
                 anchors.centerIn: parent
-                width: 6
-                height: 6
-                radius: 3
-                color: root.expanded ? "#041E49" : "#444746"
+                width: 10
+                height: 10
+                radius: 5
+                color: root.expanded ? "#041E49" : "#1F1F1F"
             }
         }
 
