@@ -38,6 +38,7 @@ Item {
     property bool quickShareVisibleAll: false
     property bool quickShareEnabled: true
     property var wifiNetworks: []
+    property var castDevices: []
     property int batteryPercent: 100
     property string batteryLabel: "Batterie pleine"
 
@@ -47,7 +48,16 @@ Item {
         }
     }
 
-    Component.onCompleted: refreshVpn()
+    function refreshCastDevices() {
+        if (trayModel && trayModel.listCastDevices) {
+            castDevices = trayModel.listCastDevices()
+        }
+    }
+
+    Component.onCompleted: {
+        refreshVpn()
+        refreshCastDevices()
+    }
     onVisibleChanged: if (visible) refreshVpn()
 
     onSubpageChanged: {
@@ -55,6 +65,8 @@ Item {
             wifiNetworks = trayModel.listWifiNetworks()
         } else if (subpage === "vpn") {
             refreshVpn()
+        } else if (subpage === "cast") {
+            refreshCastDevices()
         }
     }
 
@@ -353,7 +365,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: "Appareils dispo..."
+                            text: qsRoot.castDevices.length > 0 ? (qsRoot.castDevices.length + " appareils") : "Appareils dispo..."
                             font.pixelSize: 11
                             color: "#444746"
                             elide: Text.ElideRight
@@ -1599,15 +1611,94 @@ Item {
             radius: 18
             color: "#F8FAFD"
             ColumnLayout {
-                anchors.fill: parent; anchors.margins: 16; spacing: 12
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+
                 Text {
-                    text: "Aucun récepteur Cast actif détecté.\nUtilisez Chrome ou Chromium pour caster un onglet ou l'écran."
+                    visible: qsRoot.castDevices.length === 0
+                    text: "Aucun récepteur Cast détecté sur le réseau local.\nUtilisez Chrome ou Chromium pour caster un onglet ou l'écran."
                     font.pixelSize: 13
                     color: "#444746"
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
-                Item { Layout.fillHeight: true }
+
+                ListView {
+                    visible: qsRoot.castDevices.length > 0
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 6
+                    model: qsRoot.castDevices
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: ListView.view.width
+                        height: 48
+                        radius: 14
+                        color: castDevMouse.containsMouse ? "#E6EBF1" : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            ChromeIcons {
+                                name: "cast"
+                                size: 18
+                                color: "#0B57D0"
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: modelData.name || "Appareil Cast"
+                                    font.pixelSize: 13
+                                    font.weight: Font.Medium
+                                    color: "#1F1F1F"
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: (modelData.model || "Google Cast") + " · " + (modelData.ip || "")
+                                    font.pixelSize: 11
+                                    color: "#5F6368"
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Text {
+                                text: "Prêt"
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                color: "#0B57D0"
+                            }
+                        }
+
+                        MouseArea {
+                            id: castDevMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                qsRoot.runCommand("chromium || google-chrome")
+                                qsRoot.closeRequested()
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    visible: qsRoot.castDevices.length > 0
+                    text: "Découverte mDNS (_googlecast._tcp) · Cliquez pour ouvrir Chrome/Chromium Cast"
+                    font.pixelSize: 11
+                    color: "#5F6368"
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
             }
         }
     }

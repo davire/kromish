@@ -17,6 +17,8 @@
 #include <QImage>
 #include <QMenu>
 #include <QProcess>
+#include <QRegularExpression>
+#include <QSet>
 #include <QTimeZone>
 #include <QUrl>
 #include <QtEndian>
@@ -673,6 +675,48 @@ void TrayModel::toggleVpn(const QString &name, bool activate, const QString &typ
     }
     QProcess::startDetached(QStringLiteral("nmcli"),
                             {QStringLiteral("connection"), activate ? QStringLiteral("up") : QStringLiteral("down"), name});
+}
+
+QVariantList TrayModel::listCastDevices() const
+{
+    QVariantList result;
+    QProcess proc;
+    proc.start(QStringLiteral("avahi-browse"),
+               {QStringLiteral("-t"), QStringLiteral("-r"), QStringLiteral("-p"), QStringLiteral("_googlecast._tcp")});
+    if (!proc.waitForFinished(3000)) {
+        return result;
+    }
+    const QString output = QString::fromUtf8(proc.readAllStandardOutput());
+    const QStringList lines = output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    QSet<QString> seen;
+    static const QRegularExpression fnRe(QStringLiteral("\"fn=([^\"]*)\""));
+    static const QRegularExpression mdRe(QStringLiteral("\"md=([^\"]*)\""));
+    for (const QString &line : lines) {
+        if (!line.startsWith(QLatin1Char('='))) continue;
+        const QStringList parts = line.split(QLatin1Char(';'));
+        if (parts.size() < 10) continue;
+        const QString rawName = parts[3];
+        const QString ip = parts[7];
+        const QString port = parts[8];
+        const QString txt = parts[9];
+
+        auto fnMatch = fnRe.match(txt);
+        auto mdMatch = mdRe.match(txt);
+        const QString friendlyName = fnMatch.hasMatch() ? fnMatch.captured(1) : rawName;
+        const QString modelName = mdMatch.hasMatch() ? mdMatch.captured(1) : QStringLiteral("Google Cast");
+        const QString dedupKey = friendlyName + QLatin1Char('|') + ip;
+        if (seen.contains(dedupKey)) continue;
+        seen.insert(dedupKey);
+
+        QVariantMap entry;
+        entry.insert(QStringLiteral("name"), friendlyName);
+        entry.insert(QStringLiteral("model"), modelName);
+        entry.insert(QStringLiteral("ip"), ip);
+        entry.insert(QStringLiteral("port"), port);
+        entry.insert(QStringLiteral("isGroup"), modelName.contains(QStringLiteral("Group"), Qt::CaseInsensitive));
+        result.append(entry);
+    }
+    return result;
 }
 
 void TrayModel::refreshKeyboardLayouts()
