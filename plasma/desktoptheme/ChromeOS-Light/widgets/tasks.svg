@@ -24,18 +24,18 @@
     <rect x="94" y="60" width="30" height="10" fill="#1F1F1F" fill-opacity="0.08"/>
   </g>
   <path id="hover-bottomright" d="M 134,60 A 10,10 0 0 1 124,70 L 124,60 Z" fill="#1F1F1F" fill-opacity="0.08"/>
-  <path id="focus-topleft" d="M 158,20 A 10,10 0 0 0 148,30 L 158,30 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="focus-top" x="158" y="20" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="focus-topright" d="M 188,20 A 10,10 0 0 1 198,30 L 188,30 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="focus-left" x="148" y="30" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="focus-center" x="158" y="30" width="30" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="focus-right" x="188" y="30" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="focus-bottomleft" d="M 148,60 A 10,10 0 0 0 158,70 L 158,60 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="focus-topleft" d="M 158,20 A 10,10 0 0 0 148,30 L 158,30 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="focus-top" x="158" y="20" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="focus-topright" d="M 188,20 A 10,10 0 0 1 198,30 L 188,30 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="focus-left" x="148" y="30" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="focus-center" x="158" y="30" width="30" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="focus-right" x="188" y="30" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="focus-bottomleft" d="M 148,60 A 10,10 0 0 0 158,70 L 158,60 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <g id="focus-bottom">
-    <rect x="158" y="60" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-    <rect x="167" y="66" width="12" height="3" rx="1.5" fill="#1F1F1F"/>
+    <rect x="158" y="60" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+    <rect x="166" y="66" width="14" height="3" rx="1.5" fill="#1F1F1F"/>
   </g>
-  <path id="focus-bottomright" d="M 198,60 A 10,10 0 0 1 188,70 L 188,60 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="focus-bottomright" d="M 198,60 A 10,10 0 0 1 188,70 L 188,60 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="minimized-topleft" d="M 222,20 A 10,10 0 0 0 212,30 L 222,30 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <rect id="minimized-top" x="222" y="20" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="minimized-topright" d="M 252,20 A 10,10 0 0 1 262,30 L 252,30 Z" fill="#1F1F1F" fill-opacity="0.0"/>
@@ -83,18 +83,18 @@
     <rect x="94" y="124" width="30" height="10" fill="#1F1F1F" fill-opacity="0.08"/>
   </g>
   <path id="south-hover-bottomright" d="M 134,124 A 10,10 0 0 1 124,134 L 124,124 Z" fill="#1F1F1F" fill-opacity="0.08"/>
-  <path id="south-focus-topleft" d="M 158,84 A 10,10 0 0 0 148,94 L 158,94 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="south-focus-top" x="158" y="84" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="south-focus-topright" d="M 188,84 A 10,10 0 0 1 198,94 L 188,94 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="south-focus-left" x="148" y="94" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="south-focus-center" x="158" y="94" width="30" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="south-focus-right" x="188" y="94" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="south-focus-bottomleft" d="M 148,124 A 10,10 0 0 0 158,134 L 158,124 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="south-focus-topleft" d="M 158,84 A 10,10 0 0 0 148,94 L 158,94 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="south-focus-top" x="158" y="84" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="south-focus-topright" d="M 188,84 A 10,10 0 0 1 198,94 L 188,94 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="south-focus-left" x="148" y="94" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="south-focus-center" x="158" y="94" width="30" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="south-focus-right" x="188" y="94" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="south-focus-bottomleft" d="M 148,124 A 10,10 0 0 0 158,134 L 158,124 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <g id="south-focus-bottom">
-    <rect x="158" y="124" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-    <rect x="167" y="130" width="12" height="3" rx="1.5" fill="#1F1F1F"/>
+    <rect x="158" y="124" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+    <rect x="166" y="130" width="14" height="3" rx="1.5" fill="#1F1F1F"/>
   </g>
-  <path id="south-focus-bottomright" d="M 198,124 A 10,10 0 0 1 188,134 L 188,124 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="south-focus-bottomright" d="M 198,124 A 10,10 0 0 1 188,134 L 188,124 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="south-minimized-topleft" d="M 222,84 A 10,10 0 0 0 212,94 L 222,94 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <rect id="south-minimized-top" x="222" y="84" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="south-minimized-topright" d="M 252,84 A 10,10 0 0 1 262,94 L 252,94 Z" fill="#1F1F1F" fill-opacity="0.0"/>
@@ -142,18 +142,18 @@
     <rect x="94" y="188" width="30" height="10" fill="#1F1F1F" fill-opacity="0.08"/>
   </g>
   <path id="north-hover-bottomright" d="M 134,188 A 10,10 0 0 1 124,198 L 124,188 Z" fill="#1F1F1F" fill-opacity="0.08"/>
-  <path id="north-focus-topleft" d="M 158,148 A 10,10 0 0 0 148,158 L 158,158 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="north-focus-top" x="158" y="148" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="north-focus-topright" d="M 188,148 A 10,10 0 0 1 198,158 L 188,158 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="north-focus-left" x="148" y="158" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="north-focus-center" x="158" y="158" width="30" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="north-focus-right" x="188" y="158" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="north-focus-bottomleft" d="M 148,188 A 10,10 0 0 0 158,198 L 158,188 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="north-focus-topleft" d="M 158,148 A 10,10 0 0 0 148,158 L 158,158 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="north-focus-top" x="158" y="148" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="north-focus-topright" d="M 188,148 A 10,10 0 0 1 198,158 L 188,158 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="north-focus-left" x="148" y="158" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="north-focus-center" x="158" y="158" width="30" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="north-focus-right" x="188" y="158" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="north-focus-bottomleft" d="M 148,188 A 10,10 0 0 0 158,198 L 158,188 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <g id="north-focus-bottom">
-    <rect x="158" y="188" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-    <rect x="167" y="194" width="12" height="3" rx="1.5" fill="#1F1F1F"/>
+    <rect x="158" y="188" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+    <rect x="166" y="194" width="14" height="3" rx="1.5" fill="#1F1F1F"/>
   </g>
-  <path id="north-focus-bottomright" d="M 198,188 A 10,10 0 0 1 188,198 L 188,188 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="north-focus-bottomright" d="M 198,188 A 10,10 0 0 1 188,198 L 188,188 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="north-minimized-topleft" d="M 222,148 A 10,10 0 0 0 212,158 L 222,158 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <rect id="north-minimized-top" x="222" y="148" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="north-minimized-topright" d="M 252,148 A 10,10 0 0 1 262,158 L 252,158 Z" fill="#1F1F1F" fill-opacity="0.0"/>
@@ -201,18 +201,18 @@
     <rect x="94" y="252" width="30" height="10" fill="#1F1F1F" fill-opacity="0.08"/>
   </g>
   <path id="east-hover-bottomright" d="M 134,252 A 10,10 0 0 1 124,262 L 124,252 Z" fill="#1F1F1F" fill-opacity="0.08"/>
-  <path id="east-focus-topleft" d="M 158,212 A 10,10 0 0 0 148,222 L 158,222 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="east-focus-top" x="158" y="212" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="east-focus-topright" d="M 188,212 A 10,10 0 0 1 198,222 L 188,222 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="east-focus-left" x="148" y="222" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="east-focus-center" x="158" y="222" width="30" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="east-focus-right" x="188" y="222" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="east-focus-bottomleft" d="M 148,252 A 10,10 0 0 0 158,262 L 158,252 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="east-focus-topleft" d="M 158,212 A 10,10 0 0 0 148,222 L 158,222 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="east-focus-top" x="158" y="212" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="east-focus-topright" d="M 188,212 A 10,10 0 0 1 198,222 L 188,222 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="east-focus-left" x="148" y="222" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="east-focus-center" x="158" y="222" width="30" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="east-focus-right" x="188" y="222" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="east-focus-bottomleft" d="M 148,252 A 10,10 0 0 0 158,262 L 158,252 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <g id="east-focus-bottom">
-    <rect x="158" y="252" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-    <rect x="167" y="258" width="12" height="3" rx="1.5" fill="#1F1F1F"/>
+    <rect x="158" y="252" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+    <rect x="166" y="258" width="14" height="3" rx="1.5" fill="#1F1F1F"/>
   </g>
-  <path id="east-focus-bottomright" d="M 198,252 A 10,10 0 0 1 188,262 L 188,252 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="east-focus-bottomright" d="M 198,252 A 10,10 0 0 1 188,262 L 188,252 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="east-minimized-topleft" d="M 222,212 A 10,10 0 0 0 212,222 L 222,222 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <rect id="east-minimized-top" x="222" y="212" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="east-minimized-topright" d="M 252,212 A 10,10 0 0 1 262,222 L 252,222 Z" fill="#1F1F1F" fill-opacity="0.0"/>
@@ -260,18 +260,18 @@
     <rect x="94" y="316" width="30" height="10" fill="#1F1F1F" fill-opacity="0.08"/>
   </g>
   <path id="west-hover-bottomright" d="M 134,316 A 10,10 0 0 1 124,326 L 124,316 Z" fill="#1F1F1F" fill-opacity="0.08"/>
-  <path id="west-focus-topleft" d="M 158,276 A 10,10 0 0 0 148,286 L 158,286 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="west-focus-top" x="158" y="276" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="west-focus-topright" d="M 188,276 A 10,10 0 0 1 198,286 L 188,286 Z" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="west-focus-left" x="148" y="286" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="west-focus-center" x="158" y="286" width="30" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <rect id="west-focus-right" x="188" y="286" width="10" height="30" fill="#1F1F1F" fill-opacity="0.12"/>
-  <path id="west-focus-bottomleft" d="M 148,316 A 10,10 0 0 0 158,326 L 158,316 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="west-focus-topleft" d="M 158,276 A 10,10 0 0 0 148,286 L 158,286 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="west-focus-top" x="158" y="276" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="west-focus-topright" d="M 188,276 A 10,10 0 0 1 198,286 L 188,286 Z" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="west-focus-left" x="148" y="286" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="west-focus-center" x="158" y="286" width="30" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <rect id="west-focus-right" x="188" y="286" width="10" height="30" fill="#1F1F1F" fill-opacity="0.0"/>
+  <path id="west-focus-bottomleft" d="M 148,316 A 10,10 0 0 0 158,326 L 158,316 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <g id="west-focus-bottom">
-    <rect x="158" y="316" width="30" height="10" fill="#1F1F1F" fill-opacity="0.12"/>
-    <rect x="167" y="322" width="12" height="3" rx="1.5" fill="#1F1F1F"/>
+    <rect x="158" y="316" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
+    <rect x="166" y="322" width="14" height="3" rx="1.5" fill="#1F1F1F"/>
   </g>
-  <path id="west-focus-bottomright" d="M 198,316 A 10,10 0 0 1 188,326 L 188,316 Z" fill="#1F1F1F" fill-opacity="0.12"/>
+  <path id="west-focus-bottomright" d="M 198,316 A 10,10 0 0 1 188,326 L 188,316 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="west-minimized-topleft" d="M 222,276 A 10,10 0 0 0 212,286 L 222,286 Z" fill="#1F1F1F" fill-opacity="0.0"/>
   <rect id="west-minimized-top" x="222" y="276" width="30" height="10" fill="#1F1F1F" fill-opacity="0.0"/>
   <path id="west-minimized-topright" d="M 252,276 A 10,10 0 0 1 262,286 L 252,286 Z" fill="#1F1F1F" fill-opacity="0.0"/>

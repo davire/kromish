@@ -148,10 +148,10 @@ def make_tasks_svg(out_path: str):
                 bg_alpha = 0.08
                 dot = False
             elif p == "focus":
-                bg_alpha = 0.12
+                bg_alpha = 0.0
                 dot = True
                 dot_color = "#1F1F1F"
-                dot_w = 12
+                dot_w = 14
             elif p == "minimized":
                 bg_alpha = 0.0
                 dot = True
