@@ -93,12 +93,20 @@ PlasmoidItem {
         showExpired: true
         showDismissed: false
         property bool initialized: false
-        Component.onCompleted: initialized = true
+        property int notifCount: 0
+        function syncCount() { notifCount = rowCount() }
+        Component.onCompleted: {
+            initialized = true
+            syncCount()
+        }
         onRowsInserted: function(parentIdx, first, last) {
+            syncCount()
             if (!initialized || toastNotifSettings.doNotDisturb) return
             if (root.expanded && root.activeView === "notifications") return
             toastDialog.showIndex(first)
         }
+        onRowsRemoved: syncCount()
+        onModelReset: syncCount()
     }
 
     PlasmaNM.EnabledConnections { id: nmEnabled }
@@ -331,7 +339,7 @@ PlasmoidItem {
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
             radius: 16
-            visible: notificationsModel.count > 0 || (root.expanded && root.activeView === "notifications")
+            visible: notificationsModel.notifCount > 0 || (root.expanded && root.activeView === "notifications")
             color: (root.expanded && root.activeView === "notifications") ? "#A8C7FA" : (notifPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
 
             Behavior on color { ColorAnimation { duration: 130 } }
@@ -344,7 +352,7 @@ PlasmoidItem {
                 color: "#1F1F1F"
                 Text {
                     anchors.centerIn: parent
-                    text: notificationsModel.count > 9 ? "9+" : String(notificationsModel.count)
+                    text: notificationsModel.notifCount > 9 ? "9+" : String(notificationsModel.notifCount)
                     font.pixelSize: 10
                     font.weight: Font.Bold
                     color: "#FFFFFF"
