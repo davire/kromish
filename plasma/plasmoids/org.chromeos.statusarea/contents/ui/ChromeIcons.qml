@@ -393,6 +393,21 @@ Canvas {
             ctx.lineTo(15, 11.5)
             ctx.stroke()
             break
+        case "vpn":
+        case "lock":
+            // Padlock body
+            ctx.beginPath()
+            ctx.roundedRect(5, 10, 14, 10, 2, 2)
+            ctx.stroke()
+            // Shackle
+            ctx.beginPath()
+            ctx.arc(12, 10, 4, Math.PI, 0, false)
+            ctx.stroke()
+            // Keyhole dot
+            ctx.beginPath()
+            ctx.arc(12, 15, 1.4, 0, Math.PI * 2)
+            ctx.fill()
+            break
         default:
             ctx.beginPath()
             ctx.arc(12, 12, 8, 0, Math.PI * 2)

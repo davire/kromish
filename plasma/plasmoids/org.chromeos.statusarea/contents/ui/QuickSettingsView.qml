@@ -16,9 +16,18 @@ Item {
     id: qsRoot
 
     required property var trayModel
-    property string subpage: "main" // main, network, bluetooth, audio, display, cast, focus, quickshare
+    property string subpage: "main" // main, network, bluetooth, audio, display, cast, focus, quickshare, vpn
     property bool powerMenuOpen: false
-    readonly property int desiredHeight: subpage === "main" ? (powerMenuOpen ? 446 : 390) : 410
+    property var vpnConnections: []
+    readonly property bool hasVpn: vpnConnections.length > 0
+    readonly property var activeVpn: {
+        for (var i = 0; i < vpnConnections.length; i++) {
+            if (vpnConnections[i].active) return vpnConnections[i]
+        }
+        return null
+    }
+    readonly property bool vpnConnected: activeVpn !== null
+    readonly property int desiredHeight: subpage === "main" ? ((powerMenuOpen ? 446 : 390) + (hasVpn ? 68 : 0)) : 410
     property bool liveCaptions: false
     property int focusMinutes: 25
     property bool focusRunning: false
@@ -32,9 +41,20 @@ Item {
     property int batteryPercent: 100
     property string batteryLabel: "Batterie pleine"
 
+    function refreshVpn() {
+        if (trayModel && trayModel.listVpnConnections) {
+            vpnConnections = trayModel.listVpnConnections()
+        }
+    }
+
+    Component.onCompleted: refreshVpn()
+    onVisibleChanged: if (visible) refreshVpn()
+
     onSubpageChanged: {
         if (subpage === "network" && trayModel) {
             wifiNetworks = trayModel.listWifiNetworks()
+        } else if (subpage === "vpn") {
+            refreshVpn()
         }
     }
 
@@ -455,6 +475,62 @@ Item {
                     onClicked: qsRoot.subpage = "quickshare"
                 }
             }
+
+            // Row 4 Left (Optional): VPN (shown only if NM/AnyConnect VPN is present)
+            Rectangle {
+                visible: qsRoot.hasVpn
+                Layout.preferredWidth: tileGrid.halfWidth
+                Layout.minimumWidth: tileGrid.halfWidth
+                Layout.maximumWidth: tileGrid.halfWidth
+                Layout.preferredHeight: 60
+                radius: 18
+                color: qsRoot.vpnConnected ? "#A8C7FA" : (vpnTileMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 12
+                    spacing: 10
+
+                    ChromeIcons {
+                        name: "lock"
+                        size: 20
+                        color: qsRoot.vpnConnected ? "#041E49" : "#1F1F1F"
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text {
+                            Layout.fillWidth: true
+                            text: "VPN"
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                            color: qsRoot.vpnConnected ? "#041E49" : "#1F1F1F"
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: qsRoot.activeVpn ? qsRoot.activeVpn.name : "Déconnecté"
+                            font.pixelSize: 11
+                            color: qsRoot.vpnConnected ? "#041E49" : "#444746"
+                            elide: Text.ElideRight
+                        }
+                    }
+                    ChromeIcons {
+                        name: "forward"
+                        size: 16
+                        color: qsRoot.vpnConnected ? "#041E49" : "#444746"
+                    }
+                }
+
+                MouseArea {
+                    id: vpnTileMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: qsRoot.subpage = "vpn"
+                }
+            }
         }
 
         // Volume Slider Row
@@ -810,7 +886,7 @@ Item {
                     model: sinkModel
                     delegate: Rectangle {
                         required property var model
-                        readonly property bool isDefault: qsRoot.defaultSink && model.PulseObject === qsRoot.defaultSink
+                        readonly property bool isDefault: Boolean(qsRoot.defaultSink && model.PulseObject === qsRoot.defaultSink)
                         readonly property real volRatio: model.PulseObject ? Math.min(1.0, model.PulseObject.volume / 65536.0) : 0.5
                         width: ListView.view.width
                         height: 36
@@ -867,7 +943,7 @@ Item {
                     model: sourceModel
                     delegate: Rectangle {
                         required property var model
-                        readonly property bool isDefault: sourceModel.defaultSource && model.PulseObject === sourceModel.defaultSource
+                        readonly property bool isDefault: Boolean(sourceModel.defaultSource && model.PulseObject === sourceModel.defaultSource)
                         readonly property real volRatio: model.PulseObject ? Math.min(1.0, model.PulseObject.volume / 65536.0) : 0.4
                         width: ListView.view.width
                         height: 36
@@ -1532,6 +1608,112 @@ Item {
                     Layout.fillWidth: true
                 }
                 Item { Layout.fillHeight: true }
+            }
+        }
+    }
+
+    // ========================
+    // SUBPAGE: VPN
+    // ========================
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+        visible: qsRoot.subpage === "vpn"
+
+        SubpageHeader {
+            title: "VPN"
+            showSettings: true
+            onBackClicked: qsRoot.subpage = "main"
+            onSettingsClicked: {
+                qsRoot.runCommand("systemsettings kcm_networkmanagement")
+                qsRoot.closeRequested()
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 18
+            color: "#F8FAFD"
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    spacing: 6
+                    model: qsRoot.vpnConnections
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: ListView.view.width
+                        height: 48
+                        radius: 14
+                        color: modelData.active ? "#E8F0FE" : (vpnRowMouse.containsMouse ? "#E6EBF1" : "transparent")
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            ChromeIcons {
+                                name: "lock"
+                                size: 18
+                                color: modelData.active ? "#0B57D0" : "#444746"
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: modelData.name || "VPN"
+                                    font.pixelSize: 13
+                                    font.weight: Font.Medium
+                                    color: "#1F1F1F"
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: (modelData.active ? "Connecté" : "Déconnecté") + " (" + (modelData.type || "vpn") + ")"
+                                    font.pixelSize: 11
+                                    color: modelData.active ? "#0B57D0" : "#5F6368"
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Text {
+                                text: modelData.active ? "Déconnecter" : "Connecter"
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: modelData.active ? "#B3261E" : "#0B57D0"
+                            }
+                        }
+
+                        MouseArea {
+                            id: vpnRowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (qsRoot.trayModel && qsRoot.trayModel.toggleVpn) {
+                                    qsRoot.trayModel.toggleVpn(modelData.name, !modelData.active, modelData.type)
+                                    vpnRefreshTimer.restart()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Timer {
+                    id: vpnRefreshTimer
+                    interval: 1500
+                    repeat: false
+                    onTriggered: qsRoot.refreshVpn()
+                }
             }
         }
     }

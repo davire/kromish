@@ -636,6 +636,45 @@ void TrayModel::connectWifi(const QString &ssid) const
                             {QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("connect"), ssid});
 }
 
+QVariantList TrayModel::listVpnConnections() const
+{
+    QVariantList result;
+    QProcess proc;
+    proc.start(QStringLiteral("nmcli"),
+               {QStringLiteral("-t"), QStringLiteral("-f"), QStringLiteral("NAME,TYPE,STATE"), QStringLiteral("connection"), QStringLiteral("show")});
+    if (!proc.waitForFinished(2000)) {
+        return result;
+    }
+    const QString output = QString::fromUtf8(proc.readAllStandardOutput());
+    const QStringList lines = output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+    for (const QString &line : lines) {
+        const QStringList parts = line.split(QLatin1Char(':'));
+        if (parts.size() < 3) continue;
+        const QString name = parts[0].trimmed();
+        const QString type = parts[1].trimmed();
+        const QString state = parts[2].trimmed();
+        if (type == QLatin1String("vpn") || type == QLatin1String("wireguard") || type == QLatin1String("tun")) {
+            QVariantMap entry;
+            entry.insert(QStringLiteral("name"), name);
+            entry.insert(QStringLiteral("type"), type);
+            entry.insert(QStringLiteral("active"), state == QLatin1String("activated"));
+            result.append(entry);
+        }
+    }
+    return result;
+}
+
+void TrayModel::toggleVpn(const QString &name, bool activate, const QString &type) const
+{
+    if (name.isEmpty()) return;
+    if (type == QLatin1String("tun") && activate) {
+        QProcess::startDetached(QStringLiteral("/opt/cisco/secureclient/bin/vpnui"), {});
+        return;
+    }
+    QProcess::startDetached(QStringLiteral("nmcli"),
+                            {QStringLiteral("connection"), activate ? QStringLiteral("up") : QStringLiteral("down"), name});
+}
+
 void TrayModel::refreshKeyboardLayouts()
 {
     QDBusInterface iface(QStringLiteral("org.kde.keyboard"),

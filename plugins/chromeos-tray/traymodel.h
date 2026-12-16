@@ -85,6 +85,8 @@ public:
     Q_INVOKABLE QString formatTimeZone(const QString &tzId) const;
     Q_INVOKABLE QVariantList listWifiNetworks() const;
     Q_INVOKABLE void connectWifi(const QString &ssid) const;
+    Q_INVOKABLE QVariantList listVpnConnections() const;
+    Q_INVOKABLE void toggleVpn(const QString &name, bool activate, const QString &type) const;
     Q_INVOKABLE void setKeyboardLayout(int index);
     Q_INVOKABLE int phoneBattery(const QString &deviceId) const;
     Q_INVOKABLE bool phoneCharging(const QString &deviceId) const;
