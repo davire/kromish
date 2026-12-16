@@ -5,15 +5,47 @@ import QtQuick.Layouts
 
 import org.chromeos.tray as ChromeTray
 import org.kde.plasma.plasmoid
+import org.kde.plasma.workspace.calendar as PlasmaCalendar
 
 Item {
     id: calRoot
 
     ChromeTray.TrayModel { id: tzHelper }
 
+    PlasmaCalendar.EventPluginsManager {
+        id: eventPluginsManager
+        Component.onCompleted: populateEnabledPluginsList(["holidaysevents", "astronomicalevents"])
+    }
+
+    PlasmaCalendar.Calendar {
+        id: calendarBackend
+        displayedDate: calRoot.displayDate
+        Component.onCompleted: {
+            daysModel.setPluginsManager(eventPluginsManager)
+            goToYearAndMonth(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth() + 1)
+            daysModel.update()
+        }
+    }
+
+    Connections {
+        target: calendarBackend.daysModel
+        function onAgendaUpdated() {
+            calRoot.eventsRevision++
+        }
+    }
+
+    Connections {
+        target: eventPluginsManager
+        function onDataReady() {
+            calRoot.eventsRevision++
+        }
+    }
+
     property date displayDate: new Date()
+    property date selectedDate: new Date()
     property date nowDate: new Date()
     property bool editingTimezones: false
+    property int eventsRevision: 0
 
     readonly property var monthNames: [
         "janvier", "février", "mars", "avril", "mai", "juin",
@@ -98,6 +130,51 @@ Item {
 
     function shiftMonth(delta) {
         displayDate = new Date(displayDate.getFullYear(), displayDate.getMonth() + delta, 1)
+        calendarBackend.goToYearAndMonth(displayDate.getFullYear(), displayDate.getMonth() + 1)
+        if (calendarBackend.daysModel) calendarBackend.daysModel.update()
+    }
+
+    function isSameDay(a, b) {
+        return a.getFullYear() === b.getFullYear() &&
+               a.getMonth() === b.getMonth() &&
+               a.getDate() === b.getDate()
+    }
+
+    readonly property var fixedHolidays: ({
+        "1-1": "Jour de l'an",
+        "5-1": "Fête du Travail",
+        "5-8": "Victoire 1945",
+        "7-14": "Fête nationale",
+        "8-15": "Assomption",
+        "11-1": "Toussaint",
+        "11-11": "Armistice 1918",
+        "12-21": "Solstice d'hiver",
+        "12-25": "Noël",
+        "12-31": "Réveillon de la Saint-Sylvestre"
+    })
+
+    function eventsFor(year, month, day, rev) {
+        void rev
+        var out = []
+        if (calendarBackend.daysModel) {
+            var dt = new Date(year, month, day, 12, 0, 0)
+            var list = calendarBackend.daysModel.eventsForDate(dt)
+            if (list && list.length) {
+                for (var i = 0; i < list.length; i++) {
+                    out.push(list[i])
+                }
+            }
+        }
+        var key = (month + 1) + "-" + day
+        if (out.length === 0 && fixedHolidays[key]) {
+            out.push({ title: fixedHolidays[key], isAllDay: true, startDateTime: null })
+        }
+        return out
+    }
+
+    function formatSelectedDayTitle() {
+        if (isSameDay(selectedDate, nowDate)) return "Aujourd'hui"
+        return selectedDate.getDate() + " " + monthNames[selectedDate.getMonth()]
     }
 
     ColumnLayout {
@@ -258,10 +335,77 @@ Item {
 
         // Normal Calendar Mode
         ColumnLayout {
+            id: calNormalCol
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 8
             visible: !calRoot.editingTimezones
+
+            readonly property var selectedEvents: calRoot.eventsFor(
+                calRoot.selectedDate.getFullYear(),
+                calRoot.selectedDate.getMonth(),
+                calRoot.selectedDate.getDate(),
+                calRoot.eventsRevision
+            )
+
+            // ChromeOS Selected Day Event Card (above calendar)
+            Rectangle {
+                Layout.fillWidth: true
+                visible: calNormalCol.selectedEvents.length > 0
+                implicitHeight: eventCardCol.implicitHeight + 16
+                radius: 16
+                color: "#F8FAFD"
+                border.width: 1
+                border.color: "#E1E6EC"
+
+                ColumnLayout {
+                    id: eventCardCol
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 4
+
+                    Text {
+                        text: calRoot.formatSelectedDayTitle()
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: "#0B57D0"
+                    }
+
+                    Repeater {
+                        model: Math.min(3, calNormalCol.selectedEvents.length)
+                        delegate: RowLayout {
+                            required property int index
+                            readonly property var ev: calNormalCol.selectedEvents[index]
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 4
+                                color: "#1A73E8"
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: ev ? (ev.title || "") : ""
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                                color: "#1F1F1F"
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                text: ev && ev.isAllDay ? "Journée" : (ev && ev.startDateTime ? Qt.formatTime(ev.startDateTime, "HH:mm") : "")
+                                font.pixelSize: 11
+                                color: "#5F6368"
+                            }
+                        }
+                    }
+                }
+            }
 
             // Day-of-week headers
             GridLayout {
@@ -292,23 +436,47 @@ Item {
                     model: calRoot.buildMonthDays(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth())
                     delegate: Item {
                         required property var modelData
+                        readonly property bool hasEvents: calRoot.eventsFor(modelData.year, modelData.month, modelData.day, calRoot.eventsRevision).length > 0
+                        readonly property bool isSelected: calRoot.selectedDate.getFullYear() === modelData.year &&
+                                                           calRoot.selectedDate.getMonth() === modelData.month &&
+                                                           calRoot.selectedDate.getDate() === modelData.day
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 32
+                        Layout.preferredHeight: 34
 
                         Rectangle {
                             anchors.centerIn: parent
-                            width: 30
-                            height: 30
-                            radius: 15
-                            color: modelData.isToday ? "#A8C7FA" : "transparent"
+                            width: 32
+                            height: 32
+                            radius: 16
+                            color: modelData.isToday ? "#A8C7FA" : (isSelected ? "#E8F0FE" : "transparent")
+                            border.width: (!modelData.isToday && isSelected) ? 1 : 0
+                            border.color: "#0B57D0"
 
                             Text {
                                 anchors.centerIn: parent
+                                anchors.verticalCenterOffset: hasEvents ? -2 : 0
                                 text: modelData.day
                                 font.pixelSize: 13
-                                font.weight: modelData.isToday ? Font.Bold : Font.Normal
+                                font.weight: (modelData.isToday || isSelected) ? Font.Bold : Font.Normal
                                 color: modelData.isToday ? "#041E49" : (modelData.inMonth ? "#1F1F1F" : "#747775")
                             }
+
+                            Rectangle {
+                                visible: hasEvents
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 3
+                                width: 4
+                                height: 4
+                                radius: 2
+                                color: modelData.isToday ? "#041E49" : "#1A73E8"
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: calRoot.selectedDate = new Date(modelData.year, modelData.month, modelData.day)
                         }
                     }
                 }
