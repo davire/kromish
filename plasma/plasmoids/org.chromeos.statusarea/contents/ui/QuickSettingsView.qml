@@ -28,8 +28,15 @@ Item {
     property string quickShareMode: "contacts" // devices, contacts, hidden
     property bool quickShareVisibleAll: false
     property bool quickShareEnabled: true
+    property var wifiNetworks: []
     property int batteryPercent: 100
     property string batteryLabel: "Batterie pleine"
+
+    onSubpageChanged: {
+        if (subpage === "network" && trayModel) {
+            wifiNetworks = trayModel.listWifiNetworks()
+        }
+    }
 
     signal closeRequested()
     signal runCommand(string cmd)
@@ -1005,28 +1012,94 @@ Item {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 16
-                spacing: 10
-                Text { text: "Réseaux connus"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+                anchors.margins: 14
+                spacing: 8
+
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 12
-                    visible: nmStatus.activeConnections !== ""
-                    ChromeIcons { name: "wifi"; size: 18; color: "#1F1F1F" }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text { text: nmStatus.activeConnections; font.pixelSize: 13; color: "#1F1F1F" }
-                        Text { text: "Connecté"; font.pixelSize: 11; color: "#137333" }
+                    Text { Layout.fillWidth: true; text: "Réseaux disponibles"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+                    Rectangle {
+                        Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
+                        color: wifiRefMouse.containsMouse ? "#E6EBF1" : "transparent"
+                        Text { anchors.centerIn: parent; text: "↻"; font.pixelSize: 13; color: "#444746" }
+                        MouseArea {
+                            id: wifiRefMouse
+                            anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: if (qsRoot.trayModel) qsRoot.wifiNetworks = qsRoot.trayModel.listWifiNetworks()
+                        }
                     }
                 }
+
                 Text {
-                    visible: nmStatus.activeConnections === ""
-                    text: qsRoot.wifiEnabled ? "Aucun réseau connecté" : "Wi-Fi désactivé"
+                    visible: !qsRoot.wifiEnabled
+                    text: "Wi-Fi désactivé"
                     font.pixelSize: 13
                     color: "#5F6368"
                 }
-                Item { Layout.fillHeight: true }
+
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: qsRoot.wifiEnabled
+                    clip: true
+                    spacing: 4
+                    model: qsRoot.wifiNetworks
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: ListView.view.width
+                        height: 44
+                        radius: 12
+                        color: wifiRowMouse.containsMouse ? "#E6EBF1" : "transparent"
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            spacing: 10
+                            ChromeIcons {
+                                name: "wifi"
+                                size: 18
+                                color: modelData.active ? "#0B57D0" : "#1F1F1F"
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: modelData.ssid
+                                    font.pixelSize: 13
+                                    font.weight: modelData.active ? Font.Medium : Font.Normal
+                                    color: "#1F1F1F"
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: modelData.active ? "Connecté" : (modelData.secured ? "Sécurisé • " + modelData.signal + "%" : modelData.signal + "%")
+                                    font.pixelSize: 11
+                                    color: modelData.active ? "#137333" : "#5F6368"
+                                }
+                            }
+                            Text {
+                                visible: modelData.secured
+                                text: "🔒"
+                                font.pixelSize: 11
+                                color: "#5F6368"
+                            }
+                        }
+
+                        MouseArea {
+                            id: wifiRowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (!modelData.active && qsRoot.trayModel) {
+                                    qsRoot.trayModel.connectWifi(modelData.ssid)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

@@ -9,11 +9,13 @@
 #include <QDBusMetaType>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
+#include <QDBusReply>
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QIcon>
 #include <QImage>
 #include <QMenu>
+#include <QProcess>
 #include <QTimeZone>
 #include <QtEndian>
 
@@ -77,7 +79,12 @@ TrayModel::TrayModel(QObject *parent)
                 SLOT(onItemUnregistered(QString)));
 }
 
-TrayModel::~TrayModel() = default;
+TrayModel::~TrayModel()
+{
+    if (m_screenLockInhibited) {
+        setScreenLockInhibited(false);
+    }
+}
 
 int TrayModel::rowCount(const QModelIndex &parent) const
 {
@@ -482,4 +489,94 @@ QString TrayModel::formatTimeZone(const QString &tzId) const
     const QTimeZone tz(tzId.toUtf8());
     if (!tz.isValid()) return QStringLiteral("--:--");
     return QDateTime::currentDateTime().toTimeZone(tz).toString(QStringLiteral("HH:mm"));
+}
+
+void TrayModel::setScreenLockInhibited(bool inhibited)
+{
+    if (m_screenLockInhibited == inhibited) return;
+
+    auto bus = QDBusConnection::sessionBus();
+    if (inhibited) {
+        QDBusMessage ssMsg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.freedesktop.ScreenSaver"),
+            QStringLiteral("/ScreenSaver"),
+            QStringLiteral("org.freedesktop.ScreenSaver"),
+            QStringLiteral("Inhibit"));
+        ssMsg << QStringLiteral("ChromeOS Quick Settings")
+              << QStringLiteral("Verrouillage bloqué par l'utilisateur");
+        QDBusReply<uint> ssReply = bus.call(ssMsg);
+        if (ssReply.isValid()) m_screenSaverCookie = ssReply.value();
+
+        QDBusMessage pmMsg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
+            QStringLiteral("/org/freedesktop/PowerManagement/Inhibit"),
+            QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
+            QStringLiteral("Inhibit"));
+        pmMsg << QStringLiteral("ChromeOS Quick Settings")
+              << QStringLiteral("Veille et verrouillage bloqués");
+        QDBusReply<uint> pmReply = bus.call(pmMsg);
+        if (pmReply.isValid()) m_powerMgmtCookie = pmReply.value();
+    } else {
+        if (m_screenSaverCookie != 0) {
+            QDBusMessage unMsg = QDBusMessage::createMethodCall(
+                QStringLiteral("org.freedesktop.ScreenSaver"),
+                QStringLiteral("/ScreenSaver"),
+                QStringLiteral("org.freedesktop.ScreenSaver"),
+                QStringLiteral("UnInhibit"));
+            unMsg << m_screenSaverCookie;
+            bus.asyncCall(unMsg);
+            m_screenSaverCookie = 0;
+        }
+        if (m_powerMgmtCookie != 0) {
+            QDBusMessage unMsg = QDBusMessage::createMethodCall(
+                QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
+                QStringLiteral("/org/freedesktop/PowerManagement/Inhibit"),
+                QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
+                QStringLiteral("UnInhibit"));
+            unMsg << m_powerMgmtCookie;
+            bus.asyncCall(unMsg);
+            m_powerMgmtCookie = 0;
+        }
+    }
+
+    m_screenLockInhibited = inhibited;
+    emit screenLockInhibitedChanged();
+}
+
+QVariantList TrayModel::listWifiNetworks() const
+{
+    QProcess proc;
+    proc.start(QStringLiteral("nmcli"),
+               {QStringLiteral("-t"), QStringLiteral("-f"),
+                QStringLiteral("ACTIVE,SSID,SIGNAL,SECURITY"),
+                QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("list")});
+    if (!proc.waitForFinished(2500)) return {};
+
+    QVariantList result;
+    QStringList seen;
+    const QString out = QString::fromUtf8(proc.readAllStandardOutput());
+    for (const QString &line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        const QStringList parts = line.split(QLatin1Char(':'));
+        if (parts.size() < 4) continue;
+        const bool active = (parts[0] == QLatin1String("yes"));
+        const QString ssid = parts[1];
+        if (ssid.isEmpty() || seen.contains(ssid)) continue;
+        seen.append(ssid);
+        const int signal = parts[2].toInt();
+        const bool secured = !parts[3].isEmpty() && parts[3] != QLatin1String("--");
+        QVariantMap m;
+        m.insert(QStringLiteral("ssid"), ssid);
+        m.insert(QStringLiteral("signal"), signal);
+        m.insert(QStringLiteral("secured"), secured);
+        m.insert(QStringLiteral("active"), active);
+        result.append(m);
+    }
+    return result;
+}
+
+void TrayModel::connectWifi(const QString &ssid) const
+{
+    if (ssid.isEmpty()) return;
+    QProcess::startDetached(QStringLiteral("nmcli"),
+                            {QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("connect"), ssid});
 }

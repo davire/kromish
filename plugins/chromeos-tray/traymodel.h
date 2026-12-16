@@ -45,6 +45,7 @@ class TrayModel : public QAbstractListModel
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(bool screenLockInhibited READ screenLockInhibited WRITE setScreenLockInhibited NOTIFY screenLockInhibitedChanged)
 
 public:
     enum Roles {
@@ -70,9 +71,15 @@ public:
     Q_INVOKABLE void contextMenu(int index);
     Q_INVOKABLE void refresh();
     Q_INVOKABLE QString formatTimeZone(const QString &tzId) const;
+    Q_INVOKABLE QVariantList listWifiNetworks() const;
+    Q_INVOKABLE void connectWifi(const QString &ssid) const;
+
+    bool screenLockInhibited() const { return m_screenLockInhibited; }
+    void setScreenLockInhibited(bool inhibited);
 
 signals:
     void countChanged();
+    void screenLockInhibitedChanged();
 
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
@@ -91,4 +98,7 @@ private:
 
     QList<TrayItem> m_items;
     QPointer<DBusMenuImporter> m_menuImporter;
+    bool m_screenLockInhibited = false;
+    uint m_screenSaverCookie = 0;
+    uint m_powerMgmtCookie = 0;
 };
