@@ -84,10 +84,19 @@ PlasmoidItem {
         return pct + " %" + (batteryCharging ? " (en charge)" : "")
     }
 
+    NMNotifications.Settings { id: toastNotifSettings }
+
     NMNotifications.Notifications {
         id: notificationsModel
         showExpired: true
         showDismissed: false
+        property bool initialized: false
+        Component.onCompleted: initialized = true
+        onRowsInserted: function(parentIdx, first, last) {
+            if (!initialized || toastNotifSettings.doNotDisturb) return
+            if (root.expanded && root.activeView === "notifications") return
+            toastDialog.showIndex(first)
+        }
     }
 
     PlasmaNM.EnabledConnections { id: nmEnabled }
@@ -316,6 +325,7 @@ PlasmoidItem {
 
         // 2. Notification Counter Pill
         Rectangle {
+            id: notifPill
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
             radius: 16
@@ -507,6 +517,128 @@ PlasmoidItem {
             anchors.margins: 14
             visible: root.activeView === "tote"
             onCloseRequested: root.expanded = false
+        }
+    }
+
+    Timer {
+        id: toastHideTimer
+        interval: 5000
+        repeat: false
+        onTriggered: if (!toastDialog.toastExpanded) toastDialog.visible = false
+    }
+
+    // Floating ChromeOS Notification Toast (auto-hides after 5s)
+    PlasmaCore.Dialog {
+        id: toastDialog
+        type: PlasmaCore.Dialog.Notification
+        flags: Qt.WindowDoesNotAcceptFocus | Qt.ToolTip
+        location: PlasmaCore.Types.BottomEdge
+        visualParent: root
+
+        property int targetIndex: 0
+        property bool toastExpanded: false
+
+        function showIndex(idx) {
+            targetIndex = idx
+            toastExpanded = false
+            visible = true
+            toastHideTimer.restart()
+        }
+
+        mainItem: Item {
+            id: toastContainer
+            width: 360
+            height: toastCol.implicitHeight + 24
+
+            ColumnLayout {
+                id: toastCol
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 0
+
+                Repeater {
+                    model: notificationsModel
+                    delegate: RowLayout {
+                        required property int index
+                        required property var model
+                        Layout.fillWidth: true
+                        visible: index === toastDialog.targetIndex
+                        spacing: 12
+
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 26
+                            Layout.preferredHeight: 26
+                            Layout.alignment: Qt.AlignTop
+                            source: model.applicationIconName || "notifications"
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: (model.summary || model.applicationName || "Notification") + "  •  maintenant"
+                                font.pixelSize: 13
+                                font.weight: Font.Medium
+                                color: "#1F1F1F"
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: model.body || ""
+                                font.pixelSize: 12
+                                color: "#444746"
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: toastDialog.toastExpanded ? 8 : 1
+                                elide: Text.ElideRight
+                                visible: text.length > 0
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 26
+                            Layout.preferredHeight: 26
+                            radius: 13
+                            Layout.alignment: Qt.AlignTop
+                            color: tExpMouse.containsMouse ? "#DCE2E9" : "transparent"
+                            ChromeIcons {
+                                anchors.centerIn: parent
+                                name: toastDialog.toastExpanded ? "up" : "down"
+                                size: 14
+                                color: "#444746"
+                            }
+                            MouseArea {
+                                id: tExpMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    toastDialog.toastExpanded = !toastDialog.toastExpanded
+                                    if (!toastDialog.toastExpanded) toastHideTimer.restart()
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 24
+                            Layout.preferredHeight: 24
+                            radius: 12
+                            Layout.alignment: Qt.AlignTop
+                            color: tCloseMouse.containsMouse ? "#DCE2E9" : "transparent"
+                            Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: "#444746" }
+                            MouseArea {
+                                id: tCloseMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: toastDialog.visible = false
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

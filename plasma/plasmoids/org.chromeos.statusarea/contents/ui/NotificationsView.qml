@@ -55,14 +55,17 @@ Item {
             model: notifRoot.notificationsModel
 
             delegate: Rectangle {
+                id: notifCard
                 required property int index
-                required property string applicationName
-                required property string applicationIconName
-                required property string summary
-                required property string body
-                required property date created
+                required property var model
 
                 property bool cardExpanded: false
+                readonly property string appName: model.applicationName || "Système"
+                readonly property string appIcon: model.applicationIconName || "notifications"
+                readonly property string cardSummary: model.summary || ""
+                readonly property string cardBody: model.body || ""
+                readonly property var cardActions: model.actionNames || []
+                readonly property var cardActionLabels: model.actionLabels || []
 
                 width: notifList.width
                 implicitHeight: cardCol.implicitHeight + 24
@@ -82,18 +85,18 @@ Item {
                         Kirigami.Icon {
                             Layout.preferredWidth: 18
                             Layout.preferredHeight: 18
-                            source: applicationIconName || "notifications"
+                            source: appIcon
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: (applicationName || "Système") + " • " + notifRoot.relativeTime(created)
+                            text: appName + " • " + notifRoot.relativeTime(model.created)
                             font.pixelSize: 11
                             color: "#444746"
                             elide: Text.ElideRight
                         }
                         Rectangle {
                             Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
-                            visible: (body || "").length > 60
+                            visible: cardBody.length > 60
                             color: expMouse.containsMouse ? "#E1E6EC" : "transparent"
                             ChromeIcons {
                                 anchors.centerIn: parent
@@ -121,7 +124,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: summary || ""
+                        text: cardSummary
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         color: "#1F1F1F"
@@ -131,13 +134,48 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: body || ""
+                        text: cardBody
                         font.pixelSize: 12
                         color: "#444746"
                         wrapMode: Text.WordWrap
                         maximumLineCount: cardExpanded ? 12 : 2
                         elide: Text.ElideRight
                         visible: text.length > 0
+                    }
+
+                    // Action Buttons Row
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        visible: cardActions.length > 0
+
+                        Repeater {
+                            model: cardActions.length
+                            delegate: Rectangle {
+                                required property int index
+                                readonly property int actIdx: index
+                                width: actLbl.implicitWidth + 16
+                                height: 28
+                                radius: 14
+                                color: actMouse.containsMouse ? "#E1E6EC" : "transparent"
+                                Text {
+                                    id: actLbl
+                                    anchors.centerIn: parent
+                                    text: (actIdx < cardActionLabels.length && cardActionLabels[actIdx]) ? cardActionLabels[actIdx] : cardActions[actIdx]
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                    color: "#0B57D0"
+                                }
+                                MouseArea {
+                                    id: actMouse
+                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        var mIdx = notifRoot.notificationsModel.index(notifCard.index, 0)
+                                        notifRoot.notificationsModel.invokeAction(mIdx, cardActions[actIdx])
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
