@@ -10,7 +10,7 @@ toolBarFont=Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 menuFont=Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [kdeglobals][Icons]
-Theme=breeze
+Theme=ChromeOS-Icons
 
 [plasmarc][Theme]
 name=ChromeOS-Light
@@ -21,3 +21,11 @@ theme=Breeze
 BorderSize=None
 ButtonsOnLeft=
 ButtonsOnRight=IAX
+
+[breezerc][Common]
+OutlineIntensity=OutlineOff
+
+[breezerc][Windeco]
+DrawBackgroundGradient=false
+DrawBorderOnMaximizedWindows=false
+DrawSizeGrip=false

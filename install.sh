@@ -30,6 +30,11 @@ mkdir -p "$HOME/.local/share/plasma/look-and-feel"
 rm -rf "$HOME/.local/share/plasma/look-and-feel/org.chromeos.light"
 cp -r "$REPO_DIR/plasma/look-and-feel/org.chromeos.light" "$HOME/.local/share/plasma/look-and-feel/"
 
+echo "==> Installing ChromeOS-Icons Material You Icon Pack..."
+mkdir -p "$HOME/.local/share/icons"
+rm -rf "$HOME/.local/share/icons/ChromeOS-Icons"
+cp -r "$REPO_DIR/icons/ChromeOS-Icons" "$HOME/.local/share/icons/"
+
 install_applet() {
     local applet_dir="$1"
     local applet_id="$2"
@@ -50,6 +55,11 @@ if [[ "${1:-}" == "--apply" ]]; then
     plasma-apply-colorscheme ChromeOSLight || true
     plasma-apply-desktoptheme ChromeOS-Light || true
     plasma-apply-lookandfeel -a org.chromeos.light --resetLayout || true
+    kwriteconfig6 --file kdeglobals --group Icons --key Theme ChromeOS-Icons || true
+    kwriteconfig6 --file breezerc --group Common --key OutlineIntensity OutlineOff || true
+    kwriteconfig6 --file breezerc --group Windeco --key DrawBackgroundGradient false || true
+    kwriteconfig6 --file breezerc --group Windeco --key DrawBorderOnMaximizedWindows false || true
+    qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
     echo "==> Restarting plasmashell..."
     systemctl --user restart plasma-plasmashell || true
     echo "==> Done!"
