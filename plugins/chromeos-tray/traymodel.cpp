@@ -233,7 +233,22 @@ void TrayModel::addItem(const QString &serviceAndPath)
 
     const QString service = serviceAndPath.left(slashIdx);
     const QString path = serviceAndPath.mid(slashIdx);
+
+    auto bus = QDBusConnection::sessionBus();
+    for (const QString &iface : {QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("org.freedesktop.StatusNotifierItem")}) {
+        for (const QString &sig : {QStringLiteral("NewIcon"), QStringLiteral("NewTitle"), QStringLiteral("NewStatus"), QStringLiteral("NewToolTip"), QStringLiteral("NewAttentionIcon")}) {
+            bus.connect(service, path, iface, sig, this, SLOT(onItemUpdated()));
+        }
+    }
+
     fetchProperties(serviceAndPath, service, path, QStringLiteral("org.kde.StatusNotifierItem"));
+}
+
+void TrayModel::onItemUpdated()
+{
+    for (const auto &it : m_items) {
+        fetchProperties(it.key, it.service, it.objectPath, it.interfaceName);
+    }
 }
 
 void TrayModel::fetchProperties(const QString &key, const QString &service, const QString &path, const QString &iface)

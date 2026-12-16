@@ -102,6 +102,7 @@ signals:
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
     void onItemUnregistered(const QString &serviceAndPath);
+    void onItemUpdated();
     void onKeyboardLayoutChanged(uint index);
     void refreshKeyboardLayouts();
 

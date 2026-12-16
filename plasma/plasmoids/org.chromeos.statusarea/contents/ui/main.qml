@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.chromeos.tray as ChromeTray
@@ -111,6 +112,7 @@ PlasmoidItem {
                 required property int index
                 required property string itemId
                 required property string title
+                required property string tooltip
                 required property string iconName
                 required property string iconDataUrl
 
@@ -120,6 +122,10 @@ PlasmoidItem {
                 Layout.preferredHeight: 32
                 radius: 16
                 color: pinTrayMouse.containsMouse ? "#D0D7E0" : "#DCE2E9"
+
+                QQC2.ToolTip.visible: pinTrayMouse.containsMouse
+                QQC2.ToolTip.text: tooltip || title || ""
+                QQC2.ToolTip.delay: 400
 
                 Image {
                     anchors.centerIn: parent
