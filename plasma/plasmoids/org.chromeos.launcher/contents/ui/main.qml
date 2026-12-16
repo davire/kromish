@@ -113,9 +113,9 @@ PlasmoidItem {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 44
                 radius: 22
-                color: "#FFFFFF"
+                color: root.isDark ? "#1E1F22" : "#FFFFFF"
                 border.width: 1
-                border.color: searchField.activeFocus ? "#A8C7FA" : "#DDE3EA"
+                border.color: searchField.activeFocus ? "#A8C7FA" : (root.isDark ? "#3C4043" : "#DDE3EA")
 
                 RowLayout {
                     anchors.fill: parent
@@ -134,7 +134,7 @@ PlasmoidItem {
                         id: searchField
                         Layout.fillWidth: true
                         font.pixelSize: 14
-                        color: "#1F1F1F"
+                        color: root.isDark ? "#E3E3E3" : "#1F1F1F"
                         clip: true
                         verticalAlignment: TextInput.AlignVCenter
                         Keys.forwardTo: [krunnerResults]
@@ -144,7 +144,7 @@ PlasmoidItem {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
                             text: "Rechercher des applis, fichiers, calculs (KRunner)..."
-                            color: "#5F6368"
+                            color: root.isDark ? "#9AA0A6" : "#5F6368"
                             font.pixelSize: 13
                             visible: !searchField.text && !searchField.activeFocus
                             elide: Text.ElideRight
@@ -290,15 +290,133 @@ PlasmoidItem {
                 }
             }
 
-            // KRunner Search Results (when searching)
-            Milou.ResultsView {
-                id: krunnerResults
+            // KRunner Search Results (when searching) — ChromeOS Material You rounded card
+            Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: fullRoot.searchText.length > 0
-                queryString: fullRoot.searchText
+                radius: 16
+                color: root.isDark ? "#282A2E" : "#F8FAFD"
+                border.width: 1
+                border.color: root.isDark ? "#3C4043" : "#E1E3E6"
                 clip: true
-                onActivated: root.expanded = false
+
+                Milou.ResultsView {
+                    id: krunnerResults
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    queryString: fullRoot.searchText
+                    queryField: searchField
+                    clip: true
+                    spacing: 2
+                    highlight: Item {}
+                    onActivated: root.expanded = false
+
+                    QQC2.ScrollBar.vertical: QQC2.ScrollBar {
+                        policy: QQC2.ScrollBar.AsNeeded
+                    }
+
+                    section.delegate: Item {
+                        required property string section
+                        width: krunnerResults.width
+                        height: section.length > 0 ? 28 : 0
+                        visible: section.length > 0
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 10
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 4
+                            text: section
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: root.isDark ? "#9AA0A6" : "#5F6368"
+                        }
+                    }
+
+                    delegate: Item {
+                        required property int index
+                        required property var model
+                        readonly property bool isCurrent: ListView.isCurrentItem
+                        width: krunnerResults.width
+                        height: 50
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.leftMargin: 2
+                            anchors.rightMargin: 2
+                            radius: 12
+                            color: (resultMouse.containsMouse || isCurrent)
+                                ? (root.isDark ? "#394457" : "#E8F0FE")
+                                : "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 12
+                                spacing: 12
+
+                                Rectangle {
+                                    Layout.preferredWidth: 34
+                                    Layout.preferredHeight: 34
+                                    radius: 10
+                                    color: root.isDark ? "#1E1F22" : "#FFFFFF"
+                                    border.width: 1
+                                    border.color: root.isDark ? "#3C4043" : "#E8EAED"
+
+                                    Kirigami.Icon {
+                                        anchors.centerIn: parent
+                                        width: 22
+                                        height: 22
+                                        source: model.decoration || "application-x-executable"
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: model.display || ""
+                                        font.pixelSize: 13
+                                        font.weight: Font.Medium
+                                        color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        visible: (model.subtext || "").length > 0
+                                        text: model.subtext || ""
+                                        font.pixelSize: 11
+                                        color: root.isDark ? "#9AA0A6" : "#5F6368"
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Text {
+                                    visible: isCurrent || resultMouse.containsMouse
+                                    text: "↵"
+                                    font.pixelSize: 13
+                                    color: root.isDark ? "#A8C7FA" : "#1A73E8"
+                                }
+                            }
+
+                            MouseArea {
+                                id: resultMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: krunnerResults.currentIndex = index
+                                onClicked: {
+                                    krunnerResults.model.run(krunnerResults.model.index(index, 0))
+                                    root.expanded = false
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // 5-Column ChromeOS App Grid (when not searching)
