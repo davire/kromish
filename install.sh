@@ -13,15 +13,17 @@ mkdir -p "$HOME/.config/environment.d"
 echo "QML_IMPORT_PATH=$HOME/.local/lib/qml" > "$HOME/.config/environment.d/chromeos-qml.conf"
 systemctl --user set-environment QML_IMPORT_PATH="$HOME/.local/lib/qml" || true
 
-echo "==> Installing ChromeOS Light Color Scheme..."
+echo "==> Installing ChromeOS Light & Dark Color Schemes..."
 mkdir -p "$HOME/.local/share/color-schemes"
 cp -f "$REPO_DIR/color-schemes/ChromeOSLight.colors" "$HOME/.local/share/color-schemes/"
+cp -f "$REPO_DIR/color-schemes/ChromeOSDark.colors" "$HOME/.local/share/color-schemes/"
 
-echo "==> Installing ChromeOS-Light Plasma Desktop Theme..."
+echo "==> Installing ChromeOS-Light & ChromeOS-Dark Plasma Desktop Themes..."
 mkdir -p "$HOME/.local/share/plasma/desktoptheme"
-rm -rf "$HOME/.local/share/plasma/desktoptheme/ChromeOS-Light"
+rm -rf "$HOME/.local/share/plasma/desktoptheme/ChromeOS-Light" "$HOME/.local/share/plasma/desktoptheme/ChromeOS-Dark"
 cp -r "$REPO_DIR/plasma/desktoptheme/ChromeOS-Light" "$HOME/.local/share/plasma/desktoptheme/"
-rm -f "$HOME/.cache/plasma_theme_ChromeOS-Light.kcache" "$HOME/.cache/ksvg-elements"
+cp -r "$REPO_DIR/plasma/desktoptheme/ChromeOS-Dark" "$HOME/.local/share/plasma/desktoptheme/"
+rm -f "$HOME/.cache/plasma_theme_ChromeOS-Light.kcache" "$HOME/.cache/plasma_theme_ChromeOS-Dark.kcache" "$HOME/.cache/ksvg-elements"
 
 echo "==> Installing ChromeOS Look and Feel..."
 mkdir -p "$HOME/.local/share/plasma/look-and-feel"

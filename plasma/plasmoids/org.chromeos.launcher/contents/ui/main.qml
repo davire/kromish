@@ -14,6 +14,7 @@ PlasmoidItem {
     id: root
 
     preferredRepresentation: compactRepresentation
+    readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
 
     Kicker.RootModel {
         id: rootModel
@@ -46,7 +47,7 @@ PlasmoidItem {
             width: 34
             height: 34
             radius: 17
-            color: root.expanded ? "#A8C7FA" : (compactMouse.containsMouse ? "#DCE2E9" : "transparent")
+            color: root.expanded ? (root.isDark ? "#0842A0" : "#A8C7FA") : (compactMouse.containsMouse ? (root.isDark ? "#333538" : "#DCE2E9") : "transparent")
 
             Behavior on color {
                 ColorAnimation { duration: 140 }
@@ -60,7 +61,7 @@ PlasmoidItem {
                 radius: 10
                 color: "transparent"
                 border.width: 1.6
-                border.color: root.expanded ? "#041E49" : "#444746"
+                border.color: root.expanded ? (root.isDark ? "#D3E3FD" : "#041E49") : (root.isDark ? "#C4C7C5" : "#444746")
             }
 
             // Inner filled disc
@@ -69,7 +70,7 @@ PlasmoidItem {
                 width: 10
                 height: 10
                 radius: 5
-                color: root.expanded ? "#041E49" : "#1F1F1F"
+                color: root.expanded ? (root.isDark ? "#D3E3FD" : "#041E49") : (root.isDark ? "#E3E3E3" : "#1F1F1F")
             }
         }
 

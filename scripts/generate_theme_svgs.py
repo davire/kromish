@@ -6,6 +6,7 @@ import shutil
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEME = os.path.join(BASE, "plasma", "desktoptheme", "ChromeOS-Light")
+THEME_DARK = os.path.join(BASE, "plasma", "desktoptheme", "ChromeOS-Dark")
 
 
 def make_ninepatch_svg(
@@ -238,4 +239,36 @@ if __name__ == "__main__":
         os.path.join(BASE, "color-schemes", "ChromeOSLight.colors"),
         os.path.join(THEME, "colors"),
     )
-    print("Generated ChromeOS-Light theme SVGs successfully.")
+
+    # Generate ChromeOS-Dark SVGs
+    make_ninepatch_svg(
+        os.path.join(THEME_DARK, "widgets", "panel-background.svg"),
+        radius=16,
+        bottom_radius=16,
+        fill_hex="#1E1F22",
+        fill_alpha=0.92,
+        border_hex="#3C4043",
+        border_alpha=0.65,
+        margin_x=8,
+        margin_y=3,
+        shadow_size=8,
+        include_thick=False,
+    )
+    make_ninepatch_svg(
+        os.path.join(THEME_DARK, "dialogs", "background.svg"),
+        radius=24,
+        fill_hex="#202124",
+        fill_alpha=0.96,
+        border_hex="#3C4043",
+        border_alpha=0.75,
+        margin_x=10,
+        margin_y=10,
+        shadow_size=14,
+        include_thick=False,
+    )
+    make_tasks_svg(os.path.join(THEME_DARK, "widgets", "tasks.svg"))
+    shutil.copyfile(
+        os.path.join(BASE, "color-schemes", "ChromeOSDark.colors"),
+        os.path.join(THEME_DARK, "colors"),
+    )
+    print("Generated ChromeOS-Light and ChromeOS-Dark theme SVGs successfully.")

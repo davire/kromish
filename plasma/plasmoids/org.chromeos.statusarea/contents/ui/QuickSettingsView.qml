@@ -985,8 +985,10 @@ Item {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        var targetScheme = Brightness.DarkModeControl.darkMode ? "ChromeOSLight" : "BreezeDark"
-                        qsRoot.runCommand("plasma-apply-colorscheme " + targetScheme)
+                        var toDark = !Brightness.DarkModeControl.darkMode
+                        var scheme = toDark ? "ChromeOSDark" : "ChromeOSLight"
+                        var theme = toDark ? "ChromeOS-Dark" : "ChromeOS-Light"
+                        qsRoot.runCommand("plasma-apply-colorscheme " + scheme + " && plasma-apply-desktoptheme " + theme)
                     }
                 }
             }

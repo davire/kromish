@@ -23,6 +23,12 @@ PlasmoidItem {
     property string activeView: "quicksettings" // quicksettings, calendar, notifications, phonehub, clipboard, tray, media, input, tote
     property bool mediaPinned: false
     property date currentTime: new Date()
+    readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+    readonly property color pillBg: isDark ? "#333538" : "#DCE2E9"
+    readonly property color pillHoverBg: isDark ? "#44474B" : "#D0D7E0"
+    readonly property color pillActiveBg: isDark ? "#0842A0" : "#A8C7FA"
+    readonly property color pillFg: isDark ? "#E3E3E3" : "#1F1F1F"
+    readonly property color pillActiveFg: isDark ? "#D3E3FD" : "#041E49"
 
     readonly property var shortMonths: [
         "janv.", "févr.", "mars", "avr.", "mai", "juin",
@@ -140,7 +146,7 @@ PlasmoidItem {
                 Layout.preferredWidth: pinned ? 32 : 0
                 Layout.preferredHeight: 32
                 radius: 16
-                color: pinTrayMouse.containsMouse ? "#D0D7E0" : "#DCE2E9"
+                color: pinTrayMouse.containsMouse ? root.pillHoverBg : root.pillBg
 
                 QQC2.ToolTip.visible: pinTrayMouse.containsMouse
                 QQC2.ToolTip.text: tooltip || title || ""
@@ -184,7 +190,7 @@ PlasmoidItem {
             Layout.preferredHeight: 32
             radius: 16
             visible: trayModel.count > 0 || (root.expanded && root.activeView === "tray")
-            color: (root.expanded && root.activeView === "tray") ? "#A8C7FA" : (trayPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+            color: (root.expanded && root.activeView === "tray") ? root.pillActiveBg : (trayPillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -192,7 +198,7 @@ PlasmoidItem {
                 anchors.centerIn: parent
                 name: (root.expanded && root.activeView === "tray") ? "down" : "up"
                 size: 14
-                color: (root.expanded && root.activeView === "tray") ? "#041E49" : "#1F1F1F"
+                color: (root.expanded && root.activeView === "tray") ? root.pillActiveFg : root.pillFg
             }
 
             MouseArea {
@@ -209,7 +215,7 @@ PlasmoidItem {
             Layout.preferredWidth: 34
             Layout.preferredHeight: 32
             radius: 16
-            color: (root.expanded && root.activeView === "tote") ? "#A8C7FA" : (totePillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+            color: (root.expanded && root.activeView === "tote") ? root.pillActiveBg : (totePillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -217,7 +223,7 @@ PlasmoidItem {
                 anchors.centerIn: parent
                 name: "tote"
                 size: 16
-                color: (root.expanded && root.activeView === "tote") ? "#041E49" : "#1F1F1F"
+                color: (root.expanded && root.activeView === "tote") ? root.pillActiveFg : root.pillFg
             }
 
             MouseArea {
@@ -235,7 +241,7 @@ PlasmoidItem {
             Layout.preferredHeight: 32
             radius: 16
             visible: trayModel.keyboardLayouts.length > 0 || (root.expanded && root.activeView === "input")
-            color: (root.expanded && root.activeView === "input") ? "#A8C7FA" : (kbdPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+            color: (root.expanded && root.activeView === "input") ? root.pillActiveBg : (kbdPillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -245,7 +251,7 @@ PlasmoidItem {
                 text: trayModel.currentLayoutCode || "FR"
                 font.pixelSize: 12
                 font.weight: Font.Medium
-                color: (root.expanded && root.activeView === "input") ? "#041E49" : "#1F1F1F"
+                color: (root.expanded && root.activeView === "input") ? root.pillActiveFg : root.pillFg
             }
 
             MouseArea {
@@ -263,7 +269,7 @@ PlasmoidItem {
             Layout.preferredHeight: 32
             radius: 16
             visible: root.mediaPinned || !!mprisModel.currentPlayer || (root.expanded && root.activeView === "media")
-            color: (root.expanded && root.activeView === "media") ? "#A8C7FA" : (mediaPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+            color: (root.expanded && root.activeView === "media") ? root.pillActiveBg : (mediaPillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -271,7 +277,7 @@ PlasmoidItem {
                 anchors.centerIn: parent
                 name: (mprisModel.currentPlayer && mprisModel.currentPlayer.playbackStatus === Mpris.PlaybackStatus.Playing) ? "music" : "play"
                 size: 16
-                color: (root.expanded && root.activeView === "media") ? "#041E49" : "#1F1F1F"
+                color: (root.expanded && root.activeView === "media") ? root.pillActiveFg : root.pillFg
             }
 
             MouseArea {
@@ -288,7 +294,7 @@ PlasmoidItem {
             Layout.preferredWidth: 34
             Layout.preferredHeight: 32
             radius: 16
-            color: (root.expanded && root.activeView === "clipboard") ? "#A8C7FA" : (clipPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+            color: (root.expanded && root.activeView === "clipboard") ? root.pillActiveBg : (clipPillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -296,7 +302,7 @@ PlasmoidItem {
                 anchors.centerIn: parent
                 name: "clipboard"
                 size: 16
-                color: (root.expanded && root.activeView === "clipboard") ? "#041E49" : "#1F1F1F"
+                color: (root.expanded && root.activeView === "clipboard") ? root.pillActiveFg : root.pillFg
             }
 
             MouseArea {
@@ -313,7 +319,7 @@ PlasmoidItem {
             Layout.preferredWidth: 34
             Layout.preferredHeight: 32
             radius: 16
-            color: (root.expanded && root.activeView === "phonehub") ? "#A8C7FA" : (phMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+            color: (root.expanded && root.activeView === "phonehub") ? root.pillActiveBg : (phMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -321,7 +327,7 @@ PlasmoidItem {
                 anchors.centerIn: parent
                 name: "phone"
                 size: 16
-                color: (root.expanded && root.activeView === "phonehub") ? "#041E49" : "#1F1F1F"
+                color: (root.expanded && root.activeView === "phonehub") ? root.pillActiveFg : root.pillFg
             }
 
             MouseArea {
@@ -340,7 +346,7 @@ PlasmoidItem {
             Layout.preferredHeight: 32
             radius: 16
             visible: notificationsModel.notifCount > 0 || (root.expanded && root.activeView === "notifications")
-            color: (root.expanded && root.activeView === "notifications") ? "#A8C7FA" : (notifPillMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+            color: (root.expanded && root.activeView === "notifications") ? root.pillActiveBg : (notifPillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -349,7 +355,7 @@ PlasmoidItem {
                 width: 18
                 height: 18
                 radius: 9
-                color: "#1F1F1F"
+                color: root.pillFg
                 Text {
                     anchors.centerIn: parent
                     text: notificationsModel.notifCount > 9 ? "9+" : String(notificationsModel.notifCount)
@@ -373,7 +379,7 @@ PlasmoidItem {
             Layout.preferredWidth: dateLabel.implicitWidth + 20
             Layout.preferredHeight: 32
             radius: 16
-            color: (root.expanded && root.activeView === "calendar") ? "#A8C7FA" : (dateMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+            color: (root.expanded && root.activeView === "calendar") ? root.pillActiveBg : (dateMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -383,7 +389,7 @@ PlasmoidItem {
                 text: root.currentTime.getDate() + " " + root.shortMonths[root.currentTime.getMonth()]
                 font.pixelSize: 12
                 font.weight: Font.Medium
-                color: (root.expanded && root.activeView === "calendar") ? "#041E49" : "#1F1F1F"
+                color: (root.expanded && root.activeView === "calendar") ? root.pillActiveFg : root.pillFg
             }
 
             MouseArea {
@@ -400,7 +406,7 @@ PlasmoidItem {
             Layout.preferredWidth: sysRow.implicitWidth + 20
             Layout.preferredHeight: 32
             radius: 16
-            color: (root.expanded && root.activeView === "quicksettings") ? "#A8C7FA" : (sysMouse.containsMouse ? "#D0D7E0" : "#DCE2E9")
+            color: (root.expanded && root.activeView === "quicksettings") ? root.pillActiveBg : (sysMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -413,13 +419,13 @@ PlasmoidItem {
                     text: Qt.formatTime(root.currentTime, "HH:mm")
                     font.pixelSize: 12
                     font.weight: Font.Medium
-                    color: (root.expanded && root.activeView === "quicksettings") ? "#041E49" : "#1F1F1F"
+                    color: (root.expanded && root.activeView === "quicksettings") ? root.pillActiveFg : root.pillFg
                 }
 
                 ChromeIcons {
                     name: nmEnabled.wirelessEnabled ? "wifi" : "wifi-off"
                     size: 15
-                    color: (root.expanded && root.activeView === "quicksettings") ? "#041E49" : "#1F1F1F"
+                    color: (root.expanded && root.activeView === "quicksettings") ? root.pillActiveFg : root.pillFg
                 }
 
                 ChromeIcons {
@@ -427,7 +433,7 @@ PlasmoidItem {
                     size: 15
                     batteryPercent: root.batteryPercent
                     batteryCharging: root.batteryCharging
-                    color: (root.expanded && root.activeView === "quicksettings") ? "#041E49" : "#1F1F1F"
+                    color: (root.expanded && root.activeView === "quicksettings") ? root.pillActiveFg : root.pillFg
                 }
             }
 

@@ -13,6 +13,7 @@ PlasmoidItem {
 
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: "NoBackground"
+    readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
 
     function getLaunchers() {
         var raw = Plasmoid.configuration.launchers
@@ -134,7 +135,7 @@ PlasmoidItem {
                     width: taskItem.isActive ? 14 : 6
                     height: 3
                     radius: 1.5
-                    color: taskItem.isActive ? "#1F1F1F" : "#5F6368"
+                    color: taskItem.isActive ? (root.isDark ? "#E3E3E3" : "#1F1F1F") : (root.isDark ? "#9AA0A6" : "#5F6368")
 
                     Behavior on width { NumberAnimation { duration: 140 } }
                 }
