@@ -26,9 +26,9 @@ PlasmoidItem {
     readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
     readonly property color pillBg: isDark ? "#333538" : "#DCE2E9"
     readonly property color pillHoverBg: isDark ? "#44474B" : "#D0D7E0"
-    readonly property color pillActiveBg: isDark ? "#0842A0" : "#A8C7FA"
+    readonly property color pillActiveBg: isDark ? Qt.darker(trayModel.accentPrimaryColor, 1.35) : trayModel.accentColor
     readonly property color pillFg: isDark ? "#E3E3E3" : "#1F1F1F"
-    readonly property color pillActiveFg: isDark ? "#D3E3FD" : "#041E49"
+    readonly property color pillActiveFg: isDark ? trayModel.accentColor : trayModel.accentTextColor
 
     readonly property var shortMonths: [
         "janv.", "févr.", "mars", "avr.", "mai", "juin",

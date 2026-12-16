@@ -196,8 +196,8 @@ Item {
 
             Rectangle {
                 Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
-                color: tzBtnMouse.containsMouse || calRoot.editingTimezones ? "#A8C7FA" : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 16; color: calRoot.editingTimezones ? "#041E49" : "#444746" }
+                color: tzBtnMouse.containsMouse || calRoot.editingTimezones ? tzHelper.accentColor : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 16; color: calRoot.editingTimezones ? tzHelper.accentTextColor : "#444746" }
                 MouseArea {
                     id: tzBtnMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -289,7 +289,7 @@ Item {
                     }
                     Rectangle {
                         Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
-                        color: "#0B57D0"
+                        color: tzHelper.accentPrimaryColor
                         Text { anchors.centerIn: parent; text: "+"; font.pixelSize: 14; color: "#FFFFFF" }
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -313,14 +313,14 @@ Item {
                         width: presetLbl.implicitWidth + 18
                         height: 28
                         radius: 14
-                        color: added ? "#A8C7FA" : "#E6EBF1"
+                        color: added ? tzHelper.accentColor : "#E6EBF1"
                         Text {
                             id: presetLbl
                             anchors.centerIn: parent
                             text: (added ? "✓ " : "+ ") + calRoot.zoneLabel(modelData)
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: added ? "#041E49" : "#1F1F1F"
+                            color: added ? tzHelper.accentTextColor : "#1F1F1F"
                         }
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -370,7 +370,7 @@ Item {
                         text: calRoot.formatSelectedDayTitle()
                         font.pixelSize: 11
                         font.weight: Font.Medium
-                        color: "#0B57D0"
+                        color: tzHelper.accentPrimaryColor
                     }
 
                     Repeater {
@@ -385,7 +385,7 @@ Item {
                                 width: 8
                                 height: 8
                                 radius: 4
-                                color: "#1A73E8"
+                                color: tzHelper.accentPrimaryColor
                             }
 
                             Text {
@@ -448,9 +448,9 @@ Item {
                             width: 32
                             height: 32
                             radius: 16
-                            color: modelData.isToday ? "#A8C7FA" : (isSelected ? "#E8F0FE" : "transparent")
+                            color: modelData.isToday ? tzHelper.accentColor : (isSelected ? "#E8F0FE" : "transparent")
                             border.width: (!modelData.isToday && isSelected) ? 1 : 0
-                            border.color: "#0B57D0"
+                            border.color: tzHelper.accentPrimaryColor
 
                             Text {
                                 anchors.centerIn: parent
@@ -458,7 +458,7 @@ Item {
                                 text: modelData.day
                                 font.pixelSize: 13
                                 font.weight: (modelData.isToday || isSelected) ? Font.Bold : Font.Normal
-                                color: modelData.isToday ? "#041E49" : (modelData.inMonth ? "#1F1F1F" : "#747775")
+                                color: modelData.isToday ? tzHelper.accentTextColor : (modelData.inMonth ? "#1F1F1F" : "#747775")
                             }
 
                             Rectangle {
@@ -469,7 +469,7 @@ Item {
                                 width: 4
                                 height: 4
                                 radius: 2
-                                color: modelData.isToday ? "#041E49" : "#1A73E8"
+                                color: modelData.isToday ? tzHelper.accentTextColor : tzHelper.accentPrimaryColor
                             }
                         }
 
@@ -516,7 +516,7 @@ Item {
                                 text: calRoot.formatTimeInZone(modelData)
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
-                                color: "#0B57D0"
+                                color: tzHelper.accentPrimaryColor
                             }
                         }
                     }

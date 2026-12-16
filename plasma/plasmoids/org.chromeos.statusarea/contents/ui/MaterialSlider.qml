@@ -7,6 +7,8 @@ Item {
     property real value: 0.5
     property string iconName: "volume"
     property bool muted: false
+    property color accentColor: "#A8C7FA"
+    property color accentIconColor: "#041E49"
     signal moved(real newValue)
     signal iconClicked()
 
@@ -24,7 +26,7 @@ Item {
             height: parent.height
             width: Math.max(36, Math.min(parent.width, parent.width * slider.value))
             radius: 18
-            color: slider.muted ? "#C4C7C5" : "#A8C7FA"
+            color: slider.muted ? "#C4C7C5" : slider.accentColor
 
             Behavior on color { ColorAnimation { duration: 120 } }
         }
@@ -36,7 +38,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             name: slider.iconName
             size: 18
-            color: slider.muted ? "#444746" : "#041E49"
+            color: slider.muted ? "#444746" : slider.accentIconColor
         }
     }
 

@@ -90,6 +90,10 @@ Item {
 
     BluezQt.DevicesModel { id: btDevicesModel }
 
+    readonly property color accentBg: trayModel ? trayModel.accentColor : "#A8C7FA"
+    readonly property color accentFg: trayModel ? trayModel.accentTextColor : "#041E49"
+    readonly property color accentPrimary: trayModel ? trayModel.accentPrimaryColor : "#0B57D0"
+
     readonly property bool wifiEnabled: nmEnabled.wirelessEnabled
     readonly property bool btPowered: BluezQt.Manager.bluetoothOperational
     readonly property var defaultSink: sinkModel.defaultSink
@@ -142,7 +146,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.wifiEnabled ? "#A8C7FA" : "#E6EBF1"
+                color: qsRoot.wifiEnabled ? qsRoot.accentBg : "#E6EBF1"
 
                 RowLayout {
                     anchors.fill: parent
@@ -153,7 +157,7 @@ Item {
                     ChromeIcons {
                         name: qsRoot.wifiEnabled ? "wifi" : "wifi-off"
                         size: 20
-                        color: qsRoot.wifiEnabled ? "#041E49" : "#1F1F1F"
+                        color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#1F1F1F"
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -163,14 +167,14 @@ Item {
                             text: nmStatus.activeConnections !== "" ? nmStatus.activeConnections : (qsRoot.wifiEnabled ? "Wi-Fi" : "Désactivé")
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.wifiEnabled ? "#041E49" : "#1F1F1F"
+                            color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#1F1F1F"
                             elide: Text.ElideRight
                         }
                         Text {
                             Layout.fillWidth: true
                             text: qsRoot.wifiEnabled ? (nmStatus.networkStatus || "Connecté") : "Appuyer pour activer"
                             font.pixelSize: 11
-                            color: qsRoot.wifiEnabled ? "#041E49" : "#444746"
+                            color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#444746"
                             opacity: 0.85
                             elide: Text.ElideRight
                         }
@@ -178,7 +182,7 @@ Item {
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.wifiEnabled ? "#041E49" : "#444746"
+                        color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#444746"
                     }
                 }
 
@@ -248,7 +252,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 18
-                    color: notifSettings.doNotDisturb ? "#A8C7FA" : (dndMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                    color: notifSettings.doNotDisturb ? qsRoot.accentBg : (dndMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
 
                     ColumnLayout {
                         anchors.centerIn: parent
@@ -258,7 +262,7 @@ Item {
                             Layout.alignment: Qt.AlignHCenter
                             name: "dnd"
                             size: 18
-                            color: notifSettings.doNotDisturb ? "#041E49" : "#1F1F1F"
+                            color: notifSettings.doNotDisturb ? qsRoot.accentFg : "#1F1F1F"
                         }
                         Text {
                             Layout.fillWidth: true
@@ -266,7 +270,7 @@ Item {
                             text: "Ne pas\ndéranger"
                             font.pixelSize: 10
                             lineHeight: 0.95
-                            color: notifSettings.doNotDisturb ? "#041E49" : "#1F1F1F"
+                            color: notifSettings.doNotDisturb ? qsRoot.accentFg : "#1F1F1F"
                             elide: Text.ElideRight
                         }
                     }
@@ -287,7 +291,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.btPowered ? "#A8C7FA" : "#E6EBF1"
+                color: qsRoot.btPowered ? qsRoot.accentBg : "#E6EBF1"
 
                 RowLayout {
                     anchors.fill: parent
@@ -298,7 +302,7 @@ Item {
                     ChromeIcons {
                         name: "bluetooth"
                         size: 20
-                        color: qsRoot.btPowered ? "#041E49" : "#1F1F1F"
+                        color: qsRoot.btPowered ? qsRoot.accentFg : "#1F1F1F"
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -308,20 +312,20 @@ Item {
                             text: "Bluetooth"
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.btPowered ? "#041E49" : "#1F1F1F"
+                            color: qsRoot.btPowered ? qsRoot.accentFg : "#1F1F1F"
                         }
                         Text {
                             Layout.fillWidth: true
                             text: qsRoot.btPowered ? "Activé" : "Désactivé"
                             font.pixelSize: 11
-                            color: qsRoot.btPowered ? "#041E49" : "#444746"
+                            color: qsRoot.btPowered ? qsRoot.accentFg : "#444746"
                             opacity: 0.85
                         }
                     }
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.btPowered ? "#041E49" : "#444746"
+                        color: qsRoot.btPowered ? qsRoot.accentFg : "#444746"
                     }
                 }
 
@@ -392,7 +396,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.focusRunning ? "#A8C7FA" : (focusMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                color: qsRoot.focusRunning ? qsRoot.accentBg : (focusMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
 
                 RowLayout {
                     anchors.fill: parent
@@ -403,7 +407,7 @@ Item {
                     ChromeIcons {
                         name: "focus"
                         size: 20
-                        color: qsRoot.focusRunning ? "#041E49" : "#1F1F1F"
+                        color: qsRoot.focusRunning ? qsRoot.accentFg : "#1F1F1F"
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -413,20 +417,20 @@ Item {
                             text: "Sans distractions"
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.focusRunning ? "#041E49" : "#1F1F1F"
+                            color: qsRoot.focusRunning ? qsRoot.accentFg : "#1F1F1F"
                             elide: Text.ElideRight
                         }
                         Text {
                             visible: qsRoot.focusRunning
                             text: Math.floor(qsRoot.focusSecondsLeft / 60) + " min restantes"
                             font.pixelSize: 11
-                            color: "#041E49"
+                            color: qsRoot.accentFg
                         }
                     }
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.focusRunning ? "#041E49" : "#444746"
+                        color: qsRoot.focusRunning ? qsRoot.accentFg : "#444746"
                     }
                 }
 
@@ -446,7 +450,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.quickShareEnabled ? "#A8C7FA" : "#E6EBF1"
+                color: qsRoot.quickShareEnabled ? qsRoot.accentBg : "#E6EBF1"
 
                 RowLayout {
                     anchors.fill: parent
@@ -457,7 +461,7 @@ Item {
                     ChromeIcons {
                         name: "quickshare"
                         size: 20
-                        color: qsRoot.quickShareEnabled ? "#041E49" : "#1F1F1F"
+                        color: qsRoot.quickShareEnabled ? qsRoot.accentFg : "#1F1F1F"
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -467,19 +471,19 @@ Item {
                             text: "Quick Share"
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.quickShareEnabled ? "#041E49" : "#1F1F1F"
+                            color: qsRoot.quickShareEnabled ? qsRoot.accentFg : "#1F1F1F"
                         }
                         Text {
                             Layout.fillWidth: true
                             text: qsRoot.quickShareEnabled ? "Contacts" : "Désactivé"
                             font.pixelSize: 11
-                            color: qsRoot.quickShareEnabled ? "#041E49" : "#444746"
+                            color: qsRoot.quickShareEnabled ? qsRoot.accentFg : "#444746"
                         }
                     }
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.quickShareEnabled ? "#041E49" : "#444746"
+                        color: qsRoot.quickShareEnabled ? qsRoot.accentFg : "#444746"
                     }
                 }
 
@@ -498,7 +502,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.vpnConnected ? "#A8C7FA" : (vpnTileMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                color: qsRoot.vpnConnected ? qsRoot.accentBg : (vpnTileMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
 
                 RowLayout {
                     anchors.fill: parent
@@ -509,7 +513,7 @@ Item {
                     ChromeIcons {
                         name: "lock"
                         size: 20
-                        color: qsRoot.vpnConnected ? "#041E49" : "#1F1F1F"
+                        color: qsRoot.vpnConnected ? qsRoot.accentFg : "#1F1F1F"
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -519,21 +523,21 @@ Item {
                             text: "VPN"
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.vpnConnected ? "#041E49" : "#1F1F1F"
+                            color: qsRoot.vpnConnected ? qsRoot.accentFg : "#1F1F1F"
                             elide: Text.ElideRight
                         }
                         Text {
                             Layout.fillWidth: true
                             text: qsRoot.activeVpn ? qsRoot.activeVpn.name : "Déconnecté"
                             font.pixelSize: 11
-                            color: qsRoot.vpnConnected ? "#041E49" : "#444746"
+                            color: qsRoot.vpnConnected ? qsRoot.accentFg : "#444746"
                             elide: Text.ElideRight
                         }
                     }
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.vpnConnected ? "#041E49" : "#444746"
+                        color: qsRoot.vpnConnected ? qsRoot.accentFg : "#444746"
                     }
                 }
 
@@ -557,6 +561,8 @@ Item {
                 value: qsRoot.currentVolume
                 iconName: qsRoot.volumeMuted ? "volume-mute" : "volume"
                 muted: qsRoot.volumeMuted
+                accentColor: qsRoot.accentBg
+                accentIconColor: qsRoot.accentFg
                 onIconClicked: {
                     if (qsRoot.defaultSink) qsRoot.defaultSink.muted = !qsRoot.defaultSink.muted
                 }
@@ -577,7 +583,7 @@ Item {
                     anchors.centerIn: parent
                     name: "captions"
                     size: 18
-                    color: qsRoot.liveCaptions ? "#0B57D0" : "#444746"
+                    color: qsRoot.liveCaptions ? qsRoot.accentPrimary : "#444746"
                 }
                 MouseArea {
                     id: capToggleMouse
@@ -613,6 +619,8 @@ Item {
                 Layout.fillWidth: true
                 value: qsRoot.currentBrightness
                 iconName: "brightness"
+                accentColor: qsRoot.accentBg
+                accentIconColor: qsRoot.accentFg
                 onMoved: function(newVal) {
                     if (brightnessControl.displays && brightnessControl.displays.length > 0) {
                         var d = brightnessControl.displays[0]
@@ -630,7 +638,7 @@ Item {
                     anchors.centerIn: parent
                     name: "nightlight"
                     size: 18
-                    color: Brightness.NightLightInhibitor.inhibited ? "#444746" : "#0B57D0"
+                    color: Brightness.NightLightInhibitor.inhibited ? "#444746" : qsRoot.accentPrimary
                 }
                 MouseArea {
                     id: nlMouse
@@ -675,14 +683,14 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
                     radius: 15
-                    color: active ? "#A8C7FA" : (ppMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                    color: active ? qsRoot.accentBg : (ppMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
 
                     Text {
                         anchors.centerIn: parent
                         text: modelData.label
                         font.pixelSize: 11
                         font.weight: active ? Font.Medium : Font.Normal
-                        color: active ? "#041E49" : "#444746"
+                        color: active ? qsRoot.accentFg : "#444746"
                     }
 
                     MouseArea {
@@ -780,7 +788,7 @@ Item {
                 Layout.preferredWidth: caffLbl.implicitWidth + 32
                 Layout.preferredHeight: 32
                 radius: 16
-                color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "#A8C7FA" : (caffMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentBg : (caffMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
 
                 RowLayout {
                     anchors.centerIn: parent
@@ -788,14 +796,14 @@ Item {
                     ChromeIcons {
                         name: "caffeine"
                         size: 15
-                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "#041E49" : "#1F1F1F"
+                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentFg : "#1F1F1F"
                     }
                     Text {
                         id: caffLbl
                         text: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "Écran débloqué" : "Garder allumé"
                         font.pixelSize: 11
                         font.weight: Font.Medium
-                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "#041E49" : "#444746"
+                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentFg : "#444746"
                     }
                 }
 
@@ -911,7 +919,7 @@ Item {
                             height: parent.height
                             width: Math.max(36, parent.width * volRatio)
                             radius: 18
-                            color: isDefault ? "#A8C7FA" : "#C4C7C5"
+                            color: isDefault ? qsRoot.accentBg : "#C4C7C5"
                         }
 
                         RowLayout {
@@ -922,7 +930,7 @@ Item {
                             ChromeIcons {
                                 name: (model.PulseObject && model.PulseObject.muted) ? "volume-mute" : "volume"
                                 size: 16
-                                color: isDefault ? "#041E49" : "#1F1F1F"
+                                color: isDefault ? qsRoot.accentFg : "#1F1F1F"
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -936,7 +944,7 @@ Item {
                                 visible: isDefault
                                 name: "check"
                                 size: 16
-                                color: "#041E49"
+                                color: qsRoot.accentFg
                             }
                         }
 
@@ -968,7 +976,7 @@ Item {
                             height: parent.height
                             width: Math.max(36, parent.width * volRatio)
                             radius: 18
-                            color: isDefault ? "#A8C7FA" : "#C4C7C5"
+                            color: isDefault ? qsRoot.accentBg : "#C4C7C5"
                         }
 
                         RowLayout {
@@ -979,7 +987,7 @@ Item {
                             ChromeIcons {
                                 name: (model.PulseObject && model.PulseObject.muted) ? "volume-mute" : "volume"
                                 size: 16
-                                color: isDefault ? "#041E49" : "#1F1F1F"
+                                color: isDefault ? qsRoot.accentFg : "#1F1F1F"
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -993,7 +1001,7 @@ Item {
                                 visible: isDefault
                                 name: "check"
                                 size: 16
-                                color: "#041E49"
+                                color: qsRoot.accentFg
                             }
                         }
 
@@ -1034,7 +1042,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 68
                 radius: 18
-                color: !Brightness.NightLightInhibitor.inhibited ? "#A8C7FA" : "#F8FAFD"
+                color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentBg : "#F8FAFD"
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 14
@@ -1058,7 +1066,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 68
                 radius: 18
-                color: Brightness.DarkModeControl.darkMode ? "#A8C7FA" : "#F8FAFD"
+                color: Brightness.DarkModeControl.darkMode ? qsRoot.accentBg : "#F8FAFD"
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 14
@@ -1191,7 +1199,7 @@ Item {
                             ChromeIcons {
                                 name: "wifi"
                                 size: 18
-                                color: modelData.active ? "#0B57D0" : "#1F1F1F"
+                                color: modelData.active ? qsRoot.accentPrimary : "#1F1F1F"
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -1284,7 +1292,7 @@ Item {
                     text: "+  Associer un nouvel appareil"
                     font.pixelSize: 13
                     font.weight: Font.Medium
-                    color: "#0B57D0"
+                    color: qsRoot.accentPrimary
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
@@ -1304,7 +1312,7 @@ Item {
                         width: ListView.view.width
                         height: 36
                         spacing: 10
-                        ChromeIcons { name: "bluetooth"; size: 16; color: model.Connected ? "#0B57D0" : "#444746" }
+                        ChromeIcons { name: "bluetooth"; size: 16; color: model.Connected ? qsRoot.accentPrimary : "#444746" }
                         Text { Layout.fillWidth: true; text: model.Name || "Appareil"; font.pixelSize: 13; color: "#1F1F1F" }
                         Text { text: model.Connected ? "Connecté" : ""; font.pixelSize: 11; color: "#137333" }
                     }
@@ -1348,7 +1356,7 @@ Item {
                     Layout.preferredWidth: 92
                     Layout.preferredHeight: 36
                     radius: 18
-                    color: "#0B57D0"
+                    color: qsRoot.accentPrimary
                     Text {
                         anchors.centerIn: parent
                         text: qsRoot.focusRunning ? "Arrêter" : "Démarrer"
@@ -1482,14 +1490,14 @@ Item {
                             width: taskChipLbl.implicitWidth + 20
                             height: 28
                             radius: 14
-                            color: selected ? "#A8C7FA" : "#E6EBF1"
+                            color: selected ? qsRoot.accentBg : "#E6EBF1"
                             Text {
                                 id: taskChipLbl
                                 anchors.centerIn: parent
                                 text: modelData
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
-                                color: selected ? "#041E49" : "#1F1F1F"
+                                color: selected ? qsRoot.accentFg : "#1F1F1F"
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -1561,7 +1569,7 @@ Item {
                             }
                             ChromeIcons {
                                 visible: qsRoot.quickShareMode === modelData.id
-                                name: "check"; size: 18; color: "#0B57D0"
+                                name: "check"; size: 18; color: qsRoot.accentPrimary
                             }
                         }
                         MouseArea {
@@ -1650,7 +1658,7 @@ Item {
                             ChromeIcons {
                                 name: "cast"
                                 size: 18
-                                color: "#0B57D0"
+                                color: qsRoot.accentPrimary
                             }
 
                             ColumnLayout {
@@ -1677,7 +1685,7 @@ Item {
                                 text: "Prêt"
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
-                                color: "#0B57D0"
+                                color: qsRoot.accentPrimary
                             }
                         }
 
@@ -1716,7 +1724,7 @@ Item {
                                 text: qsRoot.selectedCastDevice ? ("Prêt pour " + qsRoot.selectedCastDevice.name) : ""
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: "#041E49"
+                                color: qsRoot.accentFg
                                 elide: Text.ElideRight
                             }
                             Text {
@@ -1732,7 +1740,7 @@ Item {
                             Layout.preferredWidth: vlcBtnLbl.implicitWidth + 20
                             Layout.preferredHeight: 30
                             radius: 15
-                            color: vlcBtnMouse.containsMouse ? "#0842A0" : "#0B57D0"
+                            color: vlcBtnMouse.containsMouse ? "#0842A0" : qsRoot.accentPrimary
                             Text {
                                 id: vlcBtnLbl
                                 anchors.centerIn: parent
@@ -1817,7 +1825,7 @@ Item {
                             ChromeIcons {
                                 name: "lock"
                                 size: 18
-                                color: modelData.active ? "#0B57D0" : "#444746"
+                                color: modelData.active ? qsRoot.accentPrimary : "#444746"
                             }
 
                             ColumnLayout {
@@ -1835,7 +1843,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: (modelData.active ? "Connecté" : "Déconnecté") + " (" + (modelData.type || "vpn") + ")"
                                     font.pixelSize: 11
-                                    color: modelData.active ? "#0B57D0" : "#5F6368"
+                                    color: modelData.active ? qsRoot.accentPrimary : "#5F6368"
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1844,7 +1852,7 @@ Item {
                                 text: modelData.active ? "Déconnecter" : "Connecter"
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: modelData.active ? "#B3261E" : "#0B57D0"
+                                color: modelData.active ? "#B3261E" : qsRoot.accentPrimary
                             }
                         }
 

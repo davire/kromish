@@ -1,7 +1,9 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QColor>
 #include <QDBusArgument>
+#include <QFileSystemWatcher>
 #include <QImage>
 #include <QList>
 #include <QPointer>
@@ -58,6 +60,9 @@ class TrayModel : public QAbstractListModel
     Q_PROPERTY(int currentLayoutIndex READ currentLayoutIndex NOTIFY currentLayoutChanged)
     Q_PROPERTY(QString currentLayoutCode READ currentLayoutCode NOTIFY currentLayoutChanged)
     Q_PROPERTY(QString powerProfile READ powerProfile WRITE setPowerProfile NOTIFY powerProfileChanged)
+    Q_PROPERTY(QColor accentColor READ accentColor NOTIFY accentColorChanged)
+    Q_PROPERTY(QColor accentTextColor READ accentTextColor NOTIFY accentColorChanged)
+    Q_PROPERTY(QColor accentPrimaryColor READ accentPrimaryColor NOTIFY accentColorChanged)
 
 public:
     enum Roles {
@@ -92,6 +97,11 @@ public:
     Q_INVOKABLE int phoneBattery(const QString &deviceId) const;
     Q_INVOKABLE bool phoneCharging(const QString &deviceId) const;
     Q_INVOKABLE QString formatFileOpenedTime(const QString &urlOrPath) const;
+    Q_INVOKABLE void refreshAccentColor();
+
+    QColor accentColor() const { return m_accentColor; }
+    QColor accentTextColor() const { return m_accentTextColor; }
+    QColor accentPrimaryColor() const { return m_accentPrimaryColor; }
 
     QString powerProfile() const { return m_powerProfile; }
     void setPowerProfile(const QString &profile);
@@ -109,6 +119,7 @@ signals:
     void keyboardLayoutsChanged();
     void currentLayoutChanged();
     void powerProfileChanged();
+    void accentColorChanged();
 
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
@@ -136,4 +147,8 @@ private:
     QVariantList m_keyboardLayouts;
     int m_currentLayoutIndex = 0;
     QString m_powerProfile = QStringLiteral("balanced");
+    QColor m_accentColor = QColor(QStringLiteral("#A8C7FA"));
+    QColor m_accentTextColor = QColor(QStringLiteral("#041E49"));
+    QColor m_accentPrimaryColor = QColor(QStringLiteral("#0B57D0"));
+    QFileSystemWatcher m_configWatcher;
 };

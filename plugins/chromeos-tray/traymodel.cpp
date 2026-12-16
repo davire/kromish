@@ -10,8 +10,10 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusReply>
+#include <QDir>
 #include <QDirIterator>
 #include <QDateTime>
+#include <QFile>
 #include <QFileInfo>
 #include <QIcon>
 #include <QImage>
@@ -19,6 +21,8 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QTimeZone>
 #include <QUrl>
 #include <QtEndian>
@@ -85,6 +89,19 @@ TrayModel::TrayModel(QObject *parent)
     registerHost();
     fetchItems();
     refreshKeyboardLayouts();
+    refreshAccentColor();
+
+    const QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
+    const QString appletsRc = cfgDir + QStringLiteral("/plasma-org.kde.plasma.desktop-appletsrc");
+    const QString kdeGlobals = cfgDir + QStringLiteral("/kdeglobals");
+    if (QFileInfo::exists(appletsRc)) m_configWatcher.addPath(appletsRc);
+    if (QFileInfo::exists(kdeGlobals)) m_configWatcher.addPath(kdeGlobals);
+    connect(&m_configWatcher, &QFileSystemWatcher::fileChanged, this, [this](const QString &path) {
+        if (!m_configWatcher.files().contains(path) && QFileInfo::exists(path)) {
+            m_configWatcher.addPath(path);
+        }
+        refreshAccentColor();
+    });
 
     QProcess pp;
     pp.start(QStringLiteral("powerprofilesctl"), {QStringLiteral("get")});
@@ -821,4 +838,124 @@ QString TrayModel::formatFileOpenedTime(const QString &urlOrPath) const
         return QStringLiteral("Ouvert par vous - ") + dt.toString(QStringLiteral("HH:mm"));
     }
     return QStringLiteral("Ouvert par vous - ") + dt.toString(QStringLiteral("dd/MM HH:mm"));
+}
+
+static QString resolveWallpaperFilePath(const QString &raw)
+{
+    QString path = raw.trimmed();
+    if (path.startsWith(QStringLiteral("file://"))) {
+        path = QUrl(path).toLocalFile();
+    }
+    if (path.isEmpty()) {
+        const QString nextDefault = QStringLiteral("/usr/share/wallpapers/Next/contents/images/1920x1080.jpg");
+        if (QFileInfo::exists(nextDefault)) return nextDefault;
+        return QString();
+    }
+    QFileInfo fi(path);
+    if (fi.isFile()) return path;
+    if (fi.isDir()) {
+        QDir imgDir(path + QStringLiteral("/contents/images"));
+        if (!imgDir.exists()) imgDir.setPath(path);
+        const QStringList imgs = imgDir.entryList({QStringLiteral("*.jpg"), QStringLiteral("*.jpeg"), QStringLiteral("*.png"), QStringLiteral("*.webp")}, QDir::Files);
+        for (const QString &name : imgs) {
+            if (name.contains(QStringLiteral("1920")) || name.contains(QStringLiteral("2560"))) {
+                return imgDir.filePath(name);
+            }
+        }
+        if (!imgs.isEmpty()) return imgDir.filePath(imgs.first());
+    }
+    return QString();
+}
+
+void TrayModel::refreshAccentColor()
+{
+    int targetHue = -1;
+
+    const QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
+    {
+        QFile kg(cfgDir + QStringLiteral("/kdeglobals"));
+        if (kg.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            bool inGeneral = false;
+            while (!kg.atEnd()) {
+                const QString line = QString::fromUtf8(kg.readLine()).trimmed();
+                if (line.startsWith(QLatin1Char('['))) {
+                    inGeneral = (line == QLatin1String("[General]"));
+                } else if (inGeneral && line.startsWith(QStringLiteral("AccentColor="))) {
+                    const QStringList rgb = line.mid(12).trimmed().split(QLatin1Char(','));
+                    if (rgb.size() >= 3) {
+                        QColor c(rgb[0].trimmed().toInt(), rgb[1].trimmed().toInt(), rgb[2].trimmed().toInt());
+                        if (c.isValid() && c.hslSaturation() > 25) {
+                            targetHue = c.hslHue();
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    if (targetHue < 0) {
+        QString rawImage;
+        QFile f(cfgDir + QStringLiteral("/plasma-org.kde.plasma.desktop-appletsrc"));
+        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            while (!f.atEnd()) {
+                const QString line = QString::fromUtf8(f.readLine()).trimmed();
+                if (line.startsWith(QStringLiteral("Image="))) {
+                    rawImage = line.mid(6);
+                    if (!rawImage.isEmpty()) break;
+                }
+            }
+        }
+        const QString imgPath = resolveWallpaperFilePath(rawImage);
+        if (!imgPath.isEmpty()) {
+            QImage img(imgPath);
+            if (!img.isNull()) {
+                QImage small = img.scaled(32, 32, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+                double bins[36] = {};
+                for (int y = 0; y < small.height(); ++y) {
+                    for (int x = 0; x < small.width(); ++x) {
+                        const QColor px = small.pixelColor(x, y);
+                        const int h = px.hslHue();
+                        const int s = px.hslSaturation();
+                        const int l = px.lightness();
+                        if (h >= 0 && s > 35 && l > 28 && l < 230) {
+                            const int bin = (h / 10) % 36;
+                            bins[bin] += (s / 255.0);
+                        }
+                    }
+                }
+                int bestBin = -1;
+                double bestScore = 0.0;
+                for (int b = 0; b < 36; ++b) {
+                    if (bins[b] > bestScore) {
+                        bestScore = bins[b];
+                        bestBin = b;
+                    }
+                }
+                if (bestBin >= 0) {
+                    targetHue = bestBin * 10 + 5;
+                }
+            }
+        }
+    }
+
+    QColor newAccent(QStringLiteral("#A8C7FA"));
+    QColor newText(QStringLiteral("#041E49"));
+    QColor newPrimary(QStringLiteral("#0B57D0"));
+
+    if (targetHue >= 0) {
+        // Keep ChromeOS blue exact if hue is already in the standard ChromeOS blue band (210-225)
+        if (targetHue < 210 || targetHue > 225) {
+            newAccent = QColor::fromHsl(targetHue, 215, 209);
+            newText = QColor::fromHsl(targetHue, 220, 38);
+            newPrimary = QColor::fromHsl(targetHue, 225, 110);
+        }
+    }
+
+    if (newAccent != m_accentColor || newText != m_accentTextColor || newPrimary != m_accentPrimaryColor) {
+        m_accentColor = newAccent;
+        m_accentTextColor = newText;
+        m_accentPrimaryColor = newPrimary;
+        emit accentColorChanged();
+    }
 }
