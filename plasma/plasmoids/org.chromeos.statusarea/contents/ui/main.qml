@@ -3,9 +3,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import QtQuick.Window
 
 import org.chromeos.tray as ChromeTray
 import org.kde.kirigami as Kirigami
+import org.kde.layershell 1.0 as LayerShell
 import org.kde.notificationmanager as NMNotifications
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.networkmanagement as PlasmaNM
@@ -527,13 +529,21 @@ PlasmoidItem {
         onTriggered: if (!toastDialog.toastExpanded) toastDialog.visible = false
     }
 
-    // Floating ChromeOS Notification Toast (auto-hides after 5s)
-    PlasmaCore.Dialog {
+    // Floating ChromeOS Notification Toast (auto-hides after 5s, LayerShell positioned above Shelf)
+    Window {
         id: toastDialog
-        type: PlasmaCore.Dialog.Notification
-        flags: Qt.WindowDoesNotAcceptFocus | Qt.ToolTip
-        location: PlasmaCore.Types.BottomEdge
-        visualParent: root
+        width: 360
+        height: toastCol.implicitHeight + 24
+        color: "transparent"
+        flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus
+        visible: false
+
+        LayerShell.Window.anchors: LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorRight
+        LayerShell.Window.margins.bottom: 74
+        LayerShell.Window.margins.right: 14
+        LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+        LayerShell.Window.exclusionZone: -1
+        LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
 
         property int targetIndex: 0
         property bool toastExpanded: false
@@ -545,10 +555,13 @@ PlasmoidItem {
             toastHideTimer.restart()
         }
 
-        mainItem: Item {
+        Rectangle {
             id: toastContainer
-            width: 360
-            height: toastCol.implicitHeight + 24
+            anchors.fill: parent
+            radius: 22
+            color: "#F0F4F9"
+            border.width: 1
+            border.color: "#FFFFFF"
 
             ColumnLayout {
                 id: toastCol
