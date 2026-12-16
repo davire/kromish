@@ -754,24 +754,116 @@ Item {
                 spacing: 10
 
                 Text { text: "Sortie"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
-                MaterialSlider {
+                ListView {
                     Layout.fillWidth: true
-                    value: qsRoot.currentVolume
-                    iconName: qsRoot.volumeMuted ? "volume-mute" : "volume"
-                    muted: qsRoot.volumeMuted
-                    onMoved: function(v) {
-                        if (qsRoot.defaultSink) qsRoot.defaultSink.volume = Math.round(v * 65536)
+                    Layout.preferredHeight: Math.min(110, contentHeight)
+                    clip: true
+                    spacing: 6
+                    model: sinkModel
+                    delegate: Rectangle {
+                        required property var model
+                        readonly property bool isDefault: qsRoot.defaultSink && model.PulseObject === qsRoot.defaultSink
+                        readonly property real volRatio: model.PulseObject ? Math.min(1.0, model.PulseObject.volume / 65536.0) : 0.5
+                        width: ListView.view.width
+                        height: 36
+                        radius: 18
+                        color: "#E6EBF1"
+
+                        Rectangle {
+                            height: parent.height
+                            width: Math.max(36, parent.width * volRatio)
+                            radius: 18
+                            color: isDefault ? "#A8C7FA" : "#C4C7C5"
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 10
+                            spacing: 8
+                            ChromeIcons {
+                                name: (model.PulseObject && model.PulseObject.muted) ? "volume-mute" : "volume"
+                                size: 16
+                                color: isDefault ? "#041E49" : "#1F1F1F"
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: model.Description || "Haut-parleur"
+                                font.pixelSize: 12
+                                font.weight: isDefault ? Font.Medium : Font.Normal
+                                color: "#1F1F1F"
+                                elide: Text.ElideRight
+                            }
+                            ChromeIcons {
+                                visible: isDefault
+                                name: "check"
+                                size: 16
+                                color: "#041E49"
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (model.PulseObject) model.PulseObject.default = true
+                        }
                     }
                 }
 
                 Text { text: "Entrée"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
-                MaterialSlider {
+                ListView {
                     Layout.fillWidth: true
-                    value: sourceModel.defaultSource ? Math.min(1.0, sourceModel.defaultSource.volume / 65536.0) : 0.4
-                    iconName: "volume"
-                    muted: sourceModel.defaultSource ? sourceModel.defaultSource.muted : true
-                    onMoved: function(v) {
-                        if (sourceModel.defaultSource) sourceModel.defaultSource.volume = Math.round(v * 65536)
+                    Layout.preferredHeight: Math.min(110, contentHeight)
+                    clip: true
+                    spacing: 6
+                    model: sourceModel
+                    delegate: Rectangle {
+                        required property var model
+                        readonly property bool isDefault: sourceModel.defaultSource && model.PulseObject === sourceModel.defaultSource
+                        readonly property real volRatio: model.PulseObject ? Math.min(1.0, model.PulseObject.volume / 65536.0) : 0.4
+                        width: ListView.view.width
+                        height: 36
+                        radius: 18
+                        color: "#E6EBF1"
+
+                        Rectangle {
+                            height: parent.height
+                            width: Math.max(36, parent.width * volRatio)
+                            radius: 18
+                            color: isDefault ? "#A8C7FA" : "#C4C7C5"
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 10
+                            spacing: 8
+                            ChromeIcons {
+                                name: (model.PulseObject && model.PulseObject.muted) ? "volume-mute" : "volume"
+                                size: 16
+                                color: isDefault ? "#041E49" : "#1F1F1F"
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: model.Description || "Micro"
+                                font.pixelSize: 12
+                                font.weight: isDefault ? Font.Medium : Font.Normal
+                                color: "#1F1F1F"
+                                elide: Text.ElideRight
+                            }
+                            ChromeIcons {
+                                visible: isDefault
+                                name: "check"
+                                size: 16
+                                color: "#041E49"
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (model.PulseObject) model.PulseObject.default = true
+                        }
                     }
                 }
                 Item { Layout.fillHeight: true }
