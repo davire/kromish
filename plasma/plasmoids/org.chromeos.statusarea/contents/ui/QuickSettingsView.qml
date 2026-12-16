@@ -23,6 +23,8 @@ Item {
     property int focusMinutes: 25
     property bool focusRunning: false
     property int focusSecondsLeft: 25 * 60
+    property string focusSelectedTask: ""
+    property var focusTasks: ["Travail concentré", "Lecture", "Révisions"]
     property string quickShareMode: "contacts" // devices, contacts, hidden
     property bool quickShareVisibleAll: false
     property bool quickShareEnabled: true
@@ -1186,6 +1188,14 @@ Item {
                         font.weight: Font.Medium
                         color: "#1F1F1F"
                     }
+                    Text {
+                        text: {
+                            var endMs = Date.now() + (qsRoot.focusRunning ? qsRoot.focusSecondsLeft * 1000 : qsRoot.focusMinutes * 60000)
+                            return "Jusqu'à " + Qt.formatTime(new Date(endMs), "HH:mm")
+                        }
+                        font.pixelSize: 11
+                        color: "#5F6368"
+                    }
                 }
                 Rectangle {
                     Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18; color: "#E6EBF1"
@@ -1206,7 +1216,89 @@ Item {
             }
         }
 
-        Item { Layout.fillHeight: true }
+        // Tasks card
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 18
+            color: "#F8FAFD"
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 8
+
+                Text { text: "Tâches"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 34
+                    radius: 17
+                    color: "#FFFFFF"
+                    border.width: 1
+                    border.color: "#DDE3EA"
+
+                    TextInput {
+                        id: focusTaskInput
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        font.pixelSize: 12
+                        color: "#1F1F1F"
+                        verticalAlignment: TextInput.AlignVCenter
+                        onAccepted: {
+                            var t = text.trim()
+                            if (t) {
+                                var list = qsRoot.focusTasks.slice()
+                                if (list.indexOf(t) === -1) list.unshift(t)
+                                qsRoot.focusTasks = list
+                                qsRoot.focusSelectedTask = t
+                                text = ""
+                            }
+                        }
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            text: "À quoi souhaitez-vous donner la priorité ?"
+                            font.pixelSize: 11
+                            color: "#5F6368"
+                            visible: !focusTaskInput.text && !focusTaskInput.activeFocus
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Repeater {
+                        model: qsRoot.focusTasks
+                        delegate: Rectangle {
+                            required property string modelData
+                            readonly property bool selected: qsRoot.focusSelectedTask === modelData
+                            width: taskChipLbl.implicitWidth + 20
+                            height: 28
+                            radius: 14
+                            color: selected ? "#A8C7FA" : "#E6EBF1"
+                            Text {
+                                id: taskChipLbl
+                                anchors.centerIn: parent
+                                text: modelData
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                color: selected ? "#041E49" : "#1F1F1F"
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: qsRoot.focusSelectedTask = selected ? "" : modelData
+                            }
+                        }
+                    }
+                }
+
+                Item { Layout.fillHeight: true }
+            }
+        }
     }
 
     // ========================
