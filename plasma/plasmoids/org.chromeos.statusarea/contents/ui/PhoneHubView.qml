@@ -8,6 +8,7 @@ import org.kde.kdeconnect as KDEConnect
 Item {
     id: phoneRoot
 
+    required property var trayModel
     signal closeRequested()
     signal runCommand(string cmd)
 
@@ -137,7 +138,7 @@ Item {
                 width: ListView.view.width
                 spacing: 12
 
-                // Header: Device Name + Connected + Settings
+                // Header: Device Name + Battery % + Settings
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
@@ -149,11 +150,24 @@ Item {
                         color: "#1F1F1F"
                         elide: Text.ElideRight
                     }
-                    Text {
-                        text: "Connecté"
-                        font.pixelSize: 11
-                        font.weight: Font.Medium
-                        color: "#137333"
+                    RowLayout {
+                        spacing: 4
+                        readonly property int bat: phoneRoot.trayModel ? phoneRoot.trayModel.phoneBattery(deviceId) : -1
+                        readonly property bool chg: phoneRoot.trayModel ? phoneRoot.trayModel.phoneCharging(deviceId) : false
+                        visible: bat >= 0
+                        ChromeIcons {
+                            name: "battery"
+                            size: 15
+                            batteryPercent: parent.bat >= 0 ? parent.bat : 100
+                            batteryCharging: parent.chg
+                            color: "#1F1F1F"
+                        }
+                        Text {
+                            text: parent.bat + " %"
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: "#444746"
+                        }
                     }
                     Rectangle {
                         Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
@@ -219,7 +233,7 @@ Item {
                 // KDE Connect ChromeOS Action Cards
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 52
+                    Layout.preferredHeight: 50
                     radius: 16
                     color: browseMouse.containsMouse ? "#E6EBF1" : "#F8FAFD"
                     RowLayout {
@@ -228,7 +242,7 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 1
                             Text { text: "Parcourir les fichiers"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
-                            Text { text: "Ouvrir l'explorateur du téléphone"; font.pixelSize: 11; color: "#5F6368" }
+                            Text { text: "Ouvrir dans Dolphin (SFTP)"; font.pixelSize: 11; color: "#5F6368" }
                         }
                         ChromeIcons { name: "forward"; size: 15; color: "#444746" }
                     }
@@ -237,7 +251,54 @@ Item {
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             phoneRoot.closeRequested()
-                            phoneRoot.runCommand("kdeconnect-app")
+                            phoneRoot.runCommand("dolphin kdeconnect://" + deviceId + "/ &")
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 50
+                    radius: 16
+                    color: clipSendMouse.containsMouse ? "#E6EBF1" : "#F8FAFD"
+                    RowLayout {
+                        anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
+                        ChromeIcons { name: "clipboard"; size: 18; color: "#0B57D0" }
+                        ColumnLayout {
+                            Layout.fillWidth: true; spacing: 1
+                            Text { text: "Envoyer le presse-papiers"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
+                            Text { text: "Synchroniser vers le téléphone"; font.pixelSize: 11; color: "#5F6368" }
+                        }
+                        ChromeIcons { name: "forward"; size: 15; color: "#444746" }
+                    }
+                    MouseArea {
+                        id: clipSendMouse
+                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: phoneRoot.runCommand("kdeconnect-cli -d " + deviceId + " --send-clipboard")
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 50
+                    radius: 16
+                    color: shareFileMouse.containsMouse ? "#E6EBF1" : "#F8FAFD"
+                    RowLayout {
+                        anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
+                        ChromeIcons { name: "quickshare"; size: 18; color: "#0B57D0" }
+                        ColumnLayout {
+                            Layout.fillWidth: true; spacing: 1
+                            Text { text: "Partager un fichier"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
+                            Text { text: "Envoyer vers " + (name || "l'appareil"); font.pixelSize: 11; color: "#5F6368" }
+                        }
+                        ChromeIcons { name: "forward"; size: 15; color: "#444746" }
+                    }
+                    MouseArea {
+                        id: shareFileMouse
+                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            phoneRoot.closeRequested()
+                            phoneRoot.runCommand("kdeconnect-handler &")
                         }
                     }
                 }

@@ -18,7 +18,7 @@ Item {
     required property var trayModel
     property string subpage: "main" // main, network, bluetooth, audio, display, cast, focus, quickshare
     property bool powerMenuOpen: false
-    readonly property int desiredHeight: subpage === "main" ? (powerMenuOpen ? 430 : 372) : 410
+    readonly property int desiredHeight: subpage === "main" ? (powerMenuOpen ? 446 : 390) : 410
     property bool liveCaptions: false
     property int focusMinutes: 25
     property bool focusRunning: false
@@ -563,6 +563,45 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: qsRoot.subpage = "display"
+                }
+            }
+        }
+
+        // Power Profile Selector (Économe | Équilibré | Performance)
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            visible: !!qsRoot.trayModel
+
+            Repeater {
+                model: [
+                    { id: "power-saver", label: "Économe" },
+                    { id: "balanced", label: "Équilibré" },
+                    { id: "performance", label: "Performance" }
+                ]
+                delegate: Rectangle {
+                    required property var modelData
+                    readonly property bool active: qsRoot.trayModel && qsRoot.trayModel.powerProfile === modelData.id
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 30
+                    radius: 15
+                    color: active ? "#A8C7FA" : (ppMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData.label
+                        font.pixelSize: 11
+                        font.weight: active ? Font.Medium : Font.Normal
+                        color: active ? "#041E49" : "#444746"
+                    }
+
+                    MouseArea {
+                        id: ppMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (qsRoot.trayModel) qsRoot.trayModel.powerProfile = modelData.id
+                    }
                 }
             }
         }

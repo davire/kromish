@@ -21,6 +21,7 @@ echo "==> Installing ChromeOS-Light Plasma Desktop Theme..."
 mkdir -p "$HOME/.local/share/plasma/desktoptheme"
 rm -rf "$HOME/.local/share/plasma/desktoptheme/ChromeOS-Light"
 cp -r "$REPO_DIR/plasma/desktoptheme/ChromeOS-Light" "$HOME/.local/share/plasma/desktoptheme/"
+rm -f "$HOME/.cache/plasma_theme_ChromeOS-Light.kcache" "$HOME/.cache/ksvg-elements"
 
 echo "==> Installing ChromeOS Look and Feel..."
 mkdir -p "$HOME/.local/share/plasma/look-and-feel"

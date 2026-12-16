@@ -163,25 +163,30 @@ def make_tasks_svg(out_path: str):
                 dot_color = "#0B57D0"
                 dot_w = 12
 
-            c = 10
-            s_w = 30
+            c = 4
+            s_w = 40
+            # White circular icon backdrop with subtle drop shadow
             parts.extend([
-                f'  <path id="{pid}-topleft" d="{qcorner(x, y, -1, -1, c)}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-top" x="{x+c}" y="{y}" width="{s_w}" height="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <path id="{pid}-topright" d="{qcorner(x+c+s_w, y, 1, -1, c)}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-left" x="{x}" y="{y+c}" width="{c}" height="{s_w}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-center" x="{x+c}" y="{y+c}" width="{s_w}" height="{s_w}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <rect id="{pid}-right" x="{x+c+s_w}" y="{y+c}" width="{c}" height="{s_w}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
-                f'  <path id="{pid}-bottomleft" d="{qcorner(x, y+c+s_w, -1, 1, c)}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'  <path id="{pid}-topleft" d="{qcorner(x, y, -1, -1, c)}" fill="#1F1F1F" fill-opacity="0"/>',
+                f'  <rect id="{pid}-top" x="{x+c}" y="{y}" width="{s_w}" height="{c}" fill="#1F1F1F" fill-opacity="0"/>',
+                f'  <path id="{pid}-topright" d="{qcorner(x+c+s_w, y, 1, -1, c)}" fill="#1F1F1F" fill-opacity="0"/>',
+                f'  <rect id="{pid}-left" x="{x}" y="{y+c}" width="{c}" height="{s_w}" fill="#1F1F1F" fill-opacity="0"/>',
+                f'  <g id="{pid}-center">',
+                f'    <rect x="{x+c}" y="{y+c}" width="{s_w}" height="{s_w}" fill="#1F1F1F" fill-opacity="0"/>',
+                f'    <circle cx="{x+c+s_w//2}" cy="{y+c+s_w//2+1}" r="18" fill="#000000" fill-opacity="0.10"/>',
+                f'    <circle cx="{x+c+s_w//2}" cy="{y+c+s_w//2}" r="17.5" fill="#FFFFFF" fill-opacity="{0.95 if p == "hover" or p == "focus" else 0.85}"/>',
+                f'  </g>',
+                f'  <rect id="{pid}-right" x="{x+c+s_w}" y="{y+c}" width="{c}" height="{s_w}" fill="#1F1F1F" fill-opacity="0"/>',
+                f'  <path id="{pid}-bottomleft" d="{qcorner(x, y+c+s_w, -1, 1, c)}" fill="#1F1F1F" fill-opacity="0"/>',
                 f'  <g id="{pid}-bottom">',
-                f'    <rect x="{x+c}" y="{y+c+s_w}" width="{s_w}" height="{c}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'    <rect x="{x+c}" y="{y+c+s_w}" width="{s_w}" height="{c}" fill="#1F1F1F" fill-opacity="0"/>',
             ])
             if dot:
                 dx = x + c + (s_w - dot_w) // 2
-                parts.append(f'    <rect x="{dx}" y="{y+c+s_w+c-4}" width="{dot_w}" height="3" rx="1.5" fill="{dot_color}"/>')
+                parts.append(f'    <rect x="{dx}" y="{y+c+s_w+c-3}" width="{dot_w}" height="3" rx="1.5" fill="{dot_color}"/>')
             parts.extend([
                 '  </g>',
-                f'  <path id="{pid}-bottomright" d="{qcorner(x+c+s_w, y+c+s_w, 1, 1, c)}" fill="#1F1F1F" fill-opacity="{bg_alpha}"/>',
+                f'  <path id="{pid}-bottomright" d="{qcorner(x+c+s_w, y+c+s_w, 1, 1, c)}" fill="#1F1F1F" fill-opacity="0"/>',
             ])
             x += 64
         y += 64
@@ -199,19 +204,19 @@ def make_tasks_svg(out_path: str):
 
 
 if __name__ == "__main__":
-    # 1. ChromeOS Shelf (panel-background.svg) - rounded 24px top corners, square bottom
+    # 1. ChromeOS Shelf (panel-background.svg) - rounded 16px top corners, square bottom
     make_ninepatch_svg(
         os.path.join(THEME, "widgets", "panel-background.svg"),
-        radius=24,
+        radius=16,
         bottom_radius=0,
         fill_hex="#EFF3F8",
-        fill_alpha=0.88,
+        fill_alpha=0.90,
         border_hex="#FFFFFF",
         border_alpha=0.70,
         margin_x=8,
         margin_y=3,
         shadow_size=8,
-        include_thick=True,
+        include_thick=False,
     )
     # 2. ChromeOS Rounded Popups & Context Menus (dialogs/background.svg)
     make_ninepatch_svg(

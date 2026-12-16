@@ -426,11 +426,12 @@ PlasmoidItem {
     // ========================
     fullRepresentation: Item {
         id: popupRoot
-        implicitWidth: 408
-        implicitHeight: root.activeView === "quicksettings" ? qsView.desiredHeight : (root.activeView === "calendar" ? 410 : (root.activeView === "media" ? 250 : (root.activeView === "phonehub" ? 370 : 420)))
-        Layout.minimumWidth: 390
-        Layout.minimumHeight: 240
-        Layout.preferredWidth: 408
+        implicitWidth: 376
+        implicitHeight: root.activeView === "quicksettings" ? qsView.desiredHeight : (root.activeView === "calendar" ? 410 : (root.activeView === "media" ? 250 : (root.activeView === "phonehub" ? 360 : 410)))
+        Layout.minimumWidth: 360
+        Layout.minimumHeight: implicitHeight
+        Layout.maximumHeight: implicitHeight
+        Layout.preferredWidth: 376
         Layout.preferredHeight: implicitHeight
 
         QuickSettingsView {
@@ -462,6 +463,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 16
             visible: root.activeView === "phonehub"
+            trayModel: trayModel
             onCloseRequested: root.expanded = false
             onRunCommand: function(cmd) { executable.connectSource(cmd) }
         }

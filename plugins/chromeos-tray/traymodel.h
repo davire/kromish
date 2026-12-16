@@ -57,6 +57,7 @@ class TrayModel : public QAbstractListModel
     Q_PROPERTY(QVariantList keyboardLayouts READ keyboardLayouts NOTIFY keyboardLayoutsChanged)
     Q_PROPERTY(int currentLayoutIndex READ currentLayoutIndex NOTIFY currentLayoutChanged)
     Q_PROPERTY(QString currentLayoutCode READ currentLayoutCode NOTIFY currentLayoutChanged)
+    Q_PROPERTY(QString powerProfile READ powerProfile WRITE setPowerProfile NOTIFY powerProfileChanged)
 
 public:
     enum Roles {
@@ -85,6 +86,11 @@ public:
     Q_INVOKABLE QVariantList listWifiNetworks() const;
     Q_INVOKABLE void connectWifi(const QString &ssid) const;
     Q_INVOKABLE void setKeyboardLayout(int index);
+    Q_INVOKABLE int phoneBattery(const QString &deviceId) const;
+    Q_INVOKABLE bool phoneCharging(const QString &deviceId) const;
+
+    QString powerProfile() const { return m_powerProfile; }
+    void setPowerProfile(const QString &profile);
 
     QVariantList keyboardLayouts() const { return m_keyboardLayouts; }
     int currentLayoutIndex() const { return m_currentLayoutIndex; }
@@ -98,6 +104,7 @@ signals:
     void screenLockInhibitedChanged();
     void keyboardLayoutsChanged();
     void currentLayoutChanged();
+    void powerProfileChanged();
 
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
@@ -124,4 +131,5 @@ private:
     uint m_powerMgmtCookie = 0;
     QVariantList m_keyboardLayouts;
     int m_currentLayoutIndex = 0;
+    QString m_powerProfile = QStringLiteral("balanced");
 };

@@ -82,6 +82,13 @@ TrayModel::TrayModel(QObject *parent)
     fetchItems();
     refreshKeyboardLayouts();
 
+    QProcess pp;
+    pp.start(QStringLiteral("powerprofilesctl"), {QStringLiteral("get")});
+    if (pp.waitForFinished(1000)) {
+        const QString p = QString::fromUtf8(pp.readAllStandardOutput()).trimmed();
+        if (!p.isEmpty()) m_powerProfile = p;
+    }
+
     auto bus = QDBusConnection::sessionBus();
     bus.connect(QStringLiteral("org.kde.keyboard"),
                 QStringLiteral("/Layouts"),
@@ -682,4 +689,34 @@ QString TrayModel::currentLayoutCode() const
         return m_keyboardLayouts.at(m_currentLayoutIndex).toMap().value(QStringLiteral("code")).toString();
     }
     return QStringLiteral("FR");
+}
+
+void TrayModel::setPowerProfile(const QString &profile)
+{
+    if (profile.isEmpty() || m_powerProfile == profile) return;
+    QProcess::startDetached(QStringLiteral("powerprofilesctl"), {QStringLiteral("set"), profile});
+    m_powerProfile = profile;
+    emit powerProfileChanged();
+}
+
+int TrayModel::phoneBattery(const QString &deviceId) const
+{
+    if (deviceId.isEmpty()) return -1;
+    QDBusInterface iface(QStringLiteral("org.kde.kdeconnect"),
+                         QStringLiteral("/modules/kdeconnect/devices/") + deviceId + QStringLiteral("/battery"),
+                         QStringLiteral("org.kde.kdeconnect.device.battery"),
+                         QDBusConnection::sessionBus());
+    if (!iface.isValid()) return -1;
+    return iface.property("charge").toInt();
+}
+
+bool TrayModel::phoneCharging(const QString &deviceId) const
+{
+    if (deviceId.isEmpty()) return false;
+    QDBusInterface iface(QStringLiteral("org.kde.kdeconnect"),
+                         QStringLiteral("/modules/kdeconnect/devices/") + deviceId + QStringLiteral("/battery"),
+                         QStringLiteral("org.kde.kdeconnect.device.battery"),
+                         QDBusConnection::sessionBus());
+    if (!iface.isValid()) return false;
+    return iface.property("isCharging").toBool();
 }
