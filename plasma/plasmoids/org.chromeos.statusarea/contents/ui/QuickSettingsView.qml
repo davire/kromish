@@ -1366,6 +1366,24 @@ Item {
                         }
                     }
                 }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    color: "#E6EBF1"
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 1
+                        Text { text: "Visible par tous"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
+                        Text { text: "Pendant 10 min"; font.pixelSize: 11; color: "#444746" }
+                    }
+                    PillSwitch {
+                        checked: qsRoot.quickShareVisibleAll
+                        onToggled: qsRoot.quickShareVisibleAll = !qsRoot.quickShareVisibleAll
+                    }
+                }
                 Item { Layout.fillHeight: true }
             }
         }
