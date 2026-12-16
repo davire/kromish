@@ -1,10 +1,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.taskmanager as TaskManager
 
@@ -167,10 +167,12 @@ PlasmoidItem {
                     onClicked: function(mouse) {
                         var idx = tasksModel.index(taskItem.index, 0)
                         if (mouse.button === Qt.RightButton) {
-                            ctxMenu.popup()
+                            root.openContextMenu(taskItem, taskItem.index, taskItem.isWindow, taskItem.isLauncher, model.LauncherUrlWithoutIcon || "")
                         } else if (mouse.button === Qt.MiddleButton) {
+                            ctxDialog.visible = false
                             tasksModel.requestNewInstance(idx)
                         } else {
+                            ctxDialog.visible = false
                             if (taskItem.isActive) {
                                 tasksModel.requestToggleMinimized(idx)
                             } else {
@@ -179,27 +181,94 @@ PlasmoidItem {
                         }
                     }
                 }
+            }
+        }
+    }
 
-                QQC2.Menu {
-                    id: ctxMenu
-                    QQC2.MenuItem {
-                        text: "Nouvelle fenêtre"
-                        onTriggered: tasksModel.requestNewInstance(tasksModel.index(taskItem.index, 0))
-                    }
-                    QQC2.MenuItem {
-                        text: taskItem.isLauncher ? "Retirer de l'étagère" : "Épingler à l'étagère"
-                        onTriggered: {
-                            var url = model.LauncherUrlWithoutIcon
-                            if (url) {
-                                if (taskItem.isLauncher) tasksModel.requestRemoveLauncher(url)
-                                else tasksModel.requestAddLauncher(url)
-                            }
+    function openContextMenu(targetItem, idx, isWin, isLnch, url) {
+        if (ctxDialog.visible && ctxDialog.visualParent === targetItem) {
+            ctxDialog.visible = false
+            return
+        }
+        ctxDialog.visible = false
+        ctxDialog.visualParent = targetItem
+        ctxDialog.taskIndex = idx
+        ctxDialog.isWindow = isWin
+        ctxDialog.isLauncher = isLnch
+        ctxDialog.launcherUrl = String(url)
+        ctxDialog.visible = true
+    }
+
+    PlasmaCore.Dialog {
+        id: ctxDialog
+        type: PlasmaCore.Dialog.PopupMenu
+        flags: Qt.Popup
+        hideOnWindowDeactivate: true
+        location: PlasmaCore.Types.BottomEdge
+
+        property int taskIndex: -1
+        property bool isWindow: false
+        property bool isLauncher: false
+        property string launcherUrl: ""
+
+        mainItem: ColumnLayout {
+            width: 210
+            spacing: 2
+
+            Repeater {
+                model: [
+                    { id: "new", label: "Nouvelle fenêtre", icon: "window-new", enabled: true },
+                    { id: "pin", label: ctxDialog.isLauncher ? "Retirer de l'étagère" : "Épingler à l'étagère", icon: ctxDialog.isLauncher ? "window-unpin" : "window-pin", enabled: true },
+                    { id: "close", label: "Fermer", icon: "window-close", enabled: ctxDialog.isWindow }
+                ]
+
+                delegate: Rectangle {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 38
+                    radius: 12
+                    visible: modelData.enabled
+                    color: rowMouse.containsMouse ? "#E1E6EC" : "transparent"
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 10
+
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 18
+                            Layout.preferredHeight: 18
+                            source: modelData.icon
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.label
+                            font.pixelSize: 13
+                            color: "#1F1F1F"
                         }
                     }
-                    QQC2.MenuItem {
-                        text: "Fermer"
-                        enabled: taskItem.isWindow
-                        onTriggered: tasksModel.requestClose(tasksModel.index(taskItem.index, 0))
+
+                    MouseArea {
+                        id: rowMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            ctxDialog.visible = false
+                            var idx = tasksModel.index(ctxDialog.taskIndex, 0)
+                            if (modelData.id === "new") {
+                                tasksModel.requestNewInstance(idx)
+                            } else if (modelData.id === "pin") {
+                                if (ctxDialog.launcherUrl) {
+                                    if (ctxDialog.isLauncher) tasksModel.requestRemoveLauncher(ctxDialog.launcherUrl)
+                                    else tasksModel.requestAddLauncher(ctxDialog.launcherUrl)
+                                }
+                            } else if (modelData.id === "close") {
+                                tasksModel.requestClose(idx)
+                            }
+                        }
                     }
                 }
             }
