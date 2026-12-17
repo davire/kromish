@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 
 import org.kde.kdeconnect as KDEConnect
+import org.kde.kirigami as Kirigami
 
 import org.kromish.tray as Kromish
 
@@ -13,6 +14,12 @@ Item {
     required property var trayModel
     signal closeRequested()
     signal runCommand(string cmd)
+    property int connRev: 0
+
+    Kromish.PhoneHelper {
+        id: phoneHelper
+        onConnectivityUpdated: phoneRoot.connRev++
+    }
 
     KDEConnect.DevicesModel {
         id: devicesModel
@@ -138,9 +145,10 @@ Item {
                 required property string name
                 required property string deviceId
                 width: ListView.view.width
-                spacing: 12
+                spacing: 10
+                Component.onCompleted: phoneHelper.refreshConnectivity(deviceId)
 
-                // Header: Device Name + Battery % + Settings
+                // Header: Device Name + Network + Battery % + Settings
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
@@ -152,6 +160,26 @@ Item {
                         font.weight: Font.Medium
                         color: Kromish.Theme.text
                         elide: Text.ElideRight
+                    }
+                    RowLayout {
+                        spacing: 3
+                        readonly property string netType: { void phoneRoot.connRev; return phoneHelper.networkType(deviceId) }
+                        readonly property string netIcon: { void phoneRoot.connRev; return phoneHelper.networkIcon(deviceId) }
+                        visible: netType !== "" || netIcon !== ""
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 15
+                            Layout.preferredHeight: 15
+                            visible: parent.netIcon !== ""
+                            source: parent.netIcon
+                        }
+                        Text {
+                            visible: parent.netType !== ""
+                            textFormat: Text.PlainText
+                            text: parent.netType
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: Kromish.Theme.textSecondary
+                        }
                     }
                     RowLayout {
                         spacing: 4
@@ -261,23 +289,19 @@ Item {
 
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 50
-                    radius: 16
-                    color: clipSendMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
+                    Layout.preferredHeight: 36
+                    radius: 18
+                    color: clipSendMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
                     RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
-                        ChromeIcons { name: "clipboard"; size: 18; color: Kromish.Theme.primary }
-                        ColumnLayout {
-                            Layout.fillWidth: true; spacing: 1
-                            Text { text: "Envoyer le presse-papiers"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
-                            Text { text: "Synchroniser vers le téléphone"; font.pixelSize: 11; color: Kromish.Theme.textMuted }
-                        }
-                        ChromeIcons { name: "forward"; size: 15; color: Kromish.Theme.textSecondary }
+                        anchors.centerIn: parent
+                        spacing: 8
+                        ChromeIcons { name: "clipboard"; size: 15; color: Kromish.Theme.primary }
+                        Text { text: "Envoyer le presse-papiers"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.text }
                     }
                     MouseArea {
                         id: clipSendMouse
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: phoneRoot.runCommand("kdeconnect-cli -d " + deviceId + " --send-clipboard")
+                        onClicked: phoneHelper.sendClipboard(deviceId)
                     }
                 }
 

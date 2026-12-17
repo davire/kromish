@@ -26,6 +26,8 @@ qt_add_qml_module(kromishtray
         panelclickwatcher.cpp
         thumbnailprovider.h
         thumbnailprovider.cpp
+        phonehelper.h
+        phonehelper.cpp
     QML_FILES
         Theme.qml
 )

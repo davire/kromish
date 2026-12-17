@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
+import org.kde.kdeconnect as KDEConnect
 import org.kde.kitemmodels as KItemModels
 import org.kde.plasma.private.clipboard as Clipboard
 
@@ -14,6 +15,15 @@ Item {
     // Whether the user sees this view; "visible" stays true when the panel closes
     property bool shown: false
     signal closeRequested()
+
+    KDEConnect.DevicesModel {
+        id: phoneDevices
+        displayFilter: KDEConnect.DevicesModel.Paired | KDEConnect.DevicesModel.Reachable
+    }
+
+    Kromish.PhoneHelper {
+        id: phoneHelper
+    }
 
     Clipboard.HistoryModel {
         id: historyModel
@@ -246,6 +256,40 @@ Item {
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
                         elide: Text.ElideRight
+                    }
+
+                    // Send to phone button (when a paired, reachable phone is connected)
+                    Rectangle {
+                        id: phoneSendBtn
+                        property bool sent: false
+                        visible: phoneDevices.count > 0 && (model.display || "").trim().length > 0
+                        Layout.preferredWidth: 26
+                        Layout.preferredHeight: 26
+                        radius: 13
+                        color: phoneSendMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                        ChromeIcons {
+                            anchors.centerIn: parent
+                            name: phoneSendBtn.sent ? "check" : "phone"
+                            size: 14
+                            color: phoneSendBtn.sent ? Kromish.Theme.primary : Kromish.Theme.textMuted
+                        }
+                        Timer {
+                            id: sentResetTimer
+                            interval: 1500
+                            repeat: false
+                            onTriggered: phoneSendBtn.sent = false
+                        }
+                        MouseArea {
+                            id: phoneSendMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                phoneHelper.sendTextToDefaultPhone(String(model.display || ""))
+                                phoneSendBtn.sent = true
+                                sentResetTimer.restart()
+                            }
+                        }
                     }
 
                     // Bookmark / Star button
