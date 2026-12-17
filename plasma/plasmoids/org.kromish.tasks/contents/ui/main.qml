@@ -53,6 +53,7 @@ PlasmoidItem {
         filterByActivity: true
         groupMode: TaskManager.TasksModel.GroupApplications
         sortMode: TaskManager.TasksModel.SortManual
+        separateLaunchers: true
         Component.onCompleted: launcherList = root.getLaunchers()
         onLauncherListChanged: {
             var arr = []
@@ -179,7 +180,49 @@ PlasmoidItem {
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
+                    cursorShape: dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                    property real pressX: 0
+                    property bool dragging: false
+
+                    onPressed: function(mouse) {
+                        if (mouse.button === Qt.LeftButton) {
+                            pressX = mouse.x
+                            dragging = false
+                        }
+                    }
+
+                    onPositionChanged: function(mouse) {
+                        if (!(pressed && (pressedButtons & Qt.LeftButton))) return
+                        if (!dragging && Math.abs(mouse.x - pressX) > 10) {
+                            dragging = true
+                        }
+                        if (dragging) {
+                            var rx = mapToItem(taskRow, mouse.x, 0).x
+                            var targetIdx = Math.max(0, Math.min(tasksModel.count - 1, Math.floor(rx / 50)))
+                            if (targetIdx !== taskItem.index) {
+                                tasksModel.move(taskItem.index, targetIdx)
+                            }
+                        }
+                    }
+
+                    onReleased: function(mouse) {
+                        if (dragging) {
+                            dragging = false
+                            return
+                        }
+                        if (mouse.button === Qt.LeftButton) {
+                            ctxDialog.visible = false
+                            var idx = tasksModel.index(taskItem.index, 0)
+                            if (taskItem.isActive) {
+                                tasksModel.requestToggleMinimized(idx)
+                            } else {
+                                tasksModel.requestActivate(idx)
+                            }
+                        }
+                    }
+
+                    onCanceled: dragging = false
+
                     onClicked: function(mouse) {
                         var idx = tasksModel.index(taskItem.index, 0)
                         if (mouse.button === Qt.RightButton) {
@@ -187,19 +230,12 @@ PlasmoidItem {
                         } else if (mouse.button === Qt.MiddleButton) {
                             ctxDialog.visible = false
                             tasksModel.requestNewInstance(idx)
-                        } else {
-                            ctxDialog.visible = false
-                            if (taskItem.isActive) {
-                                tasksModel.requestToggleMinimized(idx)
-                            } else {
-                                tasksModel.requestActivate(idx)
-                            }
-                        }
                         }
                     }
                 }
             }
         }
+    }
     }
 
     function openContextMenu(targetItem, idx, isWin, isLnch, url) {
