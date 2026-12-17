@@ -15,6 +15,7 @@ Item {
     signal closeRequested()
 
     property bool suggestedExpanded: true
+    property var iconCache: ({})
 
     Kicker.RecentUsageModel {
         id: recentDocsModel
@@ -48,7 +49,31 @@ Item {
     function fileBaseName(urlStr) {
         var clean = String(urlStr).replace(/^file:\/\//, "")
         var parts = clean.split("/")
-        return decodeURIComponent(parts[parts.length - 1] || clean)
+        var tail = parts[parts.length - 1] || clean
+        try {
+            return decodeURIComponent(tail)
+        } catch (e) {
+            return tail
+        }
+    }
+
+    function iconForUrl(urlStr) {
+        var target = String(urlStr || "")
+        if (iconCache[target]) return iconCache[target]
+        var ext = target.split("?")[0].split("#")[0].split(".").pop().toLowerCase()
+        var map = {
+            "pdf": "application-pdf",
+            "png": "image-x-generic", "jpg": "image-x-generic", "jpeg": "image-x-generic",
+            "webp": "image-x-generic", "gif": "image-x-generic", "svg": "image-x-generic",
+            "mp4": "video-x-generic", "mkv": "video-x-generic", "webm": "video-x-generic", "avi": "video-x-generic",
+            "mp3": "audio-x-generic", "ogg": "audio-x-generic", "flac": "audio-x-generic", "wav": "audio-x-generic",
+            "zip": "package-x-generic", "tar": "package-x-generic", "gz": "package-x-generic", "7z": "package-x-generic", "xz": "package-x-generic",
+            "odt": "application-vnd.oasis.opendocument.text", "doc": "application-vnd.oasis.opendocument.text", "docx": "application-vnd.oasis.opendocument.text",
+            "ods": "application-vnd.oasis.opendocument.spreadsheet", "xls": "application-vnd.oasis.opendocument.spreadsheet", "xlsx": "application-vnd.oasis.opendocument.spreadsheet",
+            "odp": "application-vnd.oasis.opendocument.presentation", "ppt": "application-vnd.oasis.opendocument.presentation", "pptx": "application-vnd.oasis.opendocument.presentation",
+            "txt": "text-plain", "md": "text-plain", "log": "text-plain", "csv": "text-plain", "json": "text-plain", "xml": "text-plain"
+        }
+        return map[ext] || "text-x-generic"
     }
 
     ColumnLayout {
@@ -96,7 +121,7 @@ Item {
                         anchors.leftMargin: 10
                         anchors.rightMargin: 6
                         spacing: 6
-                        Kirigami.Icon { Layout.preferredWidth: 18; Layout.preferredHeight: 18; source: "text-x-generic" }
+                        Kirigami.Icon { Layout.preferredWidth: 18; Layout.preferredHeight: 18; source: toteRoot.iconForUrl(modelData) }
                         Text {
                             Layout.fillWidth: true
                             textFormat: Text.PlainText
@@ -155,23 +180,30 @@ Item {
             }
         }
 
-        // Suggested Recent Files 2-column Grid
-        GridLayout {
+        // Suggested Recent Files 2-column Flow
+        Flow {
+            id: sugFlow
             Layout.fillWidth: true
-            columns: 2
-            columnSpacing: 8
-            rowSpacing: 8
+            spacing: 8
             visible: toteRoot.suggestedExpanded && recentDocsModel.count > 0
 
             Repeater {
-                model: Math.min(6, recentDocsModel.count)
+                model: recentDocsModel
                 delegate: Rectangle {
                     required property int index
-                    readonly property string docUrl: String(recentDocsModel.data(recentDocsModel.index(index, 0), Qt.UserRole + 1) || "")
-                    readonly property string docName: String(recentDocsModel.data(recentDocsModel.index(index, 0), Qt.DisplayRole) || "")
+                    required property var model
+                    visible: index < 6
+                    readonly property string docUrl: String(model.url || "")
+                    readonly property string docName: String(model.display || "")
 
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 42
+                    Component.onCompleted: {
+                        if (docUrl && model.decoration) {
+                            toteRoot.iconCache[docUrl] = model.decoration
+                        }
+                    }
+
+                    width: Math.floor((sugFlow.width - 8) / 2)
+                    height: 42
                     radius: 12
                     color: sugMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.card
 
@@ -183,7 +215,7 @@ Item {
                         Kirigami.Icon {
                             Layout.preferredWidth: 18
                             Layout.preferredHeight: 18
-                            source: recentDocsModel.data(recentDocsModel.index(index, 0), Qt.DecorationRole) || "text-x-generic"
+                            source: model.decoration || "text-x-generic"
                         }
                         Text {
                             Layout.fillWidth: true
