@@ -1436,11 +1436,50 @@ void TrayModel::enableClipboardShortcut()
                 SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
 }
 
+void TrayModel::enableActivityShortcuts()
+{
+    if (m_activityShortcutsEnabled) return;
+    m_activityShortcutsEnabled = true;
+
+    const QStringList toggleAction = {
+        QStringLiteral("kromish_activities"),
+        QStringLiteral("kromish-activity-toggle"),
+        QStringLiteral("Kromish Activités"),
+        QStringLiteral("Basculer vers l'activité précédente")
+    };
+    registerShortcut(toggleAction, QKeyCombination(Qt::AltModifier, Qt::Key_A).toCombined());
+
+    const QStringList openAction = {
+        QStringLiteral("kromish_activities"),
+        QStringLiteral("kromish-activity-switcher"),
+        QStringLiteral("Kromish Activités"),
+        QStringLiteral("Ouvrir le sélecteur d'activités")
+    };
+    registerShortcut(openAction, QKeyCombination(Qt::AltModifier, Qt::Key_Q).toCombined());
+
+    auto bus = QDBusConnection::sessionBus();
+    bus.connect(QStringLiteral("org.kde.kglobalaccel"),
+                QStringLiteral("/component/kromish_activities"),
+                QStringLiteral("org.kde.kglobalaccel.Component"),
+                QStringLiteral("globalShortcutPressed"),
+                this,
+                SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
+}
+
 void TrayModel::onGlobalShortcutPressed(const QString &componentUnique, const QString &shortcutUnique, qlonglong /*timestamp*/)
 {
     if (m_clipboardShortcutEnabled && componentUnique == QLatin1String("plasmashell")
         && shortcutUnique == QLatin1String("show-on-mouse-pos")) {
         emit clipboardShortcutTriggered();
+        return;
+    }
+
+    if (m_activityShortcutsEnabled && componentUnique == QLatin1String("kromish_activities")) {
+        if (shortcutUnique == QLatin1String("kromish-activity-toggle")) {
+            emit activitySwitchPreviousTriggered();
+        } else if (shortcutUnique == QLatin1String("kromish-activity-switcher")) {
+            emit activitySwitcherOpenTriggered();
+        }
         return;
     }
 

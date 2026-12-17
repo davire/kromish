@@ -6,7 +6,6 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import org.kromish.tray as Kromish
-import org.kde.activities as KActivities
 import org.kde.kirigami as Kirigami
 import org.kde.layershell 1.0 as LayerShell
 import org.kde.notificationmanager as NMNotifications
@@ -16,14 +15,13 @@ import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.private.volume as PulseAudio
-import org.kde.taskmanager as TaskManager
 
 PlasmoidItem {
     id: root
 
     preferredRepresentation: compactRepresentation
 
-    property string activeView: "quicksettings" // quicksettings, calendar, notifications, phonehub, clipboard, tray, media, input, tote, activities
+    property string activeView: "quicksettings" // quicksettings, calendar, notifications, phonehub, clipboard, tray, media, input, tote
     readonly property bool mediaPinned: Boolean(Plasmoid.configuration.mediaPinned)
     property date currentTime: new Date()
     readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
@@ -182,32 +180,6 @@ PlasmoidItem {
         trayModel: trayModel
     }
 
-    KActivities.ActivityModel {
-        id: activityModel
-    }
-
-    TaskManager.ActivityInfo {
-        id: taskActivityInfo
-    }
-
-    readonly property int activityCount: taskActivityInfo.numberOfRunningActivities
-    readonly property string currentActivityName: taskActivityInfo.activityName(taskActivityInfo.currentActivity) || i18n("Activities")
-    readonly property string currentActivityIcon: taskActivityInfo.activityIcon(taskActivityInfo.currentActivity) || "activities"
-
-    function cycleActivity(steps) {
-        var list = taskActivityInfo.runningActivities()
-        if (!list || list.length <= 1) return
-        var cur = taskActivityInfo.currentActivity
-        var idx = -1
-        for (var i = 0; i < list.length; i++) {
-            if (String(list[i]) === cur) { idx = i; break }
-        }
-        if (idx === -1) idx = 0
-        var delta = steps > 0 ? -1 : 1
-        var next = (idx + delta + list.length) % list.length
-        activityModel.setCurrentActivity(String(list[next]), function() {})
-    }
-
     // ========================
     // SHELF STATUS AREA PILLS
     // ========================
@@ -237,50 +209,6 @@ PlasmoidItem {
             id: shelfRow
             anchors.fill: parent
             spacing: 6
-
-        // Activity Switcher Pill
-        Rectangle {
-            Layout.preferredWidth: actPillRow.implicitWidth + 16
-            Layout.preferredHeight: 32
-            radius: 16
-            visible: root.activityCount > 0 || (root.expanded && root.activeView === "activities")
-            color: (root.expanded && root.activeView === "activities") ? root.pillActiveBg : (actPillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
-
-            Behavior on color { ColorAnimation { duration: 130 } }
-
-            RowLayout {
-                id: actPillRow
-                anchors.centerIn: parent
-                spacing: 6
-
-                Kirigami.Icon {
-                    Layout.preferredWidth: 16
-                    Layout.preferredHeight: 16
-                    source: root.currentActivityIcon
-                    isMask: root.currentActivityIcon === "activities"
-                    color: (root.expanded && root.activeView === "activities") ? root.pillActiveFg : root.pillFg
-                }
-
-                Text {
-                    visible: root.activityCount > 1
-                    text: root.currentActivityName
-                    elide: Text.ElideRight
-                    Layout.maximumWidth: 110
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
-                    color: (root.expanded && root.activeView === "activities") ? root.pillActiveFg : root.pillFg
-                }
-            }
-
-            PillArea {
-                id: actPillMouse
-                active: !root.expanded
-                mainText: i18n("Activity: %1", root.currentActivityName)
-                subText: root.activityCount > 1 ? i18n("Scroll to switch · Click to manage") : i18n("Click to manage activities")
-                onClicked: root.toggleView("activities")
-                onScrolled: function(steps) { root.cycleActivity(steps) }
-            }
-        }
 
         // Pinned Tray Items (configured via ★ in the ^ popup)
         Repeater {
@@ -654,7 +582,7 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: popupRoot
         implicitWidth: 376
-        implicitHeight: root.activeView === "quicksettings" ? qsView.desiredHeight : (root.activeView === "calendar" ? calView.desiredHeight : (root.activeView === "activities" ? activitiesView.desiredHeight : (root.activeView === "media" ? 250 : (root.activeView === "phonehub" ? 360 : 410))))
+        implicitHeight: root.activeView === "quicksettings" ? qsView.desiredHeight : (root.activeView === "calendar" ? calView.desiredHeight : (root.activeView === "media" ? 250 : (root.activeView === "phonehub" ? 360 : 410)))
         Layout.minimumWidth: 360
         Layout.minimumHeight: implicitHeight
         Layout.maximumHeight: implicitHeight
@@ -744,18 +672,6 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 14
             visible: root.activeView === "tote"
-            onCloseRequested: root.expanded = false
-        }
-
-        ActivitiesView {
-            id: activitiesView
-            anchors.fill: parent
-            anchors.margins: 14
-            visible: root.activeView === "activities"
-            shown: root.expanded && visible
-            activityModel: activityModel
-            activityCount: root.activityCount
-            currentActivityId: taskActivityInfo.currentActivity
             onCloseRequested: root.expanded = false
         }
     }

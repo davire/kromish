@@ -11,8 +11,9 @@ shelf.height = 48;
 shelf.floating = true;
 shelf.hiding = "none";
 
-// 1. Left: ChromeOS Circular Launcher
+// 1. Left: ChromeOS Circular Launcher + Activity Switcher
 shelf.addWidget("org.kromish.launcher");
+shelf.addWidget("org.kromish.activities");
 
 // 2. Center: Kromish Taskbar (auto-fills and centers between Launcher & Status Area)
 shelf.addWidget("org.kromish.tasks");

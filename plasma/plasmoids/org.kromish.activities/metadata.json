@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "ChromeOS Plasma Theme"
+            }
+        ],
+        "Category": "Windows and Tasks",
+        "Description": "ChromeOS Material You Activity Switcher",
+        "EnabledByDefault": true,
+        "FormFactors": [
+            "desktop"
+        ],
+        "Icon": "activities",
+        "Id": "org.kromish.activities",
+        "License": "GPL-3.0+",
+        "Name": "Kromish Activities",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

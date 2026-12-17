@@ -133,6 +133,7 @@ public:
     Q_INVOKABLE void refreshAccentColor();
     Q_INVOKABLE void enableTaskShortcuts();
     Q_INVOKABLE void enableClipboardShortcut();
+    Q_INVOKABLE void enableActivityShortcuts();
     Q_INVOKABLE void keepAwake(int minutes); // 0: no limit
     Q_INVOKABLE void showVolume(int percent) const;
 
@@ -169,6 +170,8 @@ signals:
     void accentColorChanged();
     void taskShortcutTriggered(int index);
     void clipboardShortcutTriggered();
+    void activitySwitchPreviousTriggered();
+    void activitySwitcherOpenTriggered();
 
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
@@ -207,6 +210,7 @@ private:
     QFileSystemWatcher m_configWatcher;
     bool m_taskShortcutsEnabled = false;
     bool m_clipboardShortcutEnabled = false;
+    bool m_activityShortcutsEnabled = false;
     mutable QHash<QString, QString> m_exeIconCache;
     mutable qint64 m_exeIconCacheMs = 0;
 };

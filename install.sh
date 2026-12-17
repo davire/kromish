@@ -59,6 +59,7 @@ install_applet() {
 }
 
 install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.launcher" "org.kromish.launcher"
+install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.activities" "org.kromish.activities"
 install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.statusarea" "org.kromish.statusarea"
 install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.tasks" "org.kromish.tasks"
 
