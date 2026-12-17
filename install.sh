@@ -35,6 +35,18 @@ mkdir -p "$HOME/.local/share/icons"
 rm -rf "$HOME/.local/share/icons/Kromish-Icons"
 cp -r "$REPO_DIR/icons/Kromish-Icons" "$HOME/.local/share/icons/"
 
+echo "==> Installing the check for Plasma updates..."
+mkdir -p "$HOME/.config/autostart"
+cat > "$HOME/.config/autostart/kromish-check-versions.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Kromish: check for Plasma updates
+Exec="$REPO_DIR/scripts/check-versions.sh"
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+EOF
+
 install_applet() {
     local applet_dir="$1"
     local applet_id="$2"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Kromish tests in isolated virtual sessions: the user's desktop is never touched.
-# Usage: tests/run.sh [lint] [plugin] [tasks] [attention] [status] [tray] [shell]   (no argument: all of them)
+# Usage: tests/run.sh [lint] [plugin] [tasks] [attention] [status] [tray] [shell] [rescue]   (no argument: all of them)
 # Screenshots and logs are kept in tests/.out/<test>/.
 set -euo pipefail
 
@@ -19,7 +19,8 @@ cmake --build "$TESTS/.build/plugin" >/dev/null
 cmake --install "$TESTS/.build/plugin" >/dev/null
 
 failed=0
-[ $# -gt 0 ] || set -- lint plugin tasks attention status tray shell
+all=0
+[ $# -gt 0 ] || { all=1; set -- lint plugin tasks attention status tray shell rescue; }
 for test in "$@"; do
     echo "==> $test"
     export KROMISH_OUT="$TESTS/.out/$test"
@@ -34,5 +35,9 @@ for test in "$@"; do
         failed=1
     fi
 done
-if [ "$failed" = 0 ]; then echo "==> All tests passed"; fi
+if [ "$failed" = 0 ]; then
+    echo "==> All tests passed"
+    # Known to work with these versions of Plasma and Qt: the login check compares with them
+    if [ "$all" = 1 ]; then "$REPO/scripts/check-versions.sh" --record; fi
+fi
 exit "$failed"
