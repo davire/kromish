@@ -3,12 +3,11 @@
 #include <QAbstractListModel>
 #include <QColor>
 #include <QDBusArgument>
-#include <QDBusMessage>
 #include <QFileSystemWatcher>
 #include <QImage>
 #include <QList>
+#include <QHash>
 #include <QPointer>
-#include <QSet>
 #include <QString>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
@@ -44,7 +43,6 @@ Q_DECLARE_METATYPE(QList<KeyboardLayoutInfo>)
 struct TrayItem {
     QString key;          // service + path
     QString service;
-    QString owner;        // unique bus name behind service, as seen in signals
     QString objectPath;
     QString interfaceName;
     QString id;
@@ -52,9 +50,23 @@ struct TrayItem {
     QString status;
     QString iconName;
     QImage icon;          // original, to redraw when the theme changes
-    QString iconDataUrl;
+    QString iconDataUrl;      // greys, for the theme
+    QString iconColorDataUrl; // as sent by the application
     QString tooltip;
     QString menuPath;
+};
+
+// Receives the change signals of one tray item. D-Bus knows which item a receiver is for, whatever name
+// the application registered under: comparing names ourselves fails, as signals carry the unique one.
+class TrayItemSignals : public QObject
+{
+    Q_OBJECT
+
+public:
+    using QObject::QObject;
+
+signals:
+    void changed();
 };
 
 class TrayModel : public QAbstractListModel
@@ -82,6 +94,8 @@ public:
         StatusRole,
         IconNameRole,
         IconDataUrlRole,
+        IconColorDataUrlRole,
+        AlertingRole,
         TooltipRole,
         KeyRole,
         HasMenuRole
@@ -152,7 +166,6 @@ signals:
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
     void onItemUnregistered(const QString &serviceAndPath);
-    void onItemUpdated(const QDBusMessage &message);
     void onKeyboardLayoutChanged(uint index);
     void refreshKeyboardLayouts();
     void onGlobalShortcutPressed(const QString &componentUnique, const QString &shortcutUnique, qlonglong timestamp);
@@ -162,7 +175,7 @@ private:
     void registerShortcut(const QStringList &actionId, int key);
     void fetchItems();
     void addItem(const QString &serviceAndPath);
-    void setItemSignalsConnected(const QString &service, const QString &path, bool connected);
+    void refreshItem(const QString &key);
     void listWifi(const QString &rescan);
     void fetchProperties(const QString &key, const QString &service, const QString &path, const QString &iface);
     QImage pixmapArgToImage(const QDBusArgument &arg) const;
@@ -172,7 +185,7 @@ private:
     QString cleanDisplayName(const QString &title, const QString &tooltipTitle, const QString &id) const;
 
     QList<TrayItem> m_items;
-    QSet<QString> m_registered; // keys of the items that exist, even before their properties arrive
+    QHash<QString, TrayItemSignals *> m_registered; // by key: the items that exist, even before their properties arrive
     bool m_darkIcons = false;
     QVariantList m_wifiNetworks;
     bool m_wifiScanning = false;

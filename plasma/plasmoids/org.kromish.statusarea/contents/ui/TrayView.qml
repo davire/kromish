@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 
 import org.kromish.tray as Kromish
@@ -14,21 +13,20 @@ Item {
     required property var trayModel
     signal closeRequested()
 
+    property string hint: "" // explains the button under the pointer
+
     function isPinned(itemId) {
-        var list = Plasmoid.configuration.pinnedTrayIds || []
-        return list.indexOf(itemId) !== -1
+        return (Plasmoid.configuration.pinnedTrayIds || []).indexOf(itemId) !== -1
     }
 
-    function togglePin(itemId) {
-        if (!itemId) return
-        var list = (Plasmoid.configuration.pinnedTrayIds || []).slice()
-        var idx = list.indexOf(itemId)
-        if (idx === -1) {
-            list.push(itemId)
-        } else {
-            list.splice(idx, 1)
-        }
-        Plasmoid.configuration.pinnedTrayIds = list
+    function isColored(itemId) {
+        return (Plasmoid.configuration.coloredTrayIds || []).indexOf(itemId) !== -1
+    }
+
+    // Returns a copy of the list with the item added, or removed if it was there
+    function toggled(list, itemId) {
+        var rest = (list || []).filter(id => id !== itemId)
+        return rest.length === (list || []).length ? rest.concat(itemId) : rest
     }
 
     ColumnLayout {
@@ -83,11 +81,15 @@ Item {
             model: trayRoot.trayModel
 
             delegate: Item {
+                id: card
                 required property int index
                 required property string itemId
                 required property string title
                 required property string iconName
                 required property string iconDataUrl
+                required property string iconColorDataUrl
+                required property bool alerting
+                readonly property string key: itemId || title
 
                 width: trayGrid.cellWidth
                 height: trayGrid.cellHeight
@@ -97,7 +99,7 @@ Item {
                     anchors.margins: 4
                     radius: 16
                     color: cardMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
-                    border.width: trayRoot.isPinned(itemId) ? 1 : 0
+                    border.width: trayRoot.isPinned(key) ? 1 : 0
                     border.color: Kromish.Theme.accent
 
                     MouseArea {
@@ -116,6 +118,49 @@ Item {
                         }
                     }
 
+                    HoverHandler { id: cardHover }
+
+                    // Colour / grey button, shown on hover
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.margins: 4
+                        width: 22
+                        height: 22
+                        radius: 11
+                        visible: cardHover.hovered && iconDataUrl !== ""
+                        color: colorMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                        z: 2
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 1.5
+                            Repeater {
+                                model: ["#EA4335", "#FBBC04", "#34A853"]
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    width: 4
+                                    height: 4
+                                    radius: 2
+                                    color: trayRoot.isColored(key) ? modelData : Kromish.Theme.textMuted
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: colorMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onContainsMouseChanged: trayRoot.hint = containsMouse
+                                ? (trayRoot.isColored(key) ? "Afficher l'icône en gris" : "Afficher l'icône en couleur") : ""
+                            onClicked: {
+                                Plasmoid.configuration.coloredTrayIds = trayRoot.toggled(Plasmoid.configuration.coloredTrayIds, key)
+                                trayRoot.hint = trayRoot.isColored(key) ? "Afficher l'icône en gris" : "Afficher l'icône en couleur"
+                            }
+                        }
+                    }
+
                     // Pin / Unpin button (top-right)
                     Rectangle {
                         anchors.top: parent.top
@@ -124,14 +169,14 @@ Item {
                         width: 22
                         height: 22
                         radius: 11
-                        color: trayRoot.isPinned(itemId) ? Kromish.Theme.accent : (pinMouse.containsMouse ? Kromish.Theme.controlHover : "transparent")
+                        color: trayRoot.isPinned(key) ? Kromish.Theme.accent : (pinMouse.containsMouse ? Kromish.Theme.controlHover : "transparent")
                         z: 2
 
                         Text {
                             anchors.centerIn: parent
-                            text: trayRoot.isPinned(itemId) ? "★" : "☆"
+                            text: trayRoot.isPinned(key) ? "★" : "☆"
                             font.pixelSize: 11
-                            color: trayRoot.isPinned(itemId) ? Kromish.Theme.accentText : Kromish.Theme.textMuted
+                            color: trayRoot.isPinned(key) ? Kromish.Theme.accentText : Kromish.Theme.textMuted
                         }
 
                         MouseArea {
@@ -139,7 +184,7 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: trayRoot.togglePin(itemId || title)
+                            onClicked: Plasmoid.configuration.pinnedTrayIds = trayRoot.toggled(Plasmoid.configuration.pinnedTrayIds, key)
                         }
                     }
 
@@ -148,22 +193,15 @@ Item {
                         width: parent.width - 12
                         spacing: 5
 
-                        Image {
+                        TrayIcon {
                             Layout.alignment: Qt.AlignHCenter
                             Layout.preferredWidth: 26
                             Layout.preferredHeight: 26
-                            visible: iconDataUrl !== ""
-                            source: iconDataUrl
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                        }
-
-                        Kirigami.Icon {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 26
-                            visible: iconDataUrl === ""
-                            source: iconName !== "" ? iconName : "application-x-executable"
+                            itemId: card.key
+                            iconName: card.iconName
+                            iconDataUrl: card.iconDataUrl
+                            iconColorDataUrl: card.iconColorDataUrl
+                            alerting: card.alerting
                         }
 
                         Text {
@@ -182,7 +220,7 @@ Item {
         }
 
         Text {
-            text: "Clic gauche : ouvrir  •  Clic droit : menu  •  ☆ : épingler sur la barre"
+            text: trayRoot.hint || "Clic gauche : ouvrir  •  Clic droit : menu  •  ☆ : épingler sur la barre"
             font.pixelSize: 11
             color: Kromish.Theme.textMuted
             horizontalAlignment: Text.AlignHCenter

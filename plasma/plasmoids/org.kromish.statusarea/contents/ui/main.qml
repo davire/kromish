@@ -170,30 +170,25 @@ PlasmoidItem {
                 required property string tooltip
                 required property string iconName
                 required property string iconDataUrl
+                required property string iconColorDataUrl
+                required property bool alerting
 
-                readonly property bool pinned: (Plasmoid.configuration.pinnedTrayIds || []).indexOf(itemId || title) !== -1
-                visible: pinned
-                Layout.preferredWidth: pinned ? 32 : 0
+                // An application asking for attention comes out of the drawer for as long as it does
+                visible: alerting || (Plasmoid.configuration.pinnedTrayIds || []).indexOf(itemId || title) !== -1
+                Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
                 radius: 16
                 color: pinTrayMouse.containsMouse ? root.pillHoverBg : root.pillBg
 
-                Image {
+                TrayIcon {
                     anchors.centerIn: parent
                     width: 18
                     height: 18
-                    visible: iconDataUrl !== ""
-                    source: iconDataUrl
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                }
-
-                Kirigami.Icon {
-                    anchors.centerIn: parent
-                    width: 18
-                    height: 18
-                    visible: iconDataUrl === ""
-                    source: iconName !== "" ? iconName : "application-x-executable"
+                    itemId: parent.itemId || parent.title
+                    iconName: parent.iconName
+                    iconDataUrl: parent.iconDataUrl
+                    iconColorDataUrl: parent.iconColorDataUrl
+                    alerting: parent.alerting
                 }
 
                 MouseArea {

@@ -160,22 +160,27 @@ def test_tray(bus):
     """A closed application must not come back, and a signal must not reload every item."""
     watcher = Watcher(bus)
     steady, other = TrayItem(bus, "/Steady"), TrayItem(bus, "/Other")
+    # Most applications register under a public name, yet their signals carry the unique name of the sender
+    public = dbus.service.BusName("org.kde.StatusNotifierItem-4242-1", bus)
+    named = TrayItem(bus, "/Named")
     closing = TrayItem(bus, "/Closing", delay=900)
     name = bus.get_unique_name()
-    watcher.items = [f"{name}/Steady", f"{name}/Other", f"{name}/Closing"]
+    watcher.items = [f"{name}/Steady", f"{name}/Other", f"{name}/Closing", f"{public.get_name()}/Named"]
 
     def close_when_read():
         if not closing.reads:
             return True
         GLib.timeout_add(300, lambda: watcher.StatusNotifierItemUnregistered(f"{name}/Closing"))
         GLib.timeout_add(1500, steady.NewIcon)
+        GLib.timeout_add(1500, named.NewIcon)
         return False
 
     GLib.timeout_add(30, close_when_read)
     lines = run_probe(HERE / "probe_tray.qml")
     titles = next((words[1] for words in lines if words[0] == "TITLES"), None)
-    check(titles == "Other,Steady", "an application closed while loading leaves no ghost icon", titles)
+    check(titles == "Named,Other,Steady", "an application closed while loading leaves no ghost icon", titles)
     check((steady.reads, other.reads) == (2, 1), "an icon change reloads that icon only", (steady.reads, other.reads))
+    check(named.reads == 2, "so does the icon of an application with a public name", f"read {named.reads} time(s)")
 
 
 def test_wifi():

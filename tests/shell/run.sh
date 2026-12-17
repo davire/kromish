@@ -2,51 +2,18 @@
 # End-to-end test: a real plasmashell with the Kromish layout, driven by key presses and clicks.
 set -u
 
-PLASMA="$XDG_DATA_HOME/plasma"
-mkdir -p "$PLASMA" "$XDG_DATA_HOME"/{applications,color-schemes,icons}
-cp -r "$KROMISH_REPO"/plasma/{plasmoids,desktoptheme,look-and-feel} "$PLASMA/"
-cp "$KROMISH_REPO"/color-schemes/* "$XDG_DATA_HOME/color-schemes/"
-cp -r "$KROMISH_REPO/icons/Kromish-Icons" "$XDG_DATA_HOME/icons/"
+source "$KROMISH_TESTS/lib/shell.sh"
+
 # Sorted first, so always in the first cell of the launcher whatever is installed
 MARKER="$KROMISH_SESSION/launched"
 sed "s#@MARKER@#$MARKER#" "$KROMISH_TESTS/shell/aaa-kromish-test.desktop" > "$XDG_DATA_HOME/applications/aaa-kromish-test.desktop"
-kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage org.kromish.light
-kwriteconfig6 --file kdeglobals --group General --key ColorScheme KromishLight
-kwriteconfig6 --file kdeglobals --group Icons --key Theme Kromish-Icons
-kwriteconfig6 --file plasmarc --group Theme --key name Kromish-Light
-kbuildsycoca6 --noincremental >/dev/null 2>&1
+start_shell
 
-plasmashell --no-respawn > "$KROMISH_OUT/plasmashell.log" 2>&1 &
-sleep 9
-
-input() { python3 "$KROMISH_TESTS/lib/fakeinput.py" "$@"; }
-shot() { spectacle -b -n -f -o "$KROMISH_OUT/$1.png" >/dev/null 2>&1; sleep 0.6; }
-clipboard() { timeout 2 wl-paste -n; }
 pinned() { grep '^launchers=' "$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc" | grep -q aaa-kromish-test; }
-check() { # label, command...
-    local label="$1"; shift
-    if "$@"; then echo "PASS $label"; else echo "FAIL $label"; fi
-}
-clipboard_is() { local got; got="$(clipboard)"; [ "$got" = "$1" ] || { echo "  clipboard: '$got', expected '$1'"; false; }; }
-
-run_in_kwin() { # runs a KWin script, whose output goes to the session log
-    local id
-    id="$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$1" "test$RANDOM")"
-    qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.run >/dev/null
-    sleep 0.5
-}
-windows_are() { # class, count
-    local got
-    run_in_kwin "$KROMISH_TESTS/shell/list-windows.js"
-    got="$(grep -oE 'WINDOWS .*' "$KROMISH_OUT/session.log" | tail -1 | grep -ow "$1" | wc -l)"
-    [ "$got" = "$2" ] || { echo "  active: $got windows of $1, expected $2"; false; }
-}
-close_windows() { run_in_kwin "$KROMISH_TESTS/shell/close-windows.js"; sleep 1; }
-
-META_V=key:125+47 UP=key:103 DOWN=key:108 LEFT=key:105 RIGHT=key:106 ENTER=key:28
 
 # --- Clipboard from the keyboard
-for text in un deux trois; do wl-copy "$text"; sleep 0.6; done
+# The first copy may come before the shell listens: it is repeated, and a duplicate is ignored
+for text in un un deux trois; do wl-copy "$text"; sleep 1; done
 input $META_V sleep:1 $DOWN sleep:0.2 $ENTER sleep:0.8
 check "Meta+V, Down, Enter copies the second entry" clipboard_is deux
 

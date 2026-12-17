@@ -172,6 +172,10 @@ QVariant TrayModel::data(const QModelIndex &index, int role) const
         return item.iconName;
     case IconDataUrlRole:
         return item.iconDataUrl;
+    case IconColorDataUrlRole:
+        return item.iconColorDataUrl;
+    case AlertingRole:
+        return item.status == QLatin1String("NeedsAttention");
     case TooltipRole:
         return item.tooltip.isEmpty() ? item.title : item.tooltip;
     case KeyRole:
@@ -191,6 +195,8 @@ QHash<int, QByteArray> TrayModel::roleNames() const
         {StatusRole, "status"},
         {IconNameRole, "iconName"},
         {IconDataUrlRole, "iconDataUrl"},
+        {IconColorDataUrlRole, "iconColorDataUrl"},
+        {AlertingRole, "alerting"},
         {TooltipRole, "tooltip"},
         {KeyRole, "key"},
         {HasMenuRole, "hasMenu"}
@@ -217,6 +223,7 @@ void TrayModel::refresh()
 {
     beginResetModel();
     m_items.clear();
+    qDeleteAll(m_registered);
     m_registered.clear();
     endResetModel();
     emit countChanged();
@@ -244,9 +251,7 @@ void TrayModel::onItemRegistered(const QString &serviceAndPath)
 
 void TrayModel::onItemUnregistered(const QString &serviceAndPath)
 {
-    m_registered.remove(serviceAndPath); // makes a reply still on its way be ignored
-    const int slash = serviceAndPath.indexOf(QLatin1Char('/'));
-    if (slash > 0) setItemSignalsConnected(serviceAndPath.left(slash), serviceAndPath.mid(slash), false);
+    delete m_registered.take(serviceAndPath); // a reply still on its way will be ignored
 
     for (int i = 0; i < m_items.size(); ++i) {
         if (m_items.at(i).key == serviceAndPath) {
@@ -269,30 +274,47 @@ void TrayModel::addItem(const QString &serviceAndPath)
     const QString service = serviceAndPath.left(slashIdx);
     const QString path = serviceAndPath.mid(slashIdx);
 
-    m_registered.insert(serviceAndPath);
-    setItemSignalsConnected(service, path, true);
-    fetchProperties(serviceAndPath, service, path, QStringLiteral("org.kde.StatusNotifierItem"));
-}
-
-void TrayModel::setItemSignalsConnected(const QString &service, const QString &path, bool connected)
-{
+    auto *signalsOfItem = new TrayItemSignals(this);
+    connect(signalsOfItem, &TrayItemSignals::changed, this, [this, serviceAndPath]() { refreshItem(serviceAndPath); });
     auto bus = QDBusConnection::sessionBus();
     for (const QString &iface : {QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("org.freedesktop.StatusNotifierItem")}) {
         for (const QString &sig : {QStringLiteral("NewIcon"), QStringLiteral("NewTitle"), QStringLiteral("NewStatus"), QStringLiteral("NewToolTip"), QStringLiteral("NewAttentionIcon")}) {
-            if (connected) bus.connect(service, path, iface, sig, this, SLOT(onItemUpdated(QDBusMessage)));
-            else bus.disconnect(service, path, iface, sig, this, SLOT(onItemUpdated(QDBusMessage)));
+            bus.connect(service, path, iface, sig, signalsOfItem, SIGNAL(changed()));
+        }
+    }
+    m_registered.insert(serviceAndPath, signalsOfItem);
+    fetchProperties(serviceAndPath, service, path, QStringLiteral("org.kde.StatusNotifierItem"));
+}
+
+void TrayModel::refreshItem(const QString &key)
+{
+    for (const auto &it : m_items) {
+        if (it.key == key) {
+            fetchProperties(it.key, it.service, it.objectPath, it.interfaceName);
+            return;
         }
     }
 }
 
-void TrayModel::onItemUpdated(const QDBusMessage &message)
+namespace {
+
+QImage iconSized(const QImage &src)
 {
-    for (const auto &it : m_items) {
-        if (it.objectPath == message.path() && (it.owner == message.service() || it.service == message.service())) {
-            fetchProperties(it.key, it.service, it.objectPath, it.interfaceName);
-        }
-    }
+    const QImage img = src.convertToFormat(QImage::Format_ARGB32);
+    return img.width() > 48 || img.height() > 48 ? img.scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation) : img;
 }
+
+QString toDataUrl(const QImage &img)
+{
+    if (img.isNull()) return {};
+    QByteArray png;
+    QBuffer buffer(&png);
+    buffer.open(QIODevice::WriteOnly);
+    img.save(&buffer, "PNG");
+    return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(png.toBase64());
+}
+
+} // namespace
 
 void TrayModel::fetchProperties(const QString &key, const QString &service, const QString &path, const QString &iface)
 {
@@ -318,7 +340,6 @@ void TrayModel::fetchProperties(const QString &key, const QString &service, cons
         TrayItem item;
         item.key = key;
         item.service = service;
-        item.owner = reply.reply().service();
         item.objectPath = path;
         item.interfaceName = iface;
         item.id = props.value(QStringLiteral("Id")).toString();
@@ -370,6 +391,7 @@ void TrayModel::fetchProperties(const QString &key, const QString &service, cons
         }
         item.icon = iconImg;
         item.iconDataUrl = toMonochromeDataUrl(iconImg);
+        item.iconColorDataUrl = toDataUrl(iconSized(iconImg));
 
         if (props.contains(QStringLiteral("Menu"))) {
             const QVariant menuVar = props.value(QStringLiteral("Menu"));
@@ -502,10 +524,7 @@ QString TrayModel::toMonochromeDataUrl(const QImage &src) const
 {
     if (src.isNull()) return {};
 
-    QImage img = src.convertToFormat(QImage::Format_ARGB32);
-    if (img.width() > 48 || img.height() > 48) {
-        img = img.scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-    }
+    QImage img = iconSized(src);
 
     const auto luminance = [](QRgb px) {
         return (qRed(px) * 299 + qGreen(px) * 587 + qBlue(px) * 114) / 1000;
@@ -560,11 +579,7 @@ QString TrayModel::toMonochromeDataUrl(const QImage &src) const
         }
     }
 
-    QByteArray pngBytes;
-    QBuffer buf(&pngBytes);
-    buf.open(QIODevice::WriteOnly);
-    img.save(&buf, "PNG");
-    return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(pngBytes.toBase64());
+    return toDataUrl(img);
 }
 
 void TrayModel::activate(int idx)
