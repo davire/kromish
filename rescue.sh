@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Remplace la barre Kromish par le panneau standard de KDE, par exemple quand une mise à jour de
-# Plasma l'a cassée. Le bureau, les fonds d'écran et les réglages de Kromish sont conservés.
+# Replaces the Kromish shelf with the standard KDE panel, e.g. when a Plasma update breaks it.
+# The desktop, wallpapers, and Kromish settings are preserved.
 #
-#   ./secours.sh            panneau standard
-#   ./secours.sh --retour   remet la barre Kromish telle qu'elle était
+#   ./rescue.sh            switch to standard KDE panel
+#   ./rescue.sh --restore  restore the Kromish shelf as it was
 #
-# Plasma ne répond plus du tout ? Ce script marche aussi depuis un terminal (Ctrl+Alt+T) ou KRunner.
+# Plasma completely unresponsive? This script also works from a terminal (Ctrl+Alt+T) or KRunner.
 set -euo pipefail
 
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/plasma-org.kde.plasma.desktop-appletsrc"
-SAVED="${XDG_STATE_HOME:-$HOME/.local/state}/kromish/secours-appletsrc"
+SAVED="${XDG_STATE_HOME:-$HOME/.local/state}/kromish/rescue-appletsrc"
 
-# Plasma réécrit sa configuration en s'arrêtant : il doit être arrêté pendant qu'on la modifie.
+# Plasma rewrites its configuration on exit, so it must be stopped while editing it.
 by_systemd() { [ -z "${KROMISH_TEST:-}" ] && systemctl --user cat plasma-plasmashell >/dev/null 2>&1; }
 
 stop_shell() {
@@ -36,27 +36,27 @@ ask_shell() { qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evalua
 
 has_kromish() { grep -q '^plugin=org\.kromish\.' "$CONFIG"; }
 
-if [ "${1:-}" = "--retour" ]; then
-    [ -e "$SAVED" ] || { echo "Aucune barre Kromish mise de côté."; exit 1; }
+if [ "${1:-}" = "--restore" ]; then
+    [ -e "$SAVED" ] || { echo "No saved Kromish shelf found."; exit 1; }
     stop_shell
-    cp "$CONFIG" "$SAVED.panneau-standard"
+    cp "$CONFIG" "$SAVED.standard-panel"
     mv "$SAVED" "$CONFIG"
     start_shell
-    echo "La barre Kromish est de retour."
+    echo "The Kromish shelf is back."
     exit 0
 elif [ $# -gt 0 ]; then
-    echo "Usage : $0 [--retour]" >&2
+    echo "Usage: $0 [--restore]" >&2
     exit 2
 fi
 
-has_kromish || { echo "La barre Kromish n'est pas utilisée : rien à faire."; exit 0; }
+has_kromish || { echo "Kromish shelf is not in use: nothing to do."; exit 0; }
 
 mkdir -p "$(dirname "$SAVED")"
 stop_shell
-trap start_shell EXIT # quoi qu'il arrive, ne jamais laisser le bureau sans Plasma
+trap start_shell EXIT # never leave the desktop without Plasma
 cp "$CONFIG" "$SAVED"
 
-# Retire les panneaux qui contiennent un widget Kromish, et rien d'autre
+# Remove panels that contain a Kromish widget, and nothing else
 python3 - "$CONFIG" <<'EOF'
 import pathlib
 import re
@@ -76,14 +76,14 @@ EOF
 trap - EXIT
 start_shell
 
-# Plasma met quelques secondes à répondre
+# Plasma takes a few seconds to respond
 for _ in $(seq 30); do
     sleep 1
     if ask_shell 'loadTemplate("org.kde.plasma.desktop.defaultPanel")' >/dev/null 2>&1; then
-        echo "Le panneau standard de KDE est en place."
-        echo "Pour revenir à Kromish une fois réparé : $0 --retour"
+        echo "The standard KDE panel is in place."
+        echo "To return to Kromish once fixed: $0 --restore"
         exit 0
     fi
 done
-echo "Plasma ne répond pas. La barre Kromish est retirée ; ajoute un panneau par un clic droit sur le bureau." >&2
+echo "Plasma is not responding. The Kromish shelf has been removed; add a panel by right-clicking the desktop." >&2
 exit 1

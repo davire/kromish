@@ -21,18 +21,18 @@ done
 start_shell
 shot broken
 
-"$KROMISH_REPO/secours.sh" > "$KROMISH_OUT/rescue.log" 2>&1
+"$KROMISH_REPO/rescue.sh" > "$KROMISH_OUT/rescue.log" 2>&1
 check "The rescue script succeeds" test $? = 0
 sleep 6
 shot rescued
 check "The standard panel is there" uses org.kde.plasma.icontasks
 check "Kromish is no longer used" eval '! uses org.kromish'
 check "The desktops are kept" test "$(grep -c '^plugin=org.kde.plasma.folder\|^plugin=org.kde.desktopcontainment' "$CONFIG")" = "$before"
-check "A second run changes nothing" eval '"$KROMISH_REPO/secours.sh" | grep -q "rien à faire"'
+check "A second run changes nothing" eval '"$KROMISH_REPO/rescue.sh" | grep -q "nothing to do"'
 
 # --- And back, once repaired
 cp -r "$KROMISH_REPO"/plasma/plasmoids/* "$XDG_DATA_HOME/plasma/plasmoids/"
-"$KROMISH_REPO/secours.sh" --retour >> "$KROMISH_OUT/rescue.log" 2>&1
+"$KROMISH_REPO/rescue.sh" --restore >> "$KROMISH_OUT/rescue.log" 2>&1
 check "The way back succeeds" test $? = 0
 sleep 9
 shot back

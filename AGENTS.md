@@ -35,7 +35,7 @@ Git records validated work only. `DEVLOG.md` records the path that led there, so
 ## After a Plasma or Qt update
 Kromish relies on private KDE modules, which may change without notice. Run `tests/run.sh` first: it rebuilds the plugin and tests it against the new version, without touching the desktop. Then run `./reinstall.sh`.
 
-A check at login notices such an update and offers to run the tests. If the shelf is unusable, `./secours.sh` puts the standard KDE panel in its place, and `./secours.sh --retour` brings Kromish back.
+A check at login notices such an update and offers to run the tests. If the shelf is unusable, `./rescue.sh` puts the standard KDE panel in its place, and `./rescue.sh --restore` brings Kromish back.
 
 ## Git
 Personal project of the GitHub account `davire`. Never push with another account, and push only when the user asks.

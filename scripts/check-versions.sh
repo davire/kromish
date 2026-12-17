@@ -31,13 +31,13 @@ changes="$({ diff <(cat "$TESTED") <(echo "$now") || true; } | awk '
     /^</ { old[$2] = $3 }
     /^>/ { printf "%s : %s → %s\n", $2, old[$2], $3 }')"
 
-if kdialog --title "Kromish" --yes-label "Tester maintenant" --no-label "Plus tard" --yesno \
-    "KDE a été mis à jour depuis les derniers tests de Kromish.
+if kdialog --title "Kromish" --yes-label "Test now" --no-label "Later" --yesno \
+    "KDE was updated since the last Kromish tests.
 
 $changes
 
-Les tests durent quelques minutes et ne touchent pas à ton bureau. Ils diront ce qu'il faut réparer.
+The tests take a few minutes and will not touch your desktop. They will show what needs fixing.
 
-Si la barre est inutilisable : $REPO/secours.sh"; then
+If the shelf is unusable: $REPO/rescue.sh"; then
     exec konsole --hold -e "$REPO/tests/run.sh"
 fi

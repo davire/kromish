@@ -56,8 +56,8 @@ To rebuild and reload after local edits:
 If a Plasma update breaks the Shelf, restore the standard KDE panel anytime with:
 
 ```bash
-./secours.sh          # switch back to standard KDE panel
-./secours.sh --retour # return to Kromish
+./rescue.sh           # switch back to standard KDE panel
+./rescue.sh --restore # return to Kromish
 ```
 
 ## Testing
