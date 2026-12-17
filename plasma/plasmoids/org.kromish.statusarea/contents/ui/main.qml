@@ -663,7 +663,7 @@ PlasmoidItem {
         id: toastHideTimer
         interval: 5000
         repeat: false
-        onTriggered: if (!toastDialog.toastExpanded) toastDialog.visible = false
+        onTriggered: if (!toastDialog.toastExpanded && !toastHover.hovered) toastDialog.visible = false
     }
 
     // Floating ChromeOS Notification Toast (auto-hides after 5s, LayerShell positioned above Shelf)
@@ -699,6 +699,17 @@ PlasmoidItem {
             color: Kromish.Theme.surface
             border.width: 1
             border.color: Kromish.Theme.outline
+
+            HoverHandler {
+                id: toastHover
+                onHoveredChanged: {
+                    if (hovered) {
+                        toastHideTimer.stop()
+                    } else if (toastDialog.visible && !toastDialog.toastExpanded) {
+                        toastHideTimer.restart()
+                    }
+                }
+            }
 
             ColumnLayout {
                 id: toastCol
