@@ -69,6 +69,8 @@ Item {
             search = search.slice(0, -1)
         } else if (event.key === Qt.Key_Escape && search !== "") {
             search = ""
+        } else if (event.key === Qt.Key_S && (event.modifiers & Qt.ControlModifier)) {
+            if (clipList.currentItem) clipList.currentItem.model.starred = !clipList.currentItem.model.starred
         } else if (/^[^\u0000-\u001f\u007f]+$/.test(event.text) && !(event.modifiers & (Qt.ControlModifier | Qt.MetaModifier))) {
             search += event.text
         } else {
