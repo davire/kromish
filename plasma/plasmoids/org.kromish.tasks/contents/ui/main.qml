@@ -87,10 +87,20 @@ PlasmoidItem {
         Layout.minimumHeight: 44
         Layout.preferredHeight: 44
 
+        function pinnedSplitIndex() {
+            for (var i = 0; i < tasksModel.count; i++) {
+                var child = taskRepeater.itemAt(i)
+                if (child && !child.isPinned) return i
+            }
+            return tasksModel.count
+        }
+
         QtObject {
             id: dragState
             property bool active: false
             property int fromIndex: -1
+            property int minSlot: 0
+            property int maxSlot: 0
             property int dropSlot: 0
             property real ghostX: 0
             property var iconSource: "application-x-executable"
@@ -102,6 +112,7 @@ PlasmoidItem {
             spacing: 8
 
             Repeater {
+            id: taskRepeater
             model: tasksModel
 
             delegate: Item {
@@ -210,12 +221,21 @@ PlasmoidItem {
                             dragState.active = true
                             dragState.fromIndex = taskItem.index
                             dragState.iconSource = model.decoration || "application-x-executable"
+                            var split = tasksContainer.pinnedSplitIndex()
+                            if (taskItem.isPinned) {
+                                dragState.minSlot = 0
+                                dragState.maxSlot = split
+                            } else {
+                                dragState.minSlot = split
+                                dragState.maxSlot = tasksModel.count
+                            }
                         }
                         if (dragging) {
                             var cx = mapToItem(tasksContainer, mouse.x, 0).x
                             dragState.ghostX = Math.max(20, Math.min(tasksContainer.width - 20, cx))
                             var rx = mapToItem(taskRow, mouse.x, 0).x
-                            dragState.dropSlot = Math.max(0, Math.min(tasksModel.count, Math.round(rx / 50)))
+                            var rawSlot = Math.round(rx / 50)
+                            dragState.dropSlot = Math.max(dragState.minSlot, Math.min(dragState.maxSlot, rawSlot))
                         }
                     }
 
@@ -224,7 +244,9 @@ PlasmoidItem {
                             var from = dragState.fromIndex
                             var slot = dragState.dropSlot
                             var to = slot > from ? slot - 1 : slot
-                            to = Math.max(0, Math.min(tasksModel.count - 1, to))
+                            var minIdx = dragState.minSlot
+                            var maxIdx = Math.max(minIdx, dragState.maxSlot - 1)
+                            to = Math.max(minIdx, Math.min(maxIdx, to))
                             dragging = false
                             dragState.active = false
                             if (from >= 0 && to !== from) {
