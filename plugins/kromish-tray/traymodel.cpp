@@ -15,6 +15,7 @@
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QIcon>
 #include <QImage>
 #include <QMenu>
@@ -26,6 +27,10 @@
 #include <QTimeZone>
 #include <QUrl>
 #include <QtEndian>
+
+#include <array>
+
+#include <unistd.h>
 
 #include <dbusmenuimporter.h>
 
@@ -487,24 +492,53 @@ QString TrayModel::toMonochromeDataUrl(const QImage &src) const
         img = img.scaled(48, 48, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     }
 
-    // Detect if image has transparent background; if opaque square, use luminance as inverse alpha
-    const QRgb c0 = img.pixel(0, 0);
-    const bool hasAlphaBg = qAlpha(c0) < 200;
+    const auto luminance = [](QRgb px) {
+        return (qRed(px) * 299 + qGreen(px) * 587 + qBlue(px) * 114) / 1000;
+    };
+
+    // Opaque square on a light background: drop the background, keep the darker drawing as ink.
+    const QRgb corner = img.pixel(0, 0);
+    const bool opaqueLightBg = qAlpha(corner) >= 200 && luminance(corner) >= 160;
+
+    // Tonal range of the solid pixels, ignoring extremes (outlines, anti-aliasing, stray pixels).
+    std::array<int, 256> histogram{};
+    int solid = 0;
+    for (int y = 0; y < img.height(); ++y) {
+        const QRgb *line = reinterpret_cast<const QRgb *>(img.constScanLine(y));
+        for (int x = 0; x < img.width(); ++x) {
+            if (qAlpha(line[x]) < 200) continue;
+            ++histogram[luminance(line[x])];
+            ++solid;
+        }
+    }
+    const auto percentile = [&](double fraction) {
+        int remaining = qRound(solid * fraction);
+        for (int tone = 0; tone < 256; ++tone) {
+            remaining -= histogram[tone];
+            if (remaining < 0) return tone;
+        }
+        return 255;
+    };
+    const int low = percentile(0.12);
+    const int range = percentile(0.98) - low;
+
+    // Single-tone glyphs become plain ChromeOS ink (#1F1F1F). Others keep their inner drawing as
+    // greys: darkest tone -> ink, lightest -> light grey. The gain is capped so that a subtle
+    // gradient is not turned into a harsh one.
+    constexpr int ink = 31;
+    constexpr int lightest = 228;
+    constexpr int flatRange = 28;
+    const double gain = range < flatRange ? 0.0 : qMin(double(lightest - ink) / range, 2.5);
 
     for (int y = 0; y < img.height(); ++y) {
         QRgb *line = reinterpret_cast<QRgb *>(img.scanLine(y));
         for (int x = 0; x < img.width(); ++x) {
-            const QRgb px = line[x];
-            const int a = qAlpha(px);
-            if (a == 0) {
-                line[x] = qRgba(31, 31, 31, 0);
-            } else if (hasAlphaBg) {
-                // Keep anti-aliased alpha, tint to ChromeOS #1F1F1F
-                line[x] = qRgba(31, 31, 31, a);
+            const int lum = luminance(line[x]);
+            if (opaqueLightBg) {
+                line[x] = qRgba(ink, ink, ink, 255 - lum);
             } else {
-                const int lum = (qRed(px) * 299 + qGreen(px) * 587 + qBlue(px) * 114) / 1000;
-                const int monoAlpha = qBound(0, 255 - lum, 255);
-                line[x] = qRgba(31, 31, 31, monoAlpha);
+                const int grey = qBound(ink, ink + qRound((lum - low) * gain), lightest);
+                line[x] = qRgba(grey, grey, grey, qAlpha(line[x]));
             }
         }
     }
@@ -749,6 +783,115 @@ QVariantList TrayModel::listCastDevices() const
         result.append(entry);
     }
     return result;
+}
+
+bool TrayModel::castDiscoveryAvailable() const
+{
+    return !QStandardPaths::findExecutable(QStringLiteral("avahi-browse")).isEmpty();
+}
+
+QVariantMap TrayModel::activeNetworks() const
+{
+    // NAME comes last because it is the only field that may contain (escaped) colons.
+    QProcess proc;
+    proc.start(QStringLiteral("nmcli"),
+               {QStringLiteral("-t"), QStringLiteral("-e"), QStringLiteral("no"), QStringLiteral("-f"),
+                QStringLiteral("TYPE,NAME"), QStringLiteral("connection"), QStringLiteral("show"), QStringLiteral("--active")});
+    QVariantMap result{{QStringLiteral("wired"), QString()}, {QStringLiteral("wifi"), QString()}};
+    if (!proc.waitForFinished(2000)) return result;
+
+    const QString output = QString::fromUtf8(proc.readAllStandardOutput());
+    for (const QString &line : output.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+        const QString type = line.section(QLatin1Char(':'), 0, 0);
+        const QString name = line.section(QLatin1Char(':'), 1);
+        if (type == QLatin1String("802-3-ethernet")) result.insert(QStringLiteral("wired"), name);
+        else if (type == QLatin1String("802-11-wireless")) result.insert(QStringLiteral("wifi"), name);
+    }
+    return result;
+}
+
+namespace {
+
+struct ProcStat {
+    int parent = 0;
+    qint64 cpuTicks = 0;
+    qint64 startTicks = 0;
+};
+
+QByteArray readProcFile(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// Parses /proc/<pid>/stat; the command name may contain spaces and parentheses, so skip past the last one.
+bool readProcStat(int pid, ProcStat &out)
+{
+    const QByteArray raw = readProcFile(QStringLiteral("/proc/%1/stat").arg(pid));
+    const int nameEnd = raw.lastIndexOf(')');
+    if (nameEnd < 0) return false;
+    const QList<QByteArray> fields = raw.mid(nameEnd + 2).split(' ');
+    if (fields.size() < 20) return false;
+    out.parent = fields[1].toInt();
+    out.cpuTicks = fields[11].toLongLong() + fields[12].toLongLong();
+    out.startTicks = fields[19].toLongLong();
+    return true;
+}
+
+// Private memory only: adding up full RSS would count shared pages once per process.
+qint64 privateMemoryKiB(int pid)
+{
+    const QByteArray status = readProcFile(QStringLiteral("/proc/%1/status").arg(pid));
+    const int at = status.indexOf("RssAnon:");
+    if (at < 0) return 0;
+    const int end = status.indexOf("kB", at);
+    return status.mid(at + 8, end - at - 8).trimmed().toLongLong();
+}
+
+} // namespace
+
+// Usage of a process and all its descendants. cpuSeconds is cumulative: callers derive a load from two samples.
+QVariantMap TrayModel::processInfo(int pid) const
+{
+    ProcStat root;
+    if (pid <= 0 || !readProcStat(pid, root)) return {};
+
+    QHash<int, ProcStat> stats;
+    QMultiHash<int, int> children;
+    const QStringList entries = QDir(QStringLiteral("/proc")).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString &entry : entries) {
+        bool isPid = false;
+        const int id = entry.toInt(&isPid);
+        ProcStat stat;
+        if (!isPid || !readProcStat(id, stat)) continue;
+        stats.insert(id, stat);
+        children.insert(stat.parent, id);
+    }
+
+    qint64 ticks = 0;
+    qint64 memoryKiB = 0;
+    int count = 0;
+    QList<int> pending{pid};
+    while (!pending.isEmpty()) {
+        const int id = pending.takeLast();
+        ticks += stats.value(id).cpuTicks;
+        memoryKiB += privateMemoryKiB(id);
+        ++count;
+        pending += children.values(id);
+    }
+
+    const double hz = sysconf(_SC_CLK_TCK);
+    const double uptime = readProcFile(QStringLiteral("/proc/uptime")).split(' ').value(0).toDouble();
+    const QByteArray cmdline = readProcFile(QStringLiteral("/proc/%1/cmdline").arg(pid));
+    return {
+        {QStringLiteral("processCount"), count},
+        {QStringLiteral("memoryKiB"), memoryKiB},
+        {QStringLiteral("cpuSeconds"), ticks / hz},
+        {QStringLiteral("cpuCount"), int(sysconf(_SC_NPROCESSORS_ONLN))},
+        {QStringLiteral("elapsedSeconds"), qMax(0.0, uptime - root.startTicks / hz)},
+        {QStringLiteral("executable"), QFile::symLinkTarget(QStringLiteral("/proc/%1/exe").arg(pid))},
+        {QStringLiteral("command"), QString::fromLocal8Bit(cmdline).replace(QChar(u'\0'), QLatin1Char(' ')).trimmed()},
+    };
 }
 
 void TrayModel::refreshKeyboardLayouts()

@@ -39,6 +39,20 @@ Item {
     property bool quickShareEnabled: true
     property var wifiNetworks: []
     property var castDevices: []
+    // Discovery needs avahi-browse: without it the tile could never list anything, so it is hidden.
+    property bool castAvailable: false
+    property var activeNetworks: ({ wired: "", wifi: "" })
+    readonly property string networkTitle: {
+        if (activeNetworks.wired && activeNetworks.wifi) return "Filaire + Wi-Fi"
+        if (activeNetworks.wifi) return activeNetworks.wifi
+        if (activeNetworks.wired) return "Filaire"
+        return wifiEnabled ? "Wi-Fi" : "Désactivé"
+    }
+    readonly property string networkSubtitle: {
+        if (!wifiEnabled) return "Appuyer pour activer"
+        if (activeNetworks.wired && activeNetworks.wifi) return activeNetworks.wifi
+        return nmStatus.networkStatus || "Connecté"
+    }
     property var selectedCastDevice: null
     property int batteryPercent: 100
     property string batteryLabel: "Batterie pleine"
@@ -50,16 +64,25 @@ Item {
     }
 
     function refreshCastDevices() {
-        if (trayModel && trayModel.listCastDevices) {
-            castDevices = trayModel.listCastDevices()
-        }
+        castAvailable = trayModel.castDiscoveryAvailable()
+        castDevices = castAvailable ? trayModel.listCastDevices() : []
+    }
+
+    function refreshActiveNetworks() {
+        activeNetworks = trayModel.activeNetworks()
     }
 
     Component.onCompleted: {
         refreshVpn()
         refreshCastDevices()
+        refreshActiveNetworks()
     }
-    onVisibleChanged: if (visible) refreshVpn()
+    onVisibleChanged: {
+        if (!visible) return
+        refreshVpn()
+        refreshActiveNetworks()
+        castAvailable = trayModel.castDiscoveryAvailable()
+    }
 
     onSubpageChanged: {
         if (subpage === "network" && trayModel) {
@@ -76,7 +99,10 @@ Item {
 
     // Backends
     PlasmaNM.EnabledConnections { id: nmEnabled }
-    PlasmaNM.NetworkStatus { id: nmStatus }
+    PlasmaNM.NetworkStatus {
+        id: nmStatus
+        onActiveConnectionsChanged: Qt.callLater(qsRoot.refreshActiveNetworks)
+    }
     PlasmaNM.Handler { id: nmHandler }
 
     NMNotifications.Settings { id: notifSettings }
@@ -164,7 +190,7 @@ Item {
                         spacing: 1
                         Text {
                             Layout.fillWidth: true
-                            text: nmStatus.activeConnections !== "" ? nmStatus.activeConnections : (qsRoot.wifiEnabled ? "Wi-Fi" : "Désactivé")
+                            text: qsRoot.networkTitle
                             font.pixelSize: 13
                             font.weight: Font.Medium
                             color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#1F1F1F"
@@ -172,7 +198,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: qsRoot.wifiEnabled ? (nmStatus.networkStatus || "Connecté") : "Appuyer pour activer"
+                            text: qsRoot.networkSubtitle
                             font.pixelSize: 11
                             color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#444746"
                             opacity: 0.85
@@ -342,8 +368,9 @@ Item {
                 }
             }
 
-            // Row 2 Right: Caster l'écran
+            // Row 2 Right: Caster l'écran (the next tiles move up when it is hidden)
             Rectangle {
+                visible: qsRoot.castAvailable
                 Layout.preferredWidth: tileGrid.halfWidth
                 Layout.minimumWidth: tileGrid.halfWidth
                 Layout.maximumWidth: tileGrid.halfWidth
@@ -371,7 +398,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: qsRoot.castDevices.length > 0 ? (qsRoot.castDevices.length + " appareils") : "Appareils dispo..."
+                            text: qsRoot.castDevices.length > 0 ? (qsRoot.castDevices.length + (qsRoot.castDevices.length > 1 ? " appareils" : " appareil")) : "Aucun appareil"
                             font.pixelSize: 11
                             color: "#444746"
                             elide: Text.ElideRight

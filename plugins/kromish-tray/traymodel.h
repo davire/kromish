@@ -8,6 +8,7 @@
 #include <QList>
 #include <QPointer>
 #include <QString>
+#include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
 class DBusMenuImporter;
@@ -93,6 +94,9 @@ public:
     Q_INVOKABLE QVariantList listVpnConnections() const;
     Q_INVOKABLE void toggleVpn(const QString &name, bool activate, const QString &type) const;
     Q_INVOKABLE QVariantList listCastDevices() const;
+    Q_INVOKABLE bool castDiscoveryAvailable() const;
+    Q_INVOKABLE QVariantMap activeNetworks() const;
+    Q_INVOKABLE QVariantMap processInfo(int pid) const;
     Q_INVOKABLE void setKeyboardLayout(int index);
     Q_INVOKABLE int phoneBattery(const QString &deviceId) const;
     Q_INVOKABLE bool phoneCharging(const QString &deviceId) const;
