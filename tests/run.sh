@@ -27,7 +27,7 @@ for test in "$@"; do
     rm -rf "$KROMISH_OUT"
     mkdir -p "$KROMISH_OUT"
     "$TESTS/lib/session.sh" "$TESTS/$test/run.sh" || true # judged on the results below
-    grep -E '^((PASS|FAIL) [^ ]|  (order|clipboard|pixels):)' "$log" || true
+    grep -E '^((PASS|FAIL) [^ ]|  (order|clipboard|pixels|active):)' "$log" || true
     # Each test ends with DONE: without it, a crash or a timeout could pass for a success
     if ! grep -q '^DONE' "$log" || ! grep -q '^PASS ' "$log" || grep -q '^FAIL' "$log"; then
         echo "FAILED: $test, see $log"

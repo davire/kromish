@@ -107,6 +107,7 @@ public:
     Q_INVOKABLE bool castDiscoveryAvailable() const;
     Q_INVOKABLE QVariantMap activeNetworks() const;
     Q_INVOKABLE QVariantMap processInfo(int pid) const;
+    Q_INVOKABLE bool isApplication(const QString &desktopEntry) const;
     Q_INVOKABLE void setKeyboardLayout(int index);
     Q_INVOKABLE int phoneBattery(const QString &deviceId) const;
     Q_INVOKABLE bool phoneCharging(const QString &deviceId) const;

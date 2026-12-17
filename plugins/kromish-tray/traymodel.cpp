@@ -883,6 +883,21 @@ QVariantMap TrayModel::processInfo(int pid) const
     };
 }
 
+// Whether a desktop entry is an application the user can open, as opposed to a background service.
+bool TrayModel::isApplication(const QString &desktopEntry) const
+{
+    if (desktopEntry.isEmpty() || desktopEntry.contains(QLatin1Char('/'))) return false;
+    QFile file(QStandardPaths::locate(QStandardPaths::ApplicationsLocation, desktopEntry + QStringLiteral(".desktop")));
+    if (!file.open(QIODevice::ReadOnly)) return false;
+    bool mainGroup = false;
+    while (!file.atEnd()) {
+        const QByteArray line = file.readLine().trimmed();
+        if (line.startsWith('[')) mainGroup = line == "[Desktop Entry]";
+        else if (mainGroup && (line == "NoDisplay=true" || line == "Hidden=true")) return false;
+    }
+    return true;
+}
+
 void TrayModel::refreshKeyboardLayouts()
 {
     QDBusInterface iface(QStringLiteral("org.kde.keyboard"),

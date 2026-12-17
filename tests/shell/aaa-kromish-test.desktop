@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=AAA Kromish Test
-Exec=true
+Exec=touch @MARKER@
 Icon=applications-system
 Categories=Utility;

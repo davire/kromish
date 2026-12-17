@@ -27,8 +27,8 @@ if [ "${1:-}" != "--inside" ]; then
         XDG_DATA_HOME="$SESSION/data" XDG_CACHE_HOME="$SESSION/cache" \
         XDG_CURRENT_DESKTOP=KDE KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
         QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 \
-        QML_IMPORT_PATH="$KROMISH_QML" \
-        timeout -k 3 120 dbus-run-session -- "${BASH_SOURCE[0]}" --inside "$1" > "$KROMISH_OUT/session.log" 2>&1
+        QT_LOGGING_RULES='kwin_scripting.debug=true;js.debug=true' QML_IMPORT_PATH="$KROMISH_QML" \
+        timeout -k 3 240 dbus-run-session -- "${BASH_SOURCE[0]}" --inside "$1" > "$KROMISH_OUT/session.log" 2>&1
     exit $?
 fi
 

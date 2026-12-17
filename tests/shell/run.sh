@@ -8,7 +8,8 @@ cp -r "$KROMISH_REPO"/plasma/{plasmoids,desktoptheme,look-and-feel} "$PLASMA/"
 cp "$KROMISH_REPO"/color-schemes/* "$XDG_DATA_HOME/color-schemes/"
 cp -r "$KROMISH_REPO/icons/Kromish-Icons" "$XDG_DATA_HOME/icons/"
 # Sorted first, so always in the first cell of the launcher whatever is installed
-cp "$KROMISH_TESTS/shell/aaa-kromish-test.desktop" "$XDG_DATA_HOME/applications/"
+MARKER="$KROMISH_SESSION/launched"
+sed "s#@MARKER@#$MARKER#" "$KROMISH_TESTS/shell/aaa-kromish-test.desktop" > "$XDG_DATA_HOME/applications/aaa-kromish-test.desktop"
 kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage org.kromish.light
 kwriteconfig6 --file kdeglobals --group General --key ColorScheme KromishLight
 kwriteconfig6 --file kdeglobals --group Icons --key Theme Kromish-Icons
@@ -41,7 +42,7 @@ input $LEFT sleep:0.5 $DOWN sleep:0.2 $ENTER sleep:0.8
 check "Left comes back from an empty favourites list" clipboard_is trois
 
 # History is now: trois, deux, un. Star the last one, then pick it from the favourites.
-input $META_V sleep:1 move:1514,640 click sleep:0.4 $RIGHT sleep:0.5
+input $META_V sleep:2 move:1514,640 sleep:0.3 click sleep:0.6 $RIGHT sleep:0.5
 shot clipboard_favorites
 input $ENTER sleep:0.8
 check "Right, Enter copies the favourite" clipboard_is un
@@ -58,6 +59,43 @@ input move:90,320 rclick sleep:0.8
 shot launcher_menu_pinned
 input move:185,410 click sleep:3
 check "The launcher menu unpins it" eval '! pinned'
+
+# --- A click on a notification leads to its application
+active_window() { # class of the active window, as told by a KWin script
+    local script="/Scripting" id
+    id="$(qdbus6 org.kde.KWin $script org.kde.kwin.Scripting.loadScript "$KROMISH_TESTS/shell/active-window.js" "active$RANDOM")"
+    qdbus6 org.kde.KWin "$script/Script$id" org.kde.kwin.Script.run >/dev/null
+    sleep 0.5
+    grep -oE 'ACTIVE .*' "$KROMISH_OUT/session.log" | tail -1 | cut -d' ' -f2
+}
+active_is() { local got; got="$(active_window)"; [ "$got" = "$1" ] || { echo "  active: '$got', expected '$1'"; false; }; }
+notify() { python3 "$KROMISH_TESTS/shell/notify.py" "$@" > "$KROMISH_OUT/notify.log" 2>&1 & sleep 1.2; }
+TOAST=1380,790
+
+kcalc & sleep 2.5
+kwrite & sleep 3
+check "The last window opened is active" active_is org.kde.kwrite
+notify org.kde.kcalc
+shot toast
+input move:$TOAST click sleep:1
+check "Clicking a toast shows the window of its application" active_is org.kde.kcalc
+sleep 4
+notify org.kde.kwrite default
+input move:$TOAST click sleep:1
+check "The application's own action comes first" grep -q "invoked default" "$KROMISH_OUT/notify.log"
+check "It leaves the choice of the window to the application" active_is org.kde.kcalc
+sleep 4
+notify org.kde.kwrite
+sleep 5
+input move:1413,868 click sleep:1
+shot notifications
+input move:1380,480 click sleep:1
+check "Clicking a notification in the list works too" active_is org.kde.kwrite
+notify aaa-kromish-test
+input move:$TOAST click sleep:2
+check "An application that is not running is started" test -e "$MARKER"
+kill %kcalc %kwrite 2>/dev/null
+sleep 4
 
 # --- Dark theme: every view of the status area must be a readable dark panel
 plasma-apply-colorscheme KromishDark >/dev/null 2>&1

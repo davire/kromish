@@ -142,6 +142,12 @@ PlasmoidItem {
 
     Mpris.Mpris2Model { id: mprisModel }
 
+    NotificationOpener {
+        id: notificationOpener
+        notificationsModel: notificationsModel
+        trayModel: trayModel
+    }
+
     // ========================
     // SHELF STATUS AREA PILLS
     // ========================
@@ -517,6 +523,8 @@ PlasmoidItem {
             anchors.margins: 14
             visible: root.activeView === "notifications"
             notificationsModel: notificationsModel
+            opener: notificationOpener
+            onCloseRequested: root.expanded = false
         }
 
         PhoneHubView {
@@ -625,6 +633,19 @@ PlasmoidItem {
                         Layout.fillWidth: true
                         visible: index === toastDialog.targetIndex
                         spacing: 12
+
+                        HoverHandler {
+                            enabled: notificationOpener.canOpen(model)
+                            cursorShape: Qt.PointingHandCursor
+                        }
+                        // The buttons keep their own clicks
+                        TapHandler {
+                            onTapped: {
+                                if (!notificationOpener.canOpen(model)) return
+                                toastDialog.visible = false
+                                notificationOpener.open(index, model)
+                            }
+                        }
 
                         Kirigami.Icon {
                             Layout.preferredWidth: 26

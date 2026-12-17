@@ -12,6 +12,8 @@ Item {
     id: notifRoot
 
     required property var notificationsModel
+    required property var opener // NotificationOpener
+    signal closeRequested()
     property date nowTime: new Date()
 
     Timer {
@@ -72,7 +74,20 @@ Item {
                 width: notifList.width
                 implicitHeight: cardCol.implicitHeight + 24
                 radius: 18
-                color: Kromish.Theme.card
+                color: openMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
+
+                // Below the buttons, which keep their own clicks
+                MouseArea {
+                    id: openMouse
+                    anchors.fill: parent
+                    enabled: notifRoot.opener.canOpen(model)
+                    hoverEnabled: true
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        notifRoot.closeRequested()
+                        notifRoot.opener.open(notifCard.index, notifCard.model)
+                    }
+                }
 
                 ColumnLayout {
                     id: cardCol
