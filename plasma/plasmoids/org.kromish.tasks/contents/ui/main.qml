@@ -87,6 +87,15 @@ PlasmoidItem {
         Layout.minimumHeight: 44
         Layout.preferredHeight: 44
 
+        QtObject {
+            id: dragState
+            property bool active: false
+            property int fromIndex: -1
+            property int dropSlot: 0
+            property real ghostX: 0
+            property var iconSource: "application-x-executable"
+        }
+
         RowLayout {
             id: taskRow
             anchors.centerIn: parent
@@ -103,10 +112,13 @@ PlasmoidItem {
                 readonly property bool isWindow: Boolean(model.IsWindow)
                 readonly property bool isActive: Boolean(model.IsActive)
                 readonly property bool isLauncher: Boolean(model.IsLauncher)
+                readonly property var itemUrl: model.LauncherUrlWithoutIcon || model.LauncherUrl || ""
+                readonly property bool isPinned: Boolean(isLauncher || (itemUrl && tasksModel.launcherPosition(itemUrl) !== -1))
                 readonly property int otherVd: isWindow ? root.desktopNumberFor(model.VirtualDesktops, Boolean(model.IsOnAllVirtualDesktops)) : 0
 
                 Layout.preferredWidth: 42
                 Layout.preferredHeight: 44
+                opacity: (dragState.active && dragState.fromIndex === taskItem.index) ? 0.3 : 1.0
 
                 // Soft drop shadow under white circle
                 Rectangle {
@@ -195,19 +207,29 @@ PlasmoidItem {
                         if (!(pressed && (pressedButtons & Qt.LeftButton))) return
                         if (!dragging && Math.abs(mouse.x - pressX) > 10) {
                             dragging = true
+                            dragState.active = true
+                            dragState.fromIndex = taskItem.index
+                            dragState.iconSource = model.decoration || "application-x-executable"
                         }
                         if (dragging) {
+                            var cx = mapToItem(tasksContainer, mouse.x, 0).x
+                            dragState.ghostX = Math.max(20, Math.min(tasksContainer.width - 20, cx))
                             var rx = mapToItem(taskRow, mouse.x, 0).x
-                            var targetIdx = Math.max(0, Math.min(tasksModel.count - 1, Math.floor(rx / 50)))
-                            if (targetIdx !== taskItem.index) {
-                                tasksModel.move(taskItem.index, targetIdx)
-                            }
+                            dragState.dropSlot = Math.max(0, Math.min(tasksModel.count, Math.round(rx / 50)))
                         }
                     }
 
                     onReleased: function(mouse) {
                         if (dragging) {
+                            var from = dragState.fromIndex
+                            var slot = dragState.dropSlot
+                            var to = slot > from ? slot - 1 : slot
+                            to = Math.max(0, Math.min(tasksModel.count - 1, to))
                             dragging = false
+                            dragState.active = false
+                            if (from >= 0 && to !== from) {
+                                tasksModel.move(from, to)
+                            }
                             return
                         }
                         if (mouse.button === Qt.LeftButton) {
@@ -221,12 +243,15 @@ PlasmoidItem {
                         }
                     }
 
-                    onCanceled: dragging = false
+                    onCanceled: {
+                        dragging = false
+                        dragState.active = false
+                    }
 
                     onClicked: function(mouse) {
                         var idx = tasksModel.index(taskItem.index, 0)
                         if (mouse.button === Qt.RightButton) {
-                            root.openContextMenu(taskItem, taskItem.index, taskItem.isWindow, taskItem.isLauncher, model.LauncherUrlWithoutIcon || "")
+                            root.openContextMenu(taskItem, taskItem.index, taskItem.isWindow, taskItem.isPinned, taskItem.itemUrl)
                         } else if (mouse.button === Qt.MiddleButton) {
                             ctxDialog.visible = false
                             tasksModel.requestNewInstance(idx)
@@ -235,10 +260,46 @@ PlasmoidItem {
                 }
             }
         }
-    }
+        }
+
+        // Vertical "|" drop position marker
+        Rectangle {
+            id: dropMarker
+            visible: dragState.active
+            x: taskRow.x + dragState.dropSlot * 50 - 5
+            y: 6
+            width: 3
+            height: 30
+            radius: 1.5
+            color: root.isDark ? "#A8C7FA" : "#0B57D0"
+            z: 90
+        }
+
+        // Floating task icon following the cursor
+        Rectangle {
+            id: dragGhost
+            visible: dragState.active
+            x: dragState.ghostX - 17
+            y: 4
+            width: 34
+            height: 34
+            radius: 17
+            scale: 1.08
+            color: "#FFFFFF"
+            border.width: 2
+            border.color: root.isDark ? "#A8C7FA" : "#0B57D0"
+            z: 100
+
+            Kirigami.Icon {
+                anchors.centerIn: parent
+                width: 22
+                height: 22
+                source: dragState.iconSource
+            }
+        }
     }
 
-    function openContextMenu(targetItem, idx, isWin, isLnch, url) {
+    function openContextMenu(targetItem, idx, isWin, isPinnedFlag, url) {
         if (ctxDialog.visible && ctxDialog.visualParent === targetItem) {
             ctxDialog.visible = false
             return
@@ -247,8 +308,8 @@ PlasmoidItem {
         ctxDialog.visualParent = targetItem
         ctxDialog.taskIndex = idx
         ctxDialog.isWindow = isWin
-        ctxDialog.isLauncher = isLnch
-        ctxDialog.launcherUrl = String(url)
+        ctxDialog.isLauncher = isPinnedFlag
+        ctxDialog.launcherUrl = url
         ctxOpenTimer.restart()
     }
 
@@ -269,7 +330,7 @@ PlasmoidItem {
         property int taskIndex: -1
         property bool isWindow: false
         property bool isLauncher: false
-        property string launcherUrl: ""
+        property var launcherUrl: ""
 
         mainItem: ColumnLayout {
             width: 210
@@ -321,9 +382,16 @@ PlasmoidItem {
                             if (modelData.id === "new") {
                                 tasksModel.requestNewInstance(idx)
                             } else if (modelData.id === "pin") {
-                                if (ctxDialog.launcherUrl) {
-                                    if (ctxDialog.isLauncher) tasksModel.requestRemoveLauncher(ctxDialog.launcherUrl)
-                                    else tasksModel.requestAddLauncher(ctxDialog.launcherUrl)
+                                if (ctxDialog.launcherUrl && String(ctxDialog.launcherUrl).length > 0) {
+                                    if (ctxDialog.isLauncher) {
+                                        if (!tasksModel.requestRemoveLauncherFromActivity(ctxDialog.launcherUrl, activityInfo.currentActivity)) {
+                                            tasksModel.requestRemoveLauncher(ctxDialog.launcherUrl)
+                                        }
+                                    } else {
+                                        if (!tasksModel.requestAddLauncherToActivity(ctxDialog.launcherUrl, activityInfo.currentActivity)) {
+                                            tasksModel.requestAddLauncher(ctxDialog.launcherUrl)
+                                        }
+                                    }
                                 }
                             } else if (modelData.id === "close") {
                                 tasksModel.requestClose(idx)
