@@ -1,1 +1,3 @@
 plugins/*/build/
+tests/.build/
+tests/.out/
