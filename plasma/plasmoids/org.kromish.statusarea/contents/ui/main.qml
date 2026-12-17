@@ -127,7 +127,11 @@ PlasmoidItem {
 
     PlasmaNM.EnabledConnections { id: nmEnabled }
 
-    ChromeTray.TrayModel { id: trayModel }
+    ChromeTray.TrayModel {
+        id: trayModel
+        Component.onCompleted: enableClipboardShortcut()
+        onClipboardShortcutTriggered: root.toggleView("clipboard")
+    }
 
     Mpris.Mpris2Model { id: mprisModel }
 

@@ -103,6 +103,7 @@ public:
     Q_INVOKABLE QString formatFileOpenedTime(const QString &urlOrPath) const;
     Q_INVOKABLE void refreshAccentColor();
     Q_INVOKABLE void enableTaskShortcuts();
+    Q_INVOKABLE void enableClipboardShortcut();
 
     QColor accentColor() const { return m_accentColor; }
     QColor accentTextColor() const { return m_accentTextColor; }
@@ -126,6 +127,7 @@ signals:
     void powerProfileChanged();
     void accentColorChanged();
     void taskShortcutTriggered(int index);
+    void clipboardShortcutTriggered();
 
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
@@ -160,4 +162,5 @@ private:
     QColor m_accentPrimaryColor = QColor(QStringLiteral("#0B57D0"));
     QFileSystemWatcher m_configWatcher;
     bool m_taskShortcutsEnabled = false;
+    bool m_clipboardShortcutEnabled = false;
 };

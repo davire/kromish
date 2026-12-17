@@ -1182,8 +1182,52 @@ void TrayModel::enableTaskShortcuts()
                 SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
 }
 
+// Takes over Plasma's own "Show Clipboard Items" action (Meta+V by default). The stock clipboard
+// widget registers it, so it goes dead once that widget is gone. Keeping the same identifier keeps
+// the key the user may have chosen in System Settings.
+void TrayModel::enableClipboardShortcut()
+{
+    if (m_clipboardShortcutEnabled) return;
+    m_clipboardShortcutEnabled = true;
+
+    const QStringList actionId = {
+        QStringLiteral("plasmashell"),
+        QStringLiteral("show-on-mouse-pos"),
+        QStringLiteral("plasmashell"),
+        QStringLiteral("Show Clipboard Items at Mouse Position")
+    };
+    const QList<int> keys = {QKeyCombination(Qt::MetaModifier, Qt::Key_V).toCombined()};
+
+    auto bus = QDBusConnection::sessionBus();
+    const auto call = [&bus](const QString &method, const QVariantList &arguments) {
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.kglobalaccel"), QStringLiteral("/kglobalaccel"), QStringLiteral("org.kde.KGlobalAccel"), method);
+        msg.setArguments(arguments);
+        bus.asyncCall(msg);
+    };
+    // Flags of KGlobalAccelD::SetShortcutFlag
+    constexpr uint setPresent = 2; // activates the key; a key saved by the user wins over ours
+    constexpr uint isDefault = 8;
+    call(QStringLiteral("doRegister"), {actionId});
+    call(QStringLiteral("setShortcut"), {actionId, QVariant::fromValue(keys), isDefault});
+    call(QStringLiteral("setShortcut"), {actionId, QVariant::fromValue(keys), setPresent});
+
+    bus.connect(QStringLiteral("org.kde.kglobalaccel"),
+                QStringLiteral("/component/plasmashell"),
+                QStringLiteral("org.kde.kglobalaccel.Component"),
+                QStringLiteral("globalShortcutPressed"),
+                this,
+                SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
+}
+
 void TrayModel::onGlobalShortcutPressed(const QString &componentUnique, const QString &shortcutUnique, qlonglong /*timestamp*/)
 {
+    if (m_clipboardShortcutEnabled && componentUnique == QLatin1String("plasmashell")
+        && shortcutUnique == QLatin1String("show-on-mouse-pos")) {
+        emit clipboardShortcutTriggered();
+        return;
+    }
+
     int idx = -1;
     if (componentUnique == QLatin1String("kromish_tasks") && shortcutUnique.startsWith(QStringLiteral("kromish-task-"))) {
         bool ok = false;

@@ -44,6 +44,33 @@ PlasmoidItem {
         return false
     }
 
+    function setPinned(url, pinned) {
+        if (!url || String(url).length === 0 || pinned === isPinnedHere(false, url)) return
+        // With a single activity, libtaskmanager silently ignores a removal limited to that activity
+        var perActivity = activityInfo.runningActivities().length > 1
+        if (pinned) {
+            if (!perActivity || !tasksModel.requestAddLauncherToActivity(url, activityInfo.currentActivity)) tasksModel.requestAddLauncher(url)
+        } else if (!perActivity || !tasksModel.requestRemoveLauncherFromActivity(url, activityInfo.currentActivity)) {
+            tasksModel.requestRemoveLauncher(url)
+        }
+    }
+
+    // Tells the launcher which apps are pinned here, and applies what its menu asks for
+    KromishTray.ShelfPins {
+        id: shelfPins
+        onPinRequested: function(launcherUrl, pinned) { root.setPinned(launcherUrl, pinned) }
+    }
+
+    onLauncherRevisionChanged: {
+        var pins = []
+        for (var i = 0; i < tasksModel.launcherList.length; i++) {
+            // Entries look like "[activity,…]\napplications:app.desktop", or just the URL
+            var url = String(tasksModel.launcherList[i]).split("\n").pop()
+            if (isPinnedHere(false, url)) pins.push(url)
+        }
+        shelfPins.publish(pins)
+    }
+
     TaskManager.VirtualDesktopInfo {
         id: virtualDesktopInfo
     }
@@ -504,17 +531,7 @@ PlasmoidItem {
                             if (modelData.id === "new") {
                                 tasksModel.requestNewInstance(idx)
                             } else if (modelData.id === "pin") {
-                                if (ctxDialog.launcherUrl && String(ctxDialog.launcherUrl).length > 0) {
-                                    if (ctxDialog.isLauncher) {
-                                        if (!tasksModel.requestRemoveLauncherFromActivity(ctxDialog.launcherUrl, activityInfo.currentActivity)) {
-                                            tasksModel.requestRemoveLauncher(ctxDialog.launcherUrl)
-                                        }
-                                    } else {
-                                        if (!tasksModel.requestAddLauncherToActivity(ctxDialog.launcherUrl, activityInfo.currentActivity)) {
-                                            tasksModel.requestAddLauncher(ctxDialog.launcherUrl)
-                                        }
-                                    }
-                                }
+                                root.setPinned(ctxDialog.launcherUrl, !ctxDialog.isLauncher)
                             } else if (modelData.id === "info") {
                                 root.openTaskInfo(ctxDialog.visualParent, idx, ctxDialog.isLauncher)
                             } else if (modelData.id === "close") {

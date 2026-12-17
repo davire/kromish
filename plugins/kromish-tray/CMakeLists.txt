@@ -16,6 +16,8 @@ qt_add_qml_module(kromishtray
     SOURCES
         traymodel.h
         traymodel.cpp
+        shelfpins.h
+        shelfpins.cpp
 )
 
 target_link_libraries(kromishtray PRIVATE

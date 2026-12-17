@@ -14,6 +14,21 @@ Item {
         id: historyModel
     }
 
+    // Copies the entry back to the clipboard by moving it to the top of the history
+    function choose(uuid) {
+        if (uuid) historyModel.moveToTop(uuid)
+        closeRequested()
+    }
+
+    // Ready for the keyboard as soon as the view opens (Meta+V, arrows, Enter)
+    function focusList() {
+        clipList.currentIndex = 0
+        clipList.positionViewAtBeginning()
+        clipList.forceActiveFocus()
+    }
+
+    onVisibleChanged: if (visible) Qt.callLater(focusList)
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 10
@@ -127,6 +142,12 @@ Item {
             clip: true
             spacing: 8
             model: historyModel
+            keyNavigationEnabled: true
+            highlightMoveDuration: 80
+
+            Keys.onReturnPressed: if (currentItem) clipRoot.choose(currentItem.model.uuid)
+            Keys.onEnterPressed: if (currentItem) clipRoot.choose(currentItem.model.uuid)
+            Keys.onDeletePressed: if (currentItem && currentItem.model.uuid) historyModel.remove(currentItem.model.uuid)
 
             delegate: Rectangle {
                 required property var model
@@ -135,7 +156,8 @@ Item {
                 width: clipList.width
                 implicitHeight: Math.min(76, Math.max(46, entryText.implicitHeight + 20))
                 radius: 16
-                color: itemMouse.containsMouse ? "#E6EBF1" : "#F8FAFD"
+                readonly property bool keyboardCurrent: ListView.isCurrentItem && clipList.activeFocus
+                color: keyboardCurrent ? "#E8F0FE" : (itemMouse.containsMouse ? "#E6EBF1" : "#F8FAFD")
                 border.width: index === 0 && !historyModel.starredOnly ? 1 : 0
                 border.color: "#A8C7FA"
 
@@ -144,12 +166,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (model.uuid) {
-                            historyModel.moveToTop(model.uuid)
-                        }
-                        clipRoot.closeRequested()
-                    }
+                    onClicked: clipRoot.choose(model.uuid)
                 }
 
                 RowLayout {

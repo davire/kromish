@@ -39,6 +39,10 @@ PlasmoidItem {
         id: trayHelper
     }
 
+    KromishTray.ShelfPins {
+        id: shelfPins
+    }
+
     // Circular Kromish Launcher Button on the Shelf
     compactRepresentation: Item {
         id: compactRoot
@@ -486,7 +490,7 @@ PlasmoidItem {
                             onClicked: mouse => {
                                 if (mouse.button === Qt.RightButton) {
                                     var pt = mapToItem(fullRoot, mouse.x, mouse.y)
-                                    appContextMenu.openFor(index, model.display || "", model.decoration || "application-x-executable", model.actionList || [], pt.x, pt.y)
+                                    appContextMenu.openFor(index, model.display || "", model.decoration || "application-x-executable", model.actionList || [], String(model.favoriteId || ""), pt.x, pt.y)
                                     return
                                 }
                                 if (root.appsModel) {
@@ -514,8 +518,11 @@ PlasmoidItem {
             property string targetName: ""
             property string targetIcon: ""
             property var targetActions: []
+            property string targetLauncher: "" // "applications:app.desktop"
+            readonly property bool targetPinned: shelfPins.launchers.indexOf(targetLauncher) !== -1
 
-            function openFor(idx, name, icon, actionList, px, py) {
+            function openFor(idx, name, icon, actionList, launcher, px, py) {
+                targetLauncher = launcher
                 targetIndex = idx
                 targetName = name
                 targetIcon = icon
@@ -609,6 +616,44 @@ PlasmoidItem {
                             }
                             appContextMenu.close()
                             root.expanded = false
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 34
+                    visible: appContextMenu.targetLauncher.startsWith("applications:")
+                    radius: 10
+                    color: pinMenuMouse.containsMouse ? (root.isDark ? "#333538" : "#E1E6EC") : "transparent"
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 10
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
+                            source: appContextMenu.targetPinned ? "window-unpin" : "window-pin"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: appContextMenu.targetPinned ? "Retirer de l'étagère" : "Épingler à l'étagère"
+                            font.pixelSize: 12
+                            color: root.isDark ? "#E3E3E3" : "#1F1F1F"
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    MouseArea {
+                        id: pinMenuMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            shelfPins.requestPin(appContextMenu.targetLauncher, !appContextMenu.targetPinned)
+                            appContextMenu.close()
                         }
                     }
                 }
