@@ -20,14 +20,34 @@ Item {
         closeRequested()
     }
 
-    // Ready for the keyboard as soon as the view opens (Meta+V, arrows, Enter)
-    function focusList() {
+    function selectFirst() {
         clipList.currentIndex = 0
         clipList.positionViewAtBeginning()
-        clipList.forceActiveFocus()
     }
 
-    onVisibleChanged: if (visible) Qt.callLater(focusList)
+    function showFavorites(starredOnly) {
+        historyModel.starredOnly = starredOnly
+        Qt.callLater(selectFirst)
+    }
+
+    // Ready for the keyboard as soon as the view opens. The view itself takes the keys, not the list:
+    // an empty list is hidden and would lose the focus.
+    onVisibleChanged: {
+        if (!visible) return
+        forceActiveFocus()
+        Qt.callLater(selectFirst)
+    }
+
+    Keys.onUpPressed: clipList.decrementCurrentIndex()
+    Keys.onDownPressed: clipList.incrementCurrentIndex()
+    Keys.onLeftPressed: showFavorites(false)
+    Keys.onRightPressed: showFavorites(true)
+    Keys.onReturnPressed: if (clipList.currentItem) choose(clipList.currentItem.model.uuid)
+    Keys.onEnterPressed: if (clipList.currentItem) choose(clipList.currentItem.model.uuid)
+    Keys.onDeletePressed: {
+        var uuid = clipList.currentItem ? clipList.currentItem.model.uuid : ""
+        if (uuid) historyModel.remove(uuid)
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -91,7 +111,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: historyModel.starredOnly = false
+                    onClicked: clipRoot.showFavorites(false)
                 }
             }
 
@@ -111,7 +131,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: historyModel.starredOnly = true
+                    onClicked: clipRoot.showFavorites(true)
                 }
             }
 
@@ -142,12 +162,7 @@ Item {
             clip: true
             spacing: 8
             model: historyModel
-            keyNavigationEnabled: true
             highlightMoveDuration: 80
-
-            Keys.onReturnPressed: if (currentItem) clipRoot.choose(currentItem.model.uuid)
-            Keys.onEnterPressed: if (currentItem) clipRoot.choose(currentItem.model.uuid)
-            Keys.onDeletePressed: if (currentItem && currentItem.model.uuid) historyModel.remove(currentItem.model.uuid)
 
             delegate: Rectangle {
                 required property var model
@@ -156,7 +171,7 @@ Item {
                 width: clipList.width
                 implicitHeight: Math.min(76, Math.max(46, entryText.implicitHeight + 20))
                 radius: 16
-                readonly property bool keyboardCurrent: ListView.isCurrentItem && clipList.activeFocus
+                readonly property bool keyboardCurrent: ListView.isCurrentItem && clipRoot.activeFocus
                 color: keyboardCurrent ? "#E8F0FE" : (itemMouse.containsMouse ? "#E6EBF1" : "#F8FAFD")
                 border.width: index === 0 && !historyModel.starredOnly ? 1 : 0
                 border.color: "#A8C7FA"
