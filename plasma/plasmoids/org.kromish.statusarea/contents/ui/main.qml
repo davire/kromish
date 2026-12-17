@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 
 import org.kromish.tray as Kromish
+import org.kde.activities as KActivities
 import org.kde.kirigami as Kirigami
 import org.kde.layershell 1.0 as LayerShell
 import org.kde.notificationmanager as NMNotifications
@@ -15,13 +16,14 @@ import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.private.volume as PulseAudio
+import org.kde.taskmanager as TaskManager
 
 PlasmoidItem {
     id: root
 
     preferredRepresentation: compactRepresentation
 
-    property string activeView: "quicksettings" // quicksettings, calendar, notifications, phonehub, clipboard, tray, media, input, tote
+    property string activeView: "quicksettings" // quicksettings, calendar, notifications, phonehub, clipboard, tray, media, input, tote, activities
     readonly property bool mediaPinned: Boolean(Plasmoid.configuration.mediaPinned)
     property date currentTime: new Date()
     readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
@@ -41,8 +43,8 @@ PlasmoidItem {
     toolTipSubText: ""
 
     readonly property var shortMonths: [
-        "janv.", "févr.", "mars", "avr.", "mai", "juin",
-        "juil.", "août", "sept.", "oct.", "nov.", "déc."
+        i18n("Jan"), i18n("Feb"), i18n("Mar"), i18n("Apr"), i18n("May"), i18n("Jun"),
+        i18n("Jul"), i18n("Aug"), i18n("Sep"), i18n("Oct"), i18n("Nov"), i18n("Dec")
     ]
 
     function toggleView(viewName) {
@@ -97,18 +99,18 @@ PlasmoidItem {
     }
     readonly property string batteryLabel: {
         var b = pmSource.data["Battery"]
-        if (!b || b["Has Battery"] === false) return "Secteur"
+        if (!b || b["Has Battery"] === false) return i18n("AC power")
         var pct = batteryPercent
         var st = b["State"] || ""
-        if (st === "FullyCharged" || (pct >= 99 && !batteryCharging)) return "Batterie pleine"
+        if (st === "FullyCharged" || (pct >= 99 && !batteryCharging)) return i18n("Battery full")
         var remMs = b["Remaining msec"] || 0
         if (remMs > 60000) {
             var mins = Math.round(remMs / 60000)
             var h = Math.floor(mins / 60)
             var m = String(mins % 60).padStart(2, "0")
-            return pct + " % - " + h + ":" + m + (batteryCharging ? " avant charge complète" : " restantes")
+            return batteryCharging ? i18n("%1 % - %2:%3 until full", pct, h, m) : i18n("%1 % - %2:%3 remaining", pct, h, m)
         }
-        return pct + " %" + (batteryCharging ? " (en charge)" : "")
+        return batteryCharging ? i18n("%1 % (charging)", pct) : i18n("%1 %", pct)
     }
 
     DoNotDisturb {
@@ -180,6 +182,32 @@ PlasmoidItem {
         trayModel: trayModel
     }
 
+    KActivities.ActivityModel {
+        id: activityModel
+    }
+
+    TaskManager.ActivityInfo {
+        id: taskActivityInfo
+    }
+
+    readonly property int activityCount: taskActivityInfo.numberOfRunningActivities
+    readonly property string currentActivityName: taskActivityInfo.activityName(taskActivityInfo.currentActivity) || i18n("Activities")
+    readonly property string currentActivityIcon: taskActivityInfo.activityIcon(taskActivityInfo.currentActivity) || "activities"
+
+    function cycleActivity(steps) {
+        var list = taskActivityInfo.runningActivities()
+        if (!list || list.length <= 1) return
+        var cur = taskActivityInfo.currentActivity
+        var idx = -1
+        for (var i = 0; i < list.length; i++) {
+            if (String(list[i]) === cur) { idx = i; break }
+        }
+        if (idx === -1) idx = 0
+        var delta = steps > 0 ? -1 : 1
+        var next = (idx + delta + list.length) % list.length
+        activityModel.setCurrentActivity(String(list[next]), function() {})
+    }
+
     // ========================
     // SHELF STATUS AREA PILLS
     // ========================
@@ -209,6 +237,50 @@ PlasmoidItem {
             id: shelfRow
             anchors.fill: parent
             spacing: 6
+
+        // Activity Switcher Pill
+        Rectangle {
+            Layout.preferredWidth: actPillRow.implicitWidth + 16
+            Layout.preferredHeight: 32
+            radius: 16
+            visible: root.activityCount > 0 || (root.expanded && root.activeView === "activities")
+            color: (root.expanded && root.activeView === "activities") ? root.pillActiveBg : (actPillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
+
+            Behavior on color { ColorAnimation { duration: 130 } }
+
+            RowLayout {
+                id: actPillRow
+                anchors.centerIn: parent
+                spacing: 6
+
+                Kirigami.Icon {
+                    Layout.preferredWidth: 16
+                    Layout.preferredHeight: 16
+                    source: root.currentActivityIcon
+                    isMask: root.currentActivityIcon === "activities"
+                    color: (root.expanded && root.activeView === "activities") ? root.pillActiveFg : root.pillFg
+                }
+
+                Text {
+                    visible: root.activityCount > 1
+                    text: root.currentActivityName
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: 110
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    color: (root.expanded && root.activeView === "activities") ? root.pillActiveFg : root.pillFg
+                }
+            }
+
+            PillArea {
+                id: actPillMouse
+                active: !root.expanded
+                mainText: i18n("Activity: %1", root.currentActivityName)
+                subText: root.activityCount > 1 ? i18n("Scroll to switch · Click to manage") : i18n("Click to manage activities")
+                onClicked: root.toggleView("activities")
+                onScrolled: function(steps) { root.cycleActivity(steps) }
+            }
+        }
 
         // Pinned Tray Items (configured via ★ in the ^ popup)
         Repeater {
@@ -275,8 +347,8 @@ PlasmoidItem {
             PillArea {
                 id: trayPillMouse
                 active: !root.expanded
-                mainText: "Icônes de la barre d'état"
-                subText: trayModel.count + " application(s) en arrière-plan"
+                mainText: i18n("Status tray icons")
+                subText: i18n("%1 background app(s)", trayModel.count)
                 onClicked: root.toggleView("tray")
             }
         }
@@ -301,7 +373,7 @@ PlasmoidItem {
                 id: totePillMouse
                 active: !root.expanded
                 mainText: "Tote"
-                subText: "Fichiers récents et épinglés"
+                subText: i18n("Recent and pinned files")
                 onClicked: root.toggleView("tote")
             }
         }
@@ -328,8 +400,8 @@ PlasmoidItem {
             PillArea {
                 id: kbdPillMouse
                 active: !root.expanded
-                mainText: "Modes de saisie"
-                subText: "Disposition active : " + (trayModel.currentLayoutCode || "FR")
+                mainText: i18n("Input methods")
+                subText: i18n("Active layout: %1", trayModel.currentLayoutCode || "FR")
                 onClicked: root.toggleView("input")
             }
         }
@@ -355,8 +427,8 @@ PlasmoidItem {
                 id: mediaPillMouse
                 active: !root.expanded
                 readonly property var player: mprisModel.currentPlayer
-                mainText: player && player.track ? player.track : "Lecteur multimédia"
-                subText: player && player.artist ? player.artist : "Contrôles de lecture"
+                mainText: player && player.track ? player.track : i18n("Media player")
+                subText: player && player.artist ? player.artist : i18n("Playback controls")
                 onClicked: root.toggleView("media")
             }
         }
@@ -380,8 +452,8 @@ PlasmoidItem {
             PillArea {
                 id: clipPillMouse
                 active: !root.expanded
-                mainText: "Presse-papiers"
-                subText: "Historique et favoris"
+                mainText: i18n("Clipboard")
+                subText: i18n("History and favorites")
                 onClicked: root.toggleView("clipboard")
             }
         }
@@ -406,7 +478,7 @@ PlasmoidItem {
                 id: phMouse
                 active: !root.expanded
                 mainText: "Phone Hub"
-                subText: "Appareils KDE Connect"
+                subText: i18n("KDE Connect devices")
                 onClicked: root.toggleView("phonehub")
             }
         }
@@ -430,8 +502,8 @@ PlasmoidItem {
             PillArea {
                 id: awakeMouse
                 active: !root.expanded
-                mainText: isNaN(trayModel.screenLockUntil) ? "Écran gardé allumé" : "Écran gardé allumé jusqu'à " + Qt.formatTime(trayModel.screenLockUntil, "HH:mm")
-                subText: "Il ne se verrouille plus. Clic : arrêter"
+                mainText: isNaN(trayModel.screenLockUntil) ? i18n("Screen kept awake") : i18n("Screen kept awake until %1", Qt.formatTime(trayModel.screenLockUntil, "HH:mm"))
+                subText: i18n("Screen lock inhibited. Click to stop")
                 onClicked: trayModel.screenLockInhibited = false
             }
         }
@@ -455,8 +527,8 @@ PlasmoidItem {
             PillArea {
                 id: dndMouse
                 active: !root.expanded
-                mainText: "Ne pas déranger"
-                subText: "Les notifications vont dans la liste, sans s'afficher. Clic : arrêter"
+                mainText: i18n("Do not disturb")
+                subText: i18n("Notifications go to the list without popups. Click to stop")
                 onClicked: doNotDisturb.toggle()
             }
         }
@@ -490,8 +562,8 @@ PlasmoidItem {
             PillArea {
                 id: notifPillMouse
                 active: !root.expanded
-                mainText: "Notifications"
-                subText: notificationsModel.notifCount + " notification(s)"
+                mainText: i18n("Notifications")
+                subText: i18n("%1 notification(s)", notificationsModel.notifCount)
                 onClicked: root.toggleView("notifications")
             }
         }
@@ -517,7 +589,7 @@ PlasmoidItem {
             PillArea {
                 id: dateMouse
                 active: !root.expanded
-                mainText: "Calendrier"
+                mainText: i18n("Calendar")
                 subText: Qt.formatDate(root.currentTime, "dddd d MMMM yyyy")
                 onClicked: root.toggleView("calendar")
             }
@@ -564,7 +636,7 @@ PlasmoidItem {
                 id: sysMouse
                 active: !root.expanded
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                mainText: "Paramètres rapides"
+                mainText: i18n("Quick settings")
                 subText: root.batteryLabel
                 onClicked: function(mouse) {
                     if (mouse.button === Qt.MiddleButton) root.toggleMute()
@@ -582,7 +654,7 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: popupRoot
         implicitWidth: 376
-        implicitHeight: root.activeView === "quicksettings" ? qsView.desiredHeight : (root.activeView === "calendar" ? calView.desiredHeight : (root.activeView === "media" ? 250 : (root.activeView === "phonehub" ? 360 : 410)))
+        implicitHeight: root.activeView === "quicksettings" ? qsView.desiredHeight : (root.activeView === "calendar" ? calView.desiredHeight : (root.activeView === "activities" ? activitiesView.desiredHeight : (root.activeView === "media" ? 250 : (root.activeView === "phonehub" ? 360 : 410))))
         Layout.minimumWidth: 360
         Layout.minimumHeight: implicitHeight
         Layout.maximumHeight: implicitHeight
@@ -672,6 +744,18 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 14
             visible: root.activeView === "tote"
+            onCloseRequested: root.expanded = false
+        }
+
+        ActivitiesView {
+            id: activitiesView
+            anchors.fill: parent
+            anchors.margins: 14
+            visible: root.activeView === "activities"
+            shown: root.expanded && visible
+            activityModel: activityModel
+            activityCount: root.activityCount
+            currentActivityId: taskActivityInfo.currentActivity
             onCloseRequested: root.expanded = false
         }
     }
@@ -773,7 +857,7 @@ PlasmoidItem {
                             Text {
                                 Layout.fillWidth: true
                                 textFormat: Text.PlainText
-                                text: (model.summary || model.applicationName || "Notification") + "  •  maintenant"
+                                text: i18n("%1  •  now", model.summary || model.applicationName || i18n("Notification"))
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
                                 color: Kromish.Theme.text

@@ -55,7 +55,7 @@ class Menu(dbus.service.Object):
     def GetLayout(self, parent, _depth, _names):
         """The whole menu, or one submenu."""
         submenu = entry(2, "Plus", entry(3, "Dans le sous-menu"))
-        return 1, submenu if parent == 2 else entry(0, "", entry(1, "Ouvrir"), submenu, entry(4, "Quitter"))
+        return 1, submenu if parent == 2 else entry(0, "", entry(1, "Open"), submenu, entry(4, "Quit"))
 
     @dbus.service.method(MENU, in_signature="i", out_signature="b")
     def AboutToShow(self, _number):

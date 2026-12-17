@@ -89,7 +89,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Activer Phone Hub"
+                text: i18n("Enable Phone Hub")
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 color: Kromish.Theme.text
@@ -97,7 +97,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Connectez votre téléphone via KDE Connect pour partager vos fichiers, recevoir vos notifications et localiser votre appareil."
+                text: i18n("Connect your phone via KDE Connect to share files, receive notifications, and locate your device.")
                 font.pixelSize: 12
                 color: Kromish.Theme.textSecondary
                 wrapMode: Text.WordWrap
@@ -115,7 +115,7 @@ Item {
                     color: Kromish.Theme.primary
                     Text {
                         anchors.centerIn: parent
-                        text: "Commencer"
+                        text: i18n("Get started")
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         color: Kromish.Theme.primaryText
@@ -155,7 +155,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         textFormat: Text.PlainText
-                        text: name || "Téléphone"
+                        text: name || i18n("Phone")
                         font.pixelSize: 15
                         font.weight: Font.Medium
                         color: Kromish.Theme.text
@@ -222,9 +222,9 @@ Item {
 
                     Repeater {
                         model: [
-                            { label: "Localiser", sub: "Faire sonner", icon: "phone", cmd: "kdeconnect-cli -d " + deviceId + " --ring" },
-                            { label: "Messages", sub: "SMS", icon: "captions", cmd: "kdeconnect-sms &" },
-                            { label: "Ping", sub: "Tester", icon: "quickshare", cmd: "kdeconnect-cli -d " + deviceId + " --ping" }
+                            { label: i18n("Locate"), sub: i18n("Ring device"), icon: "phone", cmd: "kdeconnect-cli -d " + deviceId + " --ring" },
+                            { label: i18n("Messages"), sub: i18n("SMS"), icon: "captions", cmd: "kdeconnect-sms &" },
+                            { label: i18n("Ping"), sub: i18n("Test"), icon: "quickshare", cmd: "kdeconnect-cli -d " + deviceId + " --ping" }
                         ]
                         delegate: ColumnLayout {
                             required property var modelData
@@ -272,8 +272,8 @@ Item {
                         ChromeIcons { name: "tote"; size: 18; color: Kromish.Theme.primary }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 1
-                            Text { text: "Parcourir les fichiers"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
-                            Text { text: "Ouvrir dans Dolphin (SFTP)"; font.pixelSize: 11; color: Kromish.Theme.textMuted }
+                            Text { text: i18n("Browse files"); font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
+                            Text { text: i18n("Open in Dolphin (SFTP)"); font.pixelSize: 11; color: Kromish.Theme.textMuted }
                         }
                         ChromeIcons { name: "forward"; size: 15; color: Kromish.Theme.textSecondary }
                     }
@@ -296,7 +296,7 @@ Item {
                         anchors.centerIn: parent
                         spacing: 8
                         ChromeIcons { name: "clipboard"; size: 15; color: Kromish.Theme.primary }
-                        Text { text: "Envoyer le presse-papiers"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.text }
+                        Text { text: i18n("Send clipboard"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.text }
                     }
                     MouseArea {
                         id: clipSendMouse
@@ -315,8 +315,8 @@ Item {
                         ChromeIcons { name: "quickshare"; size: 18; color: Kromish.Theme.primary }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 1
-                            Text { text: "Partager un fichier"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
-                            Text { textFormat: Text.PlainText; text: "Envoyer vers " + (name || "l'appareil"); font.pixelSize: 11; color: Kromish.Theme.textMuted }
+                            Text { text: i18n("Share a file"); font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
+                            Text { textFormat: Text.PlainText; text: i18n("Send to %1", name || i18n("device")); font.pixelSize: 11; color: Kromish.Theme.textMuted }
                         }
                         ChromeIcons { name: "forward"; size: 15; color: Kromish.Theme.textSecondary }
                     }

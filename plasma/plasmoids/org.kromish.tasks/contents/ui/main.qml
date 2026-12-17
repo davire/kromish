@@ -624,10 +624,10 @@ PlasmoidItem {
         // The entries never change, only their text and visibility: the dialog asks for its size at any
         // moment, and Qt crashes when a layout is measured while its items are being replaced.
         function labelOf(entry) {
-            if (entry === "new") return "Nouvelle fenêtre"
-            if (entry === "pin") return isLauncher ? "Retirer de l'étagère" : "Épingler à l'étagère"
-            if (entry === "signal") return root.isSignaled(launcherUrl) ? "Ne plus signaler" : "Signaler en rouge"
-            return entry === "info" ? "Informations" : "Fermer"
+            if (entry === "new") return i18n("New window")
+            if (entry === "pin") return isLauncher ? i18n("Unpin from shelf") : i18n("Pin to shelf")
+            if (entry === "signal") return root.isSignaled(launcherUrl) ? i18n("Clear highlight") : i18n("Highlight in red")
+            return entry === "info" ? i18n("Information") : i18n("Close")
         }
 
         function iconOf(entry) {

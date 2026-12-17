@@ -171,7 +171,7 @@ PlasmoidItem {
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
-                            text: "Rechercher des applis, fichiers, calculs (KRunner)..."
+                            text: i18n("Search apps, files, calculations (KRunner)...")
                             color: root.isDark ? "#9AA0A6" : "#5F6368"
                             font.pixelSize: 13
                             visible: !searchField.text
@@ -213,7 +213,7 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     Text {
                         Layout.fillWidth: true
-                        text: "Reprendre où vous avez arrêté"
+                        text: i18n("Pick up where you left off")
                         font.pixelSize: 12
                         font.weight: Font.Medium
                         color: root.isDark ? "#9AA0A6" : "#444746"
@@ -617,7 +617,7 @@ PlasmoidItem {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: "Ouvrir"
+                            text: i18n("Open")
                             font.pixelSize: 12
                             font.weight: Font.Medium
                             color: root.isDark ? "#E3E3E3" : "#1F1F1F"
@@ -658,7 +658,7 @@ PlasmoidItem {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: appContextMenu.targetPinned ? "Retirer de l'étagère" : "Épingler à l'étagère"
+                            text: appContextMenu.targetPinned ? i18n("Unpin from shelf") : i18n("Pin to shelf")
                             font.pixelSize: 12
                             color: root.isDark ? "#E3E3E3" : "#1F1F1F"
                             elide: Text.ElideRight

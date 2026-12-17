@@ -62,6 +62,25 @@ install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.launcher" "org.kromish.la
 install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.statusarea" "org.kromish.statusarea"
 install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.tasks" "org.kromish.tasks"
 
+if [ -d "$REPO_DIR/po" ]; then
+    echo "==> Installing translations..."
+    LOCALE_BASE="${XDG_DATA_HOME:-$HOME/.local/share}/locale"
+    for lang_dir in "$REPO_DIR/po"/*; do
+        [ -d "$lang_dir" ] || continue
+        lang="$(basename "$lang_dir")"
+        mkdir -p "$LOCALE_BASE/$lang/LC_MESSAGES"
+        for po in "$lang_dir"/*.po; do
+            [ -e "$po" ] || continue
+            mo="$LOCALE_BASE/$lang/LC_MESSAGES/$(basename "$po" .po).mo"
+            if command -v msgfmt >/dev/null 2>&1; then
+                msgfmt -o "$mo" "$po"
+            else
+                python3 "$REPO_DIR/scripts/compile_po.py" "$po" "$mo"
+            fi
+        done
+    done
+fi
+
 if [[ "${1:-}" == "--apply" ]]; then
     echo "==> Applying Kromish Light theme & layout..."
     plasma-apply-colorscheme KromishLight || true

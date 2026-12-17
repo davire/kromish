@@ -46,7 +46,7 @@ Item {
     property bool focusSetDnd: false
     property int focusSecondsLeft: 25 * 60
     property string focusSelectedTask: ""
-    property var focusTasks: ["Travail concentré", "Lecture", "Révisions"]
+    property var focusTasks: [i18n("Deep work"), i18n("Reading"), i18n("Review")]
     property string quickShareMode: "contacts" // devices, contacts, hidden
     property bool quickShareVisibleAll: false
     property bool quickShareEnabled: true
@@ -55,20 +55,20 @@ Item {
     property bool castAvailable: false
     property var activeNetworks: ({ wired: "", wifi: "" })
     readonly property string networkTitle: {
-        if (activeNetworks.wired && activeNetworks.wifi) return "Filaire + Wi-Fi"
+        if (activeNetworks.wired && activeNetworks.wifi) return i18n("Wired + Wi-Fi")
         if (activeNetworks.wifi) return activeNetworks.wifi
-        if (activeNetworks.wired) return "Filaire"
-        return wifiEnabled ? "Wi-Fi" : "Désactivé"
+        if (activeNetworks.wired) return i18n("Wired")
+        return wifiEnabled ? "Wi-Fi" : i18n("Off")
     }
     readonly property string networkSubtitle: {
-        if (!wifiEnabled) return "Appuyer pour activer"
-        if (!activeNetworks.wired && !activeNetworks.wifi) return "Non connecté"
-        if (nmStatus.connectivity === NM.NetworkManager.Limited || nmStatus.connectivity === NM.NetworkManager.Portal) return "Pas d'accès à Internet"
-        return activeNetworks.wired && activeNetworks.wifi ? activeNetworks.wifi : "Connecté"
+        if (!wifiEnabled) return i18n("Tap to enable")
+        if (!activeNetworks.wired && !activeNetworks.wifi) return i18n("Not connected")
+        if (nmStatus.connectivity === NM.NetworkManager.Limited || nmStatus.connectivity === NM.NetworkManager.Portal) return i18n("No internet access")
+        return activeNetworks.wired && activeNetworks.wifi ? activeNetworks.wifi : i18n("Connected")
     }
     property var selectedCastDevice: null
     property int batteryPercent: 100
-    property string batteryLabel: "Batterie pleine"
+    property string batteryLabel: i18n("Battery full")
 
     function refreshVpn() {
         if (trayModel && trayModel.listVpnConnections) {
@@ -276,7 +276,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
-                            text: "Capture\nd'écran"
+                            text: i18n("Screen\ncapture")
                             font.pixelSize: 10
                             lineHeight: 0.95
                             color: Kromish.Theme.text
@@ -314,7 +314,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
-                            text: "Ne pas\ndéranger"
+                            text: i18n("Do not\ndisturb")
                             font.pixelSize: 10
                             lineHeight: 0.95
                             color: qsRoot.doNotDisturb.active ? qsRoot.accentFg : Kromish.Theme.text
@@ -363,7 +363,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: qsRoot.btPowered ? "Activé" : "Désactivé"
+                            text: qsRoot.btPowered ? i18n("On") : i18n("Off")
                             font.pixelSize: 11
                             color: qsRoot.btPowered ? qsRoot.accentFg : Kromish.Theme.textSecondary
                             opacity: 0.85
@@ -411,7 +411,7 @@ Item {
                         spacing: 1
                         Text {
                             Layout.fillWidth: true
-                            text: "Caster l'écran"
+                            text: i18n("Cast screen")
                             font.pixelSize: 13
                             font.weight: Font.Medium
                             color: Kromish.Theme.text
@@ -419,7 +419,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: qsRoot.castDevices.length > 0 ? (qsRoot.castDevices.length + (qsRoot.castDevices.length > 1 ? " appareils" : " appareil")) : "Aucun appareil"
+                            text: qsRoot.castDevices.length > 0 ? (qsRoot.castDevices.length > 1 ? i18n("%1 devices", qsRoot.castDevices.length) : i18n("%1 device", qsRoot.castDevices.length)) : i18n("No devices")
                             font.pixelSize: 11
                             color: Kromish.Theme.textSecondary
                             elide: Text.ElideRight
@@ -462,7 +462,7 @@ Item {
                         spacing: 1
                         Text {
                             Layout.fillWidth: true
-                            text: "Sans distractions"
+                            text: i18n("Focus")
                             font.pixelSize: 13
                             font.weight: Font.Medium
                             color: qsRoot.focusRunning ? qsRoot.accentFg : Kromish.Theme.text
@@ -470,7 +470,7 @@ Item {
                         }
                         Text {
                             visible: qsRoot.focusRunning
-                            text: Math.floor(qsRoot.focusSecondsLeft / 60) + " min restantes"
+                            text: i18n("%1 min left", Math.floor(qsRoot.focusSecondsLeft / 60))
                             font.pixelSize: 11
                             color: qsRoot.accentFg
                         }
@@ -523,7 +523,7 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: qsRoot.quickShareEnabled ? "Contacts" : "Désactivé"
+                            text: qsRoot.quickShareEnabled ? i18n("Contacts") : i18n("Off")
                             font.pixelSize: 11
                             color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.textSecondary
                         }
@@ -577,7 +577,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             textFormat: Text.PlainText
-                            text: qsRoot.activeVpn ? qsRoot.activeVpn.name : "Déconnecté"
+                            text: qsRoot.activeVpn ? qsRoot.activeVpn.name : i18n("Disconnected")
                             font.pixelSize: 11
                             color: qsRoot.vpnConnected ? qsRoot.accentFg : Kromish.Theme.textSecondary
                             elide: Text.ElideRight
@@ -699,9 +699,9 @@ Item {
 
             Repeater {
                 model: [
-                    { id: "power-saver", label: "Économe" },
-                    { id: "balanced", label: "Équilibré" },
-                    { id: "performance", label: "Performance" }
+                    { id: "power-saver", label: i18n("Power saver") },
+                    { id: "balanced", label: i18n("Balanced") },
+                    { id: "performance", label: i18n("Performance") }
                 ]
                 delegate: Rectangle {
                     required property var modelData
@@ -735,11 +735,11 @@ Item {
         ChoiceBar {
             visible: qsRoot.powerMenuOpen
             choices: {
-                var list = [{ label: "Verrouiller", run: () => sessionMgmt.lock() }]
-                if (sessionMgmt.canSuspend) list.push({ label: "Veille", run: () => sessionMgmt.suspend() })
-                list.push({ label: "Déconnecter", run: () => sessionMgmt.requestLogout() })
-                list.push({ label: "Redémarrer", run: () => sessionMgmt.requestReboot() })
-                list.push({ label: "Éteindre", run: () => sessionMgmt.requestShutdown() })
+                var list = [{ label: i18n("Lock"), run: () => sessionMgmt.lock() }]
+                if (sessionMgmt.canSuspend) list.push({ label: i18n("Sleep"), run: () => sessionMgmt.suspend() })
+                list.push({ label: i18n("Sign out"), run: () => sessionMgmt.requestLogout() })
+                list.push({ label: i18n("Restart"), run: () => sessionMgmt.requestReboot() })
+                list.push({ label: i18n("Shut down"), run: () => sessionMgmt.requestShutdown() })
                 return list
             }
             onChosen: function(choice) {
@@ -751,10 +751,10 @@ Item {
         ChoiceBar {
             visible: qsRoot.awakeMenuOpen
             choices: [
-                { label: "1 h", minutes: 60 },
-                { label: "2 h", minutes: 120 },
-                { label: "4 h", minutes: 240 },
-                { label: "Sans limite", minutes: 0 }
+                { label: i18n("1 h"), minutes: 60 },
+                { label: i18n("2 h"), minutes: 120 },
+                { label: i18n("4 h"), minutes: 240 },
+                { label: i18n("Indefinite"), minutes: 0 }
             ]
             onChosen: function(choice) {
                 qsRoot.awakeMenuOpen = false
@@ -808,7 +808,7 @@ Item {
                     }
                     Text {
                         id: caffLbl
-                        text: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? (isNaN(qsRoot.trayModel.screenLockUntil) ? "Écran débloqué" : "Jusqu'à " + Qt.formatTime(qsRoot.trayModel.screenLockUntil, "HH:mm")) : "Garder allumé"
+                        text: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? (isNaN(qsRoot.trayModel.screenLockUntil) ? i18n("Screen unlocked") : i18n("Until %1", Qt.formatTime(qsRoot.trayModel.screenLockUntil, "HH:mm"))) : i18n("Keep awake")
                         font.pixelSize: 11
                         font.weight: Font.Medium
                         color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentFg : Kromish.Theme.textSecondary
@@ -865,7 +865,7 @@ Item {
         visible: qsRoot.subpage === "audio"
 
         SubpageHeader {
-            title: "Audio"
+            title: i18n("Audio")
             onBackClicked: qsRoot.subpage = "main"
             onSettingsClicked: {
                 qsRoot.closeRequested()
@@ -883,7 +883,7 @@ Item {
                 anchors.margins: 16
                 spacing: 10
 
-                Text { text: "Sortie"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
+                Text { text: i18n("Output"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
                 ListView {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(110, contentHeight)
@@ -919,7 +919,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 textFormat: Text.PlainText
-                                text: model.Description || "Haut-parleur"
+                                text: model.Description || i18n("Speaker")
                                 font.pixelSize: 12
                                 font.weight: isDefault ? Font.Medium : Font.Normal
                                 color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
@@ -941,7 +941,7 @@ Item {
                     }
                 }
 
-                Text { text: "Entrée"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
+                Text { text: i18n("Input"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
                 ListView {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(110, contentHeight)
@@ -977,7 +977,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 textFormat: Text.PlainText
-                                text: model.Description || "Micro"
+                                text: model.Description || i18n("Microphone")
                                 font.pixelSize: 12
                                 font.weight: isDefault ? Font.Medium : Font.Normal
                                 color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
@@ -1012,7 +1012,7 @@ Item {
         visible: qsRoot.subpage === "display"
 
         SubpageHeader {
-            title: "Écran"
+            title: i18n("Display")
             onBackClicked: qsRoot.subpage = "main"
             onSettingsClicked: {
                 qsRoot.closeRequested()
@@ -1037,8 +1037,8 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
-                        Text { text: "Éclairage nocturne"; font.pixelSize: 13; font.weight: Font.Medium; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
-                        Text { text: Brightness.NightLightInhibitor.inhibited ? "Désactivé" : "Activé"; font.pixelSize: 11; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.textSecondary }
+                        Text { text: i18n("Night Light"); font.pixelSize: 13; font.weight: Font.Medium; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: Brightness.NightLightInhibitor.inhibited ? i18n("Off") : i18n("On"); font.pixelSize: 11; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.textSecondary }
                     }
                 }
                 MouseArea {
@@ -1061,8 +1061,8 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
-                        Text { text: "Thème sombre"; font.pixelSize: 13; font.weight: Font.Medium; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
-                        Text { text: Brightness.DarkModeControl.darkMode ? "Activé" : "Désactivé"; font.pixelSize: 11; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.textSecondary }
+                        Text { text: i18n("Dark theme"); font.pixelSize: 13; font.weight: Font.Medium; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: Brightness.DarkModeControl.darkMode ? i18n("On") : i18n("Off"); font.pixelSize: 11; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.textSecondary }
                     }
                 }
                 MouseArea {
@@ -1120,7 +1120,7 @@ Item {
         visible: qsRoot.subpage === "network"
 
         SubpageHeader {
-            title: "Réseau"
+            title: i18n("Network")
             onBackClicked: qsRoot.subpage = "main"
             onSettingsClicked: {
                 qsRoot.closeRequested()
@@ -1160,7 +1160,7 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: qsRoot.trayModel.wifiScanning ? "Recherche de réseaux…" : "Réseaux disponibles"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
+                    Text { Layout.fillWidth: true; text: qsRoot.trayModel.wifiScanning ? i18n("Scanning networks…") : i18n("Available networks"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
                     Rectangle {
                         Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
                         color: wifiRefMouse.containsMouse ? Kromish.Theme.control : "transparent"
@@ -1175,7 +1175,7 @@ Item {
 
                 Text {
                     visible: !qsRoot.wifiEnabled
-                    text: "Wi-Fi désactivé"
+                    text: i18n("Wi-Fi is off")
                     font.pixelSize: 13
                     color: Kromish.Theme.textMuted
                 }
@@ -1218,7 +1218,7 @@ Item {
                                     elide: Text.ElideRight
                                 }
                                 Text {
-                                    text: modelData.active ? "Connecté" : (modelData.secured ? "Sécurisé • " + modelData.signal + "%" : modelData.signal + "%")
+                                    text: modelData.active ? i18n("Connected") : (modelData.secured ? i18n("Secured • %1%", modelData.signal) : modelData.signal + "%")
                                     font.pixelSize: 11
                                     color: modelData.active ? Kromish.Theme.success : Kromish.Theme.textMuted
                                 }
@@ -1276,7 +1276,7 @@ Item {
                 anchors.rightMargin: 16
                 spacing: 12
                 ChromeIcons { name: "bluetooth"; size: 20; color: Kromish.Theme.text }
-                Text { Layout.fillWidth: true; text: qsRoot.btPowered ? "Activé" : "Désactivé"; font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
+                Text { Layout.fillWidth: true; text: qsRoot.btPowered ? i18n("On") : i18n("Off"); font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
                 PillSwitch {
                     checked: qsRoot.btPowered
                     onToggled: BluezQt.Manager.bluetoothBlocked = qsRoot.btPowered
@@ -1294,7 +1294,7 @@ Item {
                 anchors.margins: 16
                 spacing: 10
                 Text {
-                    text: "+  Associer un nouvel appareil"
+                    text: i18n("+  Pair new device")
                     font.pixelSize: 13
                     font.weight: Font.Medium
                     color: qsRoot.accentPrimary
@@ -1319,7 +1319,7 @@ Item {
                         spacing: 10
                         ChromeIcons { name: "bluetooth"; size: 16; color: model.Connected ? qsRoot.accentPrimary : Kromish.Theme.textSecondary }
                         Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: model.Name || "Appareil"; font.pixelSize: 13; color: Kromish.Theme.text }
-                        Text { text: model.Connected ? "Connecté" : ""; font.pixelSize: 11; color: Kromish.Theme.success }
+                        Text { text: model.Connected ? i18n("Connected") : ""; font.pixelSize: 11; color: Kromish.Theme.success }
                     }
                 }
             }
@@ -1335,7 +1335,7 @@ Item {
         visible: qsRoot.subpage === "focus"
 
         SubpageHeader {
-            title: "Sans distractions"
+            title: i18n("Focus")
             showSettings: false
             onBackClicked: qsRoot.subpage = "main"
         }
@@ -1355,7 +1355,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 2
                     Text { text: "Sans distractions"; font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
-                    Text { text: "Ajoutez une durée et une tâche"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
+                    Text { text: i18n("Add a duration and a task"); font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                 }
                 Rectangle {
                     Layout.preferredWidth: 92
@@ -1364,7 +1364,7 @@ Item {
                     color: qsRoot.accentPrimary
                     Text {
                         anchors.centerIn: parent
-                        text: qsRoot.focusRunning ? "Arrêter" : "Démarrer"
+                        text: qsRoot.focusRunning ? i18n("Stop") : i18n("Start")
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         color: Kromish.Theme.primaryText
@@ -1402,11 +1402,11 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Horloge"; font.pixelSize: 12; color: Kromish.Theme.textSecondary }
+                    Text { text: i18n("Timer"); font.pixelSize: 12; color: Kromish.Theme.textSecondary }
                     Text {
                         text: qsRoot.focusRunning
                               ? Math.floor(qsRoot.focusSecondsLeft / 60) + ":" + String(qsRoot.focusSecondsLeft % 60).padStart(2, "0")
-                              : qsRoot.focusMinutes + " minutes"
+                              : i18n("%1 minutes", qsRoot.focusMinutes)
                         font.pixelSize: 20
                         font.weight: Font.Medium
                         color: Kromish.Theme.text
@@ -1414,7 +1414,7 @@ Item {
                     Text {
                         text: {
                             var endMs = Date.now() + (qsRoot.focusRunning ? qsRoot.focusSecondsLeft * 1000 : qsRoot.focusMinutes * 60000)
-                            return "Jusqu'à " + Qt.formatTime(new Date(endMs), "HH:mm")
+                            return i18n("Until %1", Qt.formatTime(new Date(endMs), "HH:mm"))
                         }
                         font.pixelSize: 11
                         color: Kromish.Theme.textMuted
@@ -1481,7 +1481,7 @@ Item {
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
-                            text: "À quoi souhaitez-vous donner la priorité ?"
+                            text: i18n("What would you like to focus on?")
                             font.pixelSize: 11
                             color: Kromish.Theme.textMuted
                             visible: !focusTaskInput.text
@@ -1549,7 +1549,7 @@ Item {
             color: Kromish.Theme.card
             RowLayout {
                 anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
-                Text { Layout.fillWidth: true; text: qsRoot.quickShareEnabled ? "Activé" : "Désactivé"; font.pixelSize: 14; color: Kromish.Theme.text }
+                Text { Layout.fillWidth: true; text: qsRoot.quickShareEnabled ? i18n("On") : i18n("Off"); font.pixelSize: 14; color: Kromish.Theme.text }
                 PillSwitch { checked: qsRoot.quickShareEnabled; onToggled: qsRoot.quickShareEnabled = !qsRoot.quickShareEnabled }
             }
         }
@@ -1563,9 +1563,9 @@ Item {
                 anchors.fill: parent; anchors.margins: 16; spacing: 12
                 Repeater {
                     model: [
-                        { id: "devices", title: "Vos appareils", sub: "Seulement vos appareils connectés" },
-                        { id: "contacts", title: "Contacts", sub: "Seulement vos contacts approuvés" },
-                        { id: "hidden", title: "Masqué", sub: "Personne ne peut partager avec vous" }
+                        { id: "devices", title: i18n("Your devices"), sub: i18n("Only your own devices") },
+                        { id: "contacts", title: i18n("Contacts"), sub: i18n("Only your approved contacts") },
+                        { id: "hidden", title: i18n("Hidden"), sub: i18n("No one can share with you") }
                     ]
                     delegate: Item {
                         required property var modelData
@@ -1600,8 +1600,8 @@ Item {
                     spacing: 10
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 1
-                        Text { text: "Visible par tous"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
-                        Text { text: "Pendant 10 min"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
+                        Text { text: i18n("Visible to everyone"); font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
+                        Text { text: i18n("For 10 minutes"); font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                     }
                     PillSwitch {
                         checked: qsRoot.quickShareVisibleAll
@@ -1622,7 +1622,7 @@ Item {
         visible: qsRoot.subpage === "cast"
 
         SubpageHeader {
-            title: "Caster l'écran"
+            title: i18n("Cast screen")
             showSettings: false
             onBackClicked: qsRoot.subpage = "main"
         }
@@ -1639,7 +1639,7 @@ Item {
 
                 Text {
                     visible: qsRoot.castDevices.length === 0
-                    text: "Aucun récepteur Cast détecté sur le réseau local.\nUtilisez Chrome ou Chromium pour caster un onglet ou l'écran."
+                    text: i18n("No Cast receiver found on the local network.\nUse Chrome or Chromium to cast a tab or your screen.")
                     font.pixelSize: 13
                     color: Kromish.Theme.textSecondary
                     wrapMode: Text.WordWrap
@@ -1696,7 +1696,7 @@ Item {
                             }
 
                             Text {
-                                text: "Prêt"
+                                text: i18n("Ready")
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
                                 color: qsRoot.accentPrimary
@@ -1736,7 +1736,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 textFormat: Text.PlainText
-                                text: qsRoot.selectedCastDevice ? ("Prêt pour " + qsRoot.selectedCastDevice.name) : ""
+                                text: qsRoot.selectedCastDevice ? i18n("Ready for %1", qsRoot.selectedCastDevice.name) : ""
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
                                 color: qsRoot.accentFg
@@ -1744,7 +1744,7 @@ Item {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "VLC → Lecture → Rendu"
+                                text: i18n("VLC → Playback → Renderer")
                                 font.pixelSize: 11
                                 color: Kromish.Theme.textSecondary
                                 elide: Text.ElideRight
@@ -1759,7 +1759,7 @@ Item {
                             Text {
                                 id: vlcBtnLbl
                                 anchors.centerIn: parent
-                                text: "Ouvrir VLC"
+                                text: i18n("Open VLC")
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
                                 color: Kromish.Theme.primaryText
@@ -1780,7 +1780,7 @@ Item {
 
                 Text {
                     visible: qsRoot.castDevices.length > 0 && qsRoot.selectedCastDevice === null
-                    text: "Découverte mDNS (_googlecast._tcp) · Sélectionnez un appareil"
+                    text: i18n("mDNS discovery (_googlecast._tcp) · Select a device")
                     font.pixelSize: 11
                     color: Kromish.Theme.textMuted
                     elide: Text.ElideRight
@@ -1858,7 +1858,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     textFormat: Text.PlainText
-                                    text: (modelData.active ? "Connecté" : "Déconnecté") + " (" + (modelData.type || "vpn") + ")"
+                                    text: (modelData.active ? i18n("Connected") : i18n("Disconnected")) + " (" + (modelData.type || "vpn") + ")"
                                     font.pixelSize: 11
                                     color: modelData.active ? qsRoot.accentPrimary : Kromish.Theme.textMuted
                                     elide: Text.ElideRight
@@ -1866,7 +1866,7 @@ Item {
                             }
 
                             Text {
-                                text: modelData.active ? "Déconnecter" : "Connecter"
+                                text: modelData.active ? i18n("Disconnect") : i18n("Connect")
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
                                 color: modelData.active ? Kromish.Theme.danger : qsRoot.accentPrimary

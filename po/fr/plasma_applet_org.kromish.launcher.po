@@ -1,0 +1,20 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr\n"
+
+msgid "Search apps, files, calculations (KRunner)..."
+msgstr "Rechercher des applis, fichiers, calculs (KRunner)..."
+
+msgid "Pick up where you left off"
+msgstr "Reprendre où vous avez arrêté"
+
+msgid "Open"
+msgstr "Ouvrir"
+
+msgid "Unpin from shelf"
+msgstr "Retirer de l'étagère"
+
+msgid "Pin to shelf"
+msgstr "Épingler à l'étagère"

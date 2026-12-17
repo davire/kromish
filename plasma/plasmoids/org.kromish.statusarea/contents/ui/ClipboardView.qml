@@ -110,7 +110,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: clipRoot.search === "" ? "Presse-papiers" : "Recherche : " + clipRoot.search
+                text: clipRoot.search === "" ? i18n("Clipboard") : i18n("Search: %1", clipRoot.search)
                 textFormat: Text.PlainText
                 elide: Text.ElideLeft
                 font.pixelSize: 15
@@ -127,7 +127,7 @@ Item {
                 Text {
                     id: clearText
                     anchors.centerIn: parent
-                    text: "Tout effacer"
+                    text: i18n("Clear all")
                     font.pixelSize: 12
                     font.weight: Font.Medium
                     color: Kromish.Theme.primary
@@ -155,7 +155,7 @@ Item {
                 Text {
                     id: allLbl
                     anchors.centerIn: parent
-                    text: "Tout (" + historyModel.sourceCount + ")"
+                    text: i18n("All (%1)", historyModel.sourceCount)
                     font.pixelSize: 12
                     font.weight: Font.Medium
                     color: !historyModel.starredOnly ? Kromish.Theme.accentText : Kromish.Theme.textSecondary
@@ -175,7 +175,7 @@ Item {
                 Text {
                     id: favLbl
                     anchors.centerIn: parent
-                    text: "★ Favoris (" + historyModel.starredCount + ")"
+                    text: i18n("★ Favorites (%1)", historyModel.starredCount)
                     font.pixelSize: 12
                     font.weight: Font.Medium
                     color: historyModel.starredOnly ? Kromish.Theme.accentText : Kromish.Theme.textSecondary
@@ -197,9 +197,9 @@ Item {
             Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            text: clipRoot.search !== "" ? "Aucun résultat" : historyModel.starredOnly
-                  ? "Aucun favori enregistré (cliquez ☆ sur un élément)"
-                  : "Aucun élément dans le presse-papiers"
+            text: clipRoot.search !== "" ? i18n("No results") : historyModel.starredOnly
+                  ? i18n("No favorites saved (click ☆ on an item)")
+                  : i18n("No items in clipboard")
             font.pixelSize: 13
             color: Kromish.Theme.textMuted
             wrapMode: Text.WordWrap
@@ -248,7 +248,7 @@ Item {
                         textFormat: Text.PlainText
                         text: {
                             var d = (model.display || "").trim()
-                            return d.length > 0 ? d : "[Image / Contenu binaire]"
+                            return d.length > 0 ? d : i18n("[Image / Binary content]")
                         }
                         font.pixelSize: 13
                         color: (model.display || "").trim().length > 0 ? Kromish.Theme.text : Kromish.Theme.textMuted

@@ -73,7 +73,7 @@ ListView {
             }
 
             Text {
-                text: row.modelData.minimized ? "Réduite · " + row.modelData.desktop : row.modelData.desktop
+                text: row.modelData.minimized ? i18n("Minimized · %1", row.modelData.desktop) : row.modelData.desktop
                 textFormat: Text.PlainText
                 font.pixelSize: 11
                 color: Kromish.Theme.textSecondary

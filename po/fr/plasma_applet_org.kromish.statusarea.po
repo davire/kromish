@@ -1,0 +1,588 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr\n"
+
+msgid "Jan"
+msgstr "janv."
+
+msgid "Feb"
+msgstr "févr."
+
+msgid "Mar"
+msgstr "mars"
+
+msgid "Apr"
+msgstr "avr."
+
+msgid "May"
+msgstr "mai"
+
+msgid "Jun"
+msgstr "juin"
+
+msgid "Jul"
+msgstr "juil."
+
+msgid "Aug"
+msgstr "août"
+
+msgid "Sep"
+msgstr "sept."
+
+msgid "Oct"
+msgstr "oct."
+
+msgid "Nov"
+msgstr "nov."
+
+msgid "Dec"
+msgstr "déc."
+
+msgid "AC power"
+msgstr "Secteur"
+
+msgid "Battery full"
+msgstr "Batterie pleine"
+
+msgid "%1 % - %2:%3 until full"
+msgstr "%1 % - %2:%3 avant charge complète"
+
+msgid "%1 % - %2:%3 remaining"
+msgstr "%1 % - %2:%3 restantes"
+
+msgid "%1 % (charging)"
+msgstr "%1 % (en charge)"
+
+msgid "%1 %"
+msgstr "%1 %"
+
+msgid "Activities"
+msgstr "Activités"
+
+msgid "Activity: %1"
+msgstr "Activité : %1"
+
+msgid "Scroll to switch · Click to manage"
+msgstr "Molette pour changer · Clic pour gérer"
+
+msgid "Click to manage activities"
+msgstr "Clic pour gérer les activités"
+
+msgid "Status tray icons"
+msgstr "Icônes de la barre d'état"
+
+msgid "%1 background app(s)"
+msgstr "%1 application(s) en arrière-plan"
+
+msgid "Recent and pinned files"
+msgstr "Fichiers récents et épinglés"
+
+msgid "Input methods"
+msgstr "Modes de saisie"
+
+msgid "Active layout: %1"
+msgstr "Disposition active : %1"
+
+msgid "Media player"
+msgstr "Lecteur multimédia"
+
+msgid "Playback controls"
+msgstr "Contrôles de lecture"
+
+msgid "Clipboard"
+msgstr "Presse-papiers"
+
+msgid "History and favorites"
+msgstr "Historique et favoris"
+
+msgid "KDE Connect devices"
+msgstr "Appareils KDE Connect"
+
+msgid "Screen kept awake"
+msgstr "Écran gardé allumé"
+
+msgid "Screen kept awake until %1"
+msgstr "Écran gardé allumé jusqu'à %1"
+
+msgid "Screen lock inhibited. Click to stop"
+msgstr "Il ne se verrouille plus. Clic : arrêter"
+
+msgid "Do not disturb"
+msgstr "Ne pas déranger"
+
+msgid "Notifications go to the list without popups. Click to stop"
+msgstr "Les notifications vont dans la liste, sans s'afficher. Clic : arrêter"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "%1 notification(s)"
+msgstr "%1 notification(s)"
+
+msgid "Calendar"
+msgstr "Calendrier"
+
+msgid "Quick settings"
+msgstr "Paramètres rapides"
+
+msgid "Notification"
+msgstr "Notification"
+
+msgid "%1  •  now"
+msgstr "%1  •  maintenant"
+
+msgid "Background apps"
+msgstr "Applications en arrière-plan"
+
+msgid "No background apps"
+msgstr "Aucune application en arrière-plan"
+
+msgid "Left click: open  •  Right click: menu  •  ☆: pin to shelf"
+msgstr "Clic gauche : ouvrir  •  Clic droit : menu  •  ☆ : épingler sur la barre"
+
+msgid "Media controls"
+msgstr "Contrôles multimédias"
+
+msgid "No media playing"
+msgstr "Aucun média en cours de lecture"
+
+msgid "Media"
+msgstr "Média"
+
+msgid "Pinned files"
+msgstr "Fichiers épinglés"
+
+msgid "You can pin important files from the suggested files list below (click ☆)."
+msgstr "Vous pouvez épingler des fichiers importants depuis la liste des fichiers suggérés ci-dessous (cliquez ☆)."
+
+msgid "Suggested files"
+msgstr "Fichiers suggérés"
+
+msgid "Search: %1"
+msgstr "Recherche : %1"
+
+msgid "Clear all"
+msgstr "Tout effacer"
+
+msgid "All (%1)"
+msgstr "Tout (%1)"
+
+msgid "★ Favorites (%1)"
+msgstr "★ Favoris (%1)"
+
+msgid "No results"
+msgstr "Aucun résultat"
+
+msgid "No favorites saved (click ☆ on an item)"
+msgstr "Aucun favori enregistré (cliquez ☆ sur un élément)"
+
+msgid "No items in clipboard"
+msgstr "Aucun élément dans le presse-papiers"
+
+msgid "[Image / Binary content]"
+msgstr "[Image / Contenu binaire]"
+
+msgid "now"
+msgstr "maintenant"
+
+msgid "%1 m"
+msgstr "%1 m"
+
+msgid "%1 h"
+msgstr "%1 h"
+
+msgid "%1 d"
+msgstr "%1 j"
+
+msgid "No notifications"
+msgstr "Aucune notification"
+
+msgid "System"
+msgstr "Système"
+
+msgid "%1 copied"
+msgstr "%1 copié"
+
+msgid "Emoji or Unicode (e.g. heart, 2764)..."
+msgstr "Émoji ou Unicode (ex: heart, 2764)..."
+
+msgid "Recent"
+msgstr "Récents"
+
+msgid "Quick emojis"
+msgstr "Raccourcis"
+
+msgid "No characters found"
+msgstr "Aucun caractère trouvé"
+
+msgid "Loading Unicode table..."
+msgstr "Chargement de la table Unicode..."
+
+msgid "Keyboard layout"
+msgstr "Carte des touches"
+
+msgid "Enable Phone Hub"
+msgstr "Activer Phone Hub"
+
+msgid "Connect your phone via KDE Connect to share files, receive notifications, and locate your device."
+msgstr "Connectez votre téléphone via KDE Connect pour partager vos fichiers, recevoir vos notifications et localiser votre appareil."
+
+msgid "Get started"
+msgstr "Commencer"
+
+msgid "Phone"
+msgstr "Téléphone"
+
+msgid "Locate"
+msgstr "Localiser"
+
+msgid "Ring device"
+msgstr "Faire sonner"
+
+msgid "Messages"
+msgstr "Messages"
+
+msgid "SMS"
+msgstr "SMS"
+
+msgid "Ping"
+msgstr "Ping"
+
+msgid "Test"
+msgstr "Tester"
+
+msgid "Browse files"
+msgstr "Parcourir les fichiers"
+
+msgid "Open in Dolphin (SFTP)"
+msgstr "Ouvrir dans Dolphin (SFTP)"
+
+msgid "Send clipboard"
+msgstr "Envoyer le presse-papiers"
+
+msgid "Share a file"
+msgstr "Partager un fichier"
+
+msgid "Send to %1"
+msgstr "Envoyer vers %1"
+
+msgid "device"
+msgstr "l'appareil"
+
+msgid "January"
+msgstr "janvier"
+
+msgid "February"
+msgstr "février"
+
+msgid "March"
+msgstr "mars"
+
+msgid "April"
+msgstr "avril"
+
+msgid "June"
+msgstr "juin"
+
+msgid "July"
+msgstr "juillet"
+
+msgid "August"
+msgstr "août"
+
+msgid "September"
+msgstr "septembre"
+
+msgid "October"
+msgstr "octobre"
+
+msgid "November"
+msgstr "novembre"
+
+msgid "December"
+msgstr "décembre"
+
+msgid "New Year's Day"
+msgstr "Jour de l'an"
+
+msgid "Labour Day"
+msgstr "Fête du Travail"
+
+msgid "Victory Day"
+msgstr "Victoire 1945"
+
+msgid "Bastille Day"
+msgstr "Fête nationale"
+
+msgid "Assumption"
+msgstr "Assomption"
+
+msgid "All Saints' Day"
+msgstr "Toussaint"
+
+msgid "Armistice Day"
+msgstr "Armistice 1918"
+
+msgid "Winter Solstice"
+msgstr "Solstice d'hiver"
+
+msgid "Christmas"
+msgstr "Noël"
+
+msgid "New Year's Eve"
+msgstr "Réveillon de la Saint-Sylvestre"
+
+msgid "Today"
+msgstr "Aujourd'hui"
+
+msgid "Saved timezones"
+msgstr "Fuseaux horaires enregistrés"
+
+msgid "Add (e.g. America/New_York)..."
+msgstr "Ajouter (ex: America/New_York)..."
+
+msgid "All day"
+msgstr "Journée"
+
+msgctxt "Monday"
+msgid "M"
+msgstr "L"
+
+msgctxt "Tuesday"
+msgid "T"
+msgstr "M"
+
+msgctxt "Wednesday"
+msgid "W"
+msgstr "M"
+
+msgctxt "Thursday"
+msgid "T"
+msgstr "J"
+
+msgctxt "Friday"
+msgid "F"
+msgstr "V"
+
+msgctxt "Saturday"
+msgid "S"
+msgstr "S"
+
+msgctxt "Sunday"
+msgid "S"
+msgstr "D"
+
+msgid "Deep work"
+msgstr "Travail concentré"
+
+msgid "Reading"
+msgstr "Lecture"
+
+msgid "Review"
+msgstr "Révisions"
+
+msgid "Wired + Wi-Fi"
+msgstr "Filaire + Wi-Fi"
+
+msgid "Wired"
+msgstr "Filaire"
+
+msgid "Off"
+msgstr "Désactivé"
+
+msgid "Tap to enable"
+msgstr "Appuyer pour activer"
+
+msgid "Not connected"
+msgstr "Non connecté"
+
+msgid "No internet access"
+msgstr "Pas d'accès à Internet"
+
+msgid "Connected"
+msgstr "Connecté"
+
+msgid "Screen\ncapture"
+msgstr "Capture\nd'écran"
+
+msgid "Do not\ndisturb"
+msgstr "Ne pas\ndéranger"
+
+msgid "On"
+msgstr "Activé"
+
+msgid "Cast screen"
+msgstr "Caster l'écran"
+
+msgid "%1 devices"
+msgstr "%1 appareils"
+
+msgid "%1 device"
+msgstr "%1 appareil"
+
+msgid "No devices"
+msgstr "Aucun appareil"
+
+msgid "Focus"
+msgstr "Sans distractions"
+
+msgid "%1 min left"
+msgstr "%1 min restantes"
+
+msgid "Contacts"
+msgstr "Contacts"
+
+msgid "Disconnected"
+msgstr "Déconnecté"
+
+msgid "Power saver"
+msgstr "Économe"
+
+msgid "Balanced"
+msgstr "Équilibré"
+
+msgid "Performance"
+msgstr "Performance"
+
+msgid "Lock"
+msgstr "Verrouiller"
+
+msgid "Sleep"
+msgstr "Veille"
+
+msgid "Sign out"
+msgstr "Déconnecter"
+
+msgid "Restart"
+msgstr "Redémarrer"
+
+msgid "Shut down"
+msgstr "Éteindre"
+
+msgid "1 h"
+msgstr "1 h"
+
+msgid "2 h"
+msgstr "2 h"
+
+msgid "4 h"
+msgstr "4 h"
+
+msgid "Indefinite"
+msgstr "Sans limite"
+
+msgid "Screen unlocked"
+msgstr "Écran débloqué"
+
+msgid "Until %1"
+msgstr "Jusqu'à %1"
+
+msgid "Keep awake"
+msgstr "Garder allumé"
+
+msgid "Audio"
+msgstr "Audio"
+
+msgid "Output"
+msgstr "Sortie"
+
+msgid "Speaker"
+msgstr "Haut-parleur"
+
+msgid "Input"
+msgstr "Entrée"
+
+msgid "Microphone"
+msgstr "Micro"
+
+msgid "Display"
+msgstr "Écran"
+
+msgid "Night Light"
+msgstr "Éclairage nocturne"
+
+msgid "Dark theme"
+msgstr "Thème sombre"
+
+msgid "Network"
+msgstr "Réseau"
+
+msgid "Scanning networks…"
+msgstr "Recherche de réseaux…"
+
+msgid "Available networks"
+msgstr "Réseaux disponibles"
+
+msgid "Wi-Fi is off"
+msgstr "Wi-Fi désactivé"
+
+msgid "Secured • %1%"
+msgstr "Sécurisé • %1%"
+
+msgid "+  Pair new device"
+msgstr "+  Associer un nouvel appareil"
+
+msgid "Add a duration and a task"
+msgstr "Ajoutez une durée et une tâche"
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "Start"
+msgstr "Démarrer"
+
+msgid "Timer"
+msgstr "Horloge"
+
+msgid "%1 minutes"
+msgstr "%1 minutes"
+
+msgid "What would you like to focus on?"
+msgstr "À quoi souhaitez-vous donner la priorité ?"
+
+msgid "Your devices"
+msgstr "Vos appareils"
+
+msgid "Only your own devices"
+msgstr "Seulement vos appareils connectés"
+
+msgid "Only your approved contacts"
+msgstr "Seulement vos contacts approuvés"
+
+msgid "Hidden"
+msgstr "Masqué"
+
+msgid "No one can share with you"
+msgstr "Personne ne peut partager avec vous"
+
+msgid "Visible to everyone"
+msgstr "Visible par tous"
+
+msgid "For 10 minutes"
+msgstr "Pendant 10 min"
+
+msgid "No Cast receiver found on the local network.\nUse Chrome or Chromium to cast a tab or your screen."
+msgstr "Aucun récepteur Cast détecté sur le réseau local.\nUtilisez Chrome ou Chromium pour caster un onglet ou l'écran."
+
+msgid "Ready"
+msgstr "Prêt"
+
+msgid "Ready for %1"
+msgstr "Prêt pour %1"
+
+msgid "VLC → Playback → Renderer"
+msgstr "VLC → Lecture → Rendu"
+
+msgid "Open VLC"
+msgstr "Ouvrir VLC"
+
+msgid "mDNS discovery (_googlecast._tcp) · Select a device"
+msgstr "Découverte mDNS (_googlecast._tcp) · Sélectionnez un appareil"
+
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+msgid "Connect"
+msgstr "Connecter"

@@ -40,7 +40,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Applications en arrière-plan"
+                text: i18n("Background apps")
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 color: Kromish.Theme.text
@@ -64,7 +64,7 @@ Item {
             Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            text: "Aucune application en arrière-plan"
+            text: i18n("No background apps")
             font.pixelSize: 13
             color: Kromish.Theme.textMuted
         }
@@ -220,7 +220,7 @@ Item {
         }
 
         Text {
-            text: trayRoot.hint || "Clic gauche : ouvrir  •  Clic droit : menu  •  ☆ : épingler sur la barre"
+            text: trayRoot.hint || i18n("Left click: open  •  Right click: menu  •  ☆: pin to shelf")
             font.pixelSize: 11
             color: Kromish.Theme.textMuted
             horizontalAlignment: Text.AlignHCenter

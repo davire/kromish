@@ -151,7 +151,7 @@ Rectangle {
             win.check(hovered.toolTip.containsMouse && hovered.toolTip.active && hovered.toolTip.mainText === "KCalc",
                 "hovering an icon gives the name of its app")
 
-            chooseInMenu("kcalc", "Épingler à l'étagère")
+            chooseInMenu("kcalc", "Pin to shelf")
             win.check(win.isSeparated() && win.positionOf("kcalc") === 3, "a newly pinned app joins the end of the pinned zone")
 
             var item = bar.items.itemAt(win.positionOf("kcalc"))
@@ -170,7 +170,7 @@ Rectangle {
             }
             win.check(bound, "each icon acts on its own task after reordering")
 
-            chooseInMenu("kcalc", "Informations")
+            chooseInMenu("kcalc", "Information")
             wait(1800)
             win.check(bar.info.visible && bar.infoContent.running, "the information popup shows the running process")
             win.check(bar.infoContent.cpuPercent >= 0, "its CPU load is measured")
@@ -178,12 +178,12 @@ Rectangle {
             bar.info.visible = false
             wait(300)
 
-            chooseInMenu("kcalc", "Retirer de l'étagère")
+            chooseInMenu("kcalc", "Unpin from shelf")
             win.check(win.isSeparated() && !win.isPinned(win.positionOf("kcalc")), "an unpinned app leaves the pinned zone")
 
             bar.tasks.requestAddLauncher("applications:org.kde.kcalc.desktop")
             wait(600)
-            chooseInMenu("kcalc", "Retirer de l'étagère")
+            chooseInMenu("kcalc", "Unpin from shelf")
             win.check(win.isSeparated() && !win.isPinned(win.positionOf("kcalc")), "so does an app that was pinned in every activity")
 
             compare(win.failures, 0)

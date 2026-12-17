@@ -29,14 +29,14 @@ Item {
     }
 
     function relativeTime(createdDate) {
-        if (!createdDate || isNaN(createdDate.getTime())) return "maintenant"
+        if (!createdDate || isNaN(createdDate.getTime())) return i18n("now")
         var diffSec = Math.max(0, Math.floor((nowTime.getTime() - createdDate.getTime()) / 1000))
-        if (diffSec < 60) return "maintenant"
+        if (diffSec < 60) return i18n("now")
         var mins = Math.floor(diffSec / 60)
-        if (mins < 60) return mins + " m"
+        if (mins < 60) return i18n("%1 m", mins)
         var hrs = Math.floor(mins / 60)
-        if (hrs < 24) return hrs + " h"
-        return Math.floor(hrs / 24) + " j"
+        if (hrs < 24) return i18n("%1 h", hrs)
+        return i18n("%1 d", Math.floor(hrs / 24))
     }
 
     ColumnLayout {
@@ -49,7 +49,7 @@ Item {
             Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            text: "Aucune notification"
+            text: i18n("No notifications")
             font.pixelSize: 14
             color: Kromish.Theme.textMuted
         }
@@ -69,7 +69,7 @@ Item {
                 required property var model
 
                 property bool cardExpanded: false
-                readonly property string appName: model.applicationName || "Système"
+                readonly property string appName: model.applicationName || i18n("System")
                 readonly property string appIcon: model.applicationIconName || "notifications"
                 readonly property string cardSummary: model.summary || ""
                 readonly property string cardBody: model.body || ""
@@ -220,7 +220,7 @@ Item {
                 Text {
                     id: clearLabel
                     anchors.centerIn: parent
-                    text: "Tout effacer"
+                    text: i18n("Clear all")
                     font.pixelSize: 13
                     font.weight: Font.Medium
                     color: Kromish.Theme.primary

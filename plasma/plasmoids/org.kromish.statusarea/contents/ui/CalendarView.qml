@@ -59,8 +59,8 @@ Item {
         : Math.min(600, Math.max(360, Math.ceil(calHeader.implicitHeight + 10 + calNormalCol.implicitHeight + 32)))
 
     readonly property var monthNames: [
-        "janvier", "février", "mars", "avril", "mai", "juin",
-        "juillet", "août", "septembre", "octobre", "novembre", "décembre"
+        i18n("January"), i18n("February"), i18n("March"), i18n("April"), i18n("May"), i18n("June"),
+        i18n("July"), i18n("August"), i18n("September"), i18n("October"), i18n("November"), i18n("December")
     ]
 
     readonly property var presetTimeZones: [
@@ -132,16 +132,16 @@ Item {
     }
 
     readonly property var fixedHolidays: ({
-        "1-1": "Jour de l'an",
-        "5-1": "Fête du Travail",
-        "5-8": "Victoire 1945",
-        "7-14": "Fête nationale",
-        "8-15": "Assomption",
-        "11-1": "Toussaint",
-        "11-11": "Armistice 1918",
-        "12-21": "Solstice d'hiver",
-        "12-25": "Noël",
-        "12-31": "Réveillon de la Saint-Sylvestre"
+        "1-1": i18n("New Year's Day"),
+        "5-1": i18n("Labour Day"),
+        "5-8": i18n("Victory Day"),
+        "7-14": i18n("Bastille Day"),
+        "8-15": i18n("Assumption"),
+        "11-1": i18n("All Saints' Day"),
+        "11-11": i18n("Armistice Day"),
+        "12-21": i18n("Winter Solstice"),
+        "12-25": i18n("Christmas"),
+        "12-31": i18n("New Year's Eve")
     })
 
     function eventsFor(year, month, day, rev) {
@@ -164,7 +164,7 @@ Item {
     }
 
     function formatSelectedDayTitle() {
-        if (isSameDay(selectedDate, nowDate)) return "Aujourd'hui"
+        if (isSameDay(selectedDate, nowDate)) return i18n("Today")
         return selectedDate.getDate() + " " + monthNames[selectedDate.getMonth()]
     }
 
@@ -246,7 +246,7 @@ Item {
             visible: calRoot.editingTimezones
 
             Text {
-                text: "Fuseaux horaires enregistrés"
+                text: i18n("Saved timezones")
                 font.pixelSize: 13
                 font.weight: Font.Medium
                 color: Kromish.Theme.textSecondary
@@ -277,7 +277,7 @@ Item {
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
-                            text: "Ajouter (ex: America/New_York)..."
+                            text: i18n("Add (e.g. America/New_York)...")
                             font.pixelSize: 12
                             color: Kromish.Theme.textMuted
                             visible: !customTzInput.text
@@ -404,7 +404,7 @@ Item {
                             }
 
                             Text {
-                                text: ev && ev.isAllDay ? "Journée" : (ev && ev.startDateTime ? Qt.formatTime(ev.startDateTime, "HH:mm") : "")
+                                text: ev && ev.isAllDay ? i18n("All day") : (ev && ev.startDateTime ? Qt.formatTime(ev.startDateTime, "HH:mm") : "")
                                 font.pixelSize: 11
                                 color: Kromish.Theme.textMuted
                             }
@@ -419,7 +419,10 @@ Item {
                 columns: 7
                 uniformCellWidths: true
                 Repeater {
-                    model: ["L", "M", "M", "J", "V", "S", "D"]
+                    model: [
+                        i18nc("Monday", "M"), i18nc("Tuesday", "T"), i18nc("Wednesday", "W"),
+                        i18nc("Thursday", "T"), i18nc("Friday", "F"), i18nc("Saturday", "S"), i18nc("Sunday", "S")
+                    ]
                     delegate: Text {
                         required property string modelData
                         Layout.fillWidth: true

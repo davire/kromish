@@ -34,16 +34,16 @@ ColumnLayout {
     readonly property var details: {
         var rows = []
         if (running) {
-            rows.push({ label: "Processeur", value: cpuPercent < 0 ? "Mesure…" : cpuPercent.toLocaleString(Qt.locale(), "f", 1) + " %" })
-            rows.push({ label: "Mémoire", value: formatMemory(process.memoryKiB) })
-            rows.push({ label: "Ouverte depuis", value: formatDuration(process.elapsedSeconds) })
-            rows.push({ label: "Processus", value: "PID " + pid + (process.processCount > 1 ? "  (" + process.processCount + " au total)" : "") })
+            rows.push({ label: i18n("CPU"), value: cpuPercent < 0 ? i18n("Measuring…") : cpuPercent.toLocaleString(Qt.locale(), "f", 1) + " %" })
+            rows.push({ label: i18n("Memory"), value: formatMemory(process.memoryKiB) })
+            rows.push({ label: i18n("Running for"), value: formatDuration(process.elapsedSeconds) })
+            rows.push({ label: i18n("Process"), value: "PID " + pid + (process.processCount > 1 ? i18n("  (%1 total)", process.processCount) : "") })
         } else if (windows.length === 0) {
-            rows.push({ label: "État", value: "Non lancée" })
+            rows.push({ label: i18n("State"), value: i18n("Not running") })
         }
-        rows.push({ label: "Étagère", value: pinned ? "Épinglée" : "Non épinglée" })
-        if (process.executable || process.command) rows.push({ label: "Programme", value: process.executable || process.command })
-        if (launcherUrl) rows.push({ label: "Lanceur", value: launcherUrl.replace(/^applications:/, "").replace(/^file:\/\//, "") })
+        rows.push({ label: i18n("Shelf"), value: pinned ? i18n("Pinned") : i18n("Unpinned") })
+        if (process.executable || process.command) rows.push({ label: i18n("Command"), value: process.executable || process.command })
+        if (launcherUrl) rows.push({ label: i18n("Launcher"), value: launcherUrl.replace(/^applications:/, "").replace(/^file:\/\//, "") })
         return rows
     }
 
@@ -52,16 +52,16 @@ ColumnLayout {
 
     function formatMemory(kib) {
         var mib = kib / 1024
-        return mib >= 1024 ? (mib / 1024).toLocaleString(Qt.locale(), "f", 1) + " Gio" : Math.round(mib) + " Mio"
+        return mib >= 1024 ? (mib / 1024).toLocaleString(Qt.locale(), "f", 1) + " GiB" : Math.round(mib) + " MiB"
     }
 
     function formatDuration(seconds) {
         var minutes = Math.floor(seconds / 60)
-        if (minutes < 1) return "moins d'une minute"
-        if (minutes < 60) return minutes + " min"
+        if (minutes < 1) return i18n("less than a minute")
+        if (minutes < 60) return i18n("%1 min", minutes)
         var hours = Math.floor(minutes / 60)
-        if (hours < 24) return hours + " h " + String(minutes % 60).padStart(2, "0")
-        return Math.floor(hours / 24) + " j " + (hours % 24) + " h"
+        if (hours < 24) return i18n("%1 h %2", hours, String(minutes % 60).padStart(2, "0"))
+        return i18n("%1 d %2 h", Math.floor(hours / 24), hours % 24)
     }
 
     // windowList: as returned by windowsOf() in main.qml
@@ -155,7 +155,7 @@ ColumnLayout {
             spacing: 6
 
             Text {
-                text: infoRoot.windows.length > 1 ? infoRoot.windows.length + " fenêtres" : "1 fenêtre"
+                text: infoRoot.windows.length > 1 ? i18n("%1 windows", infoRoot.windows.length) : i18n("1 window")
                 font.pixelSize: 12
                 font.weight: Font.Medium
                 color: infoRoot.mutedColor

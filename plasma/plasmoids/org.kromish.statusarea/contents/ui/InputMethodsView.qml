@@ -76,14 +76,14 @@ Item {
             spacing: 8
             Text {
                 Layout.fillWidth: true
-                text: "Modes de saisie"
+                text: i18n("Input methods")
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 color: Kromish.Theme.text
             }
             Text {
                 visible: inputRoot.copiedChar !== ""
-                text: inputRoot.copiedChar + " copié"
+                text: i18n("%1 copied", inputRoot.copiedChar)
                 font.pixelSize: 11
                 font.weight: Font.Medium
                 color: Kromish.Theme.primary
@@ -199,7 +199,7 @@ Item {
                     Text {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
-                        text: "Émoji ou Unicode (ex: heart, 2764)..."
+                        text: i18n("Emoji or Unicode (e.g. heart, 2764)...")
                         font.pixelSize: 12
                         color: Kromish.Theme.textMuted
                         visible: !charSearchInput.text
@@ -254,7 +254,7 @@ Item {
 
                         Text {
                             visible: inputRoot.getRecentEmojis().length > 0
-                            text: "Récents"
+                            text: i18n("Recent")
                             font.pixelSize: 11
                             font.weight: Font.Medium
                             color: Kromish.Theme.textSecondary
@@ -281,7 +281,7 @@ Item {
                         }
 
                         Text {
-                            text: "Raccourcis"
+                            text: i18n("Quick emojis")
                             font.pixelSize: 11
                             font.weight: Font.Medium
                             color: Kromish.Theme.textSecondary
@@ -315,7 +315,7 @@ Item {
 
                         Text {
                             visible: inputRoot.searchResults.length === 0
-                            text: inputHelper.ready ? "Aucun caractère trouvé" : "Chargement de la table Unicode..."
+                            text: inputHelper.ready ? i18n("No characters found") : i18n("Loading Unicode table...")
                             font.pixelSize: 12
                             color: Kromish.Theme.textMuted
                         }
@@ -377,7 +377,7 @@ Item {
                 Text {
                     id: keymapLbl
                     anchors.centerIn: parent
-                    text: "Carte des touches"
+                    text: i18n("Keyboard layout")
                     font.pixelSize: 12
                     font.weight: Font.Medium
                     color: Kromish.Theme.text

@@ -51,7 +51,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Contrôles multimédias"
+                text: i18n("Media controls")
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 color: Kromish.Theme.text
@@ -115,7 +115,7 @@ Item {
             Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            text: "Aucun média en cours de lecture"
+            text: i18n("No media playing")
             font.pixelSize: 13
             color: Kromish.Theme.textMuted
         }
@@ -169,7 +169,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             textFormat: Text.PlainText
-                            text: mediaRoot.player ? (mediaRoot.player.track || mediaRoot.player.identity || "Média") : ""
+                            text: mediaRoot.player ? (mediaRoot.player.track || mediaRoot.player.identity || i18n("Media")) : ""
                             font.pixelSize: 14
                             font.weight: Font.Medium
                             color: Kromish.Theme.text

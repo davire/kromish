@@ -199,7 +199,7 @@ Item {
             spacing: 10
 
             Text {
-                text: "Fichiers épinglés"
+                text: i18n("Pinned files")
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 color: Kromish.Theme.text
@@ -209,7 +209,7 @@ Item {
             Text {
                 visible: toteRoot.getPinnedFiles().length === 0
                 Layout.fillWidth: true
-                text: "Vous pouvez épingler des fichiers importants depuis la liste des fichiers suggérés ci-dessous (cliquez ☆)."
+                text: i18n("You can pin important files from the suggested files list below (click ☆).")
                 font.pixelSize: 12
                 color: Kromish.Theme.textSecondary
                 wrapMode: Text.WordWrap
@@ -247,7 +247,7 @@ Item {
                 visible: recentDocsModel.count > 0
                 Text {
                     Layout.fillWidth: true
-                    text: "Fichiers suggérés"
+                    text: i18n("Suggested files")
                     font.pixelSize: 13
                     font.weight: Font.Medium
                     color: Kromish.Theme.textSecondary

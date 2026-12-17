@@ -1210,17 +1210,17 @@ bool TrayModel::phoneCharging(const QString &deviceId) const
 
 QString TrayModel::formatFileOpenedTime(const QString &urlOrPath) const
 {
-    if (urlOrPath.isEmpty()) return QStringLiteral("Ouvert récemment");
+    if (urlOrPath.isEmpty()) return QStringLiteral("Opened recently");
     QString localPath = urlOrPath;
     if (urlOrPath.startsWith(QStringLiteral("file://"))) {
         localPath = QUrl(urlOrPath).toLocalFile();
     }
     QFileInfo fi(localPath);
-    if (!fi.exists()) return QStringLiteral("Ouvert récemment");
+    if (!fi.exists()) return QStringLiteral("Opened recently");
     QDateTime dt = fi.lastRead().isValid() ? fi.lastRead() : fi.lastModified();
-    if (!dt.isValid()) return QStringLiteral("Ouvert récemment");
+    if (!dt.isValid()) return QStringLiteral("Opened recently");
     if (dt.date() == QDate::currentDate()) {
-        return QStringLiteral("Ouvert par vous - ") + dt.toString(QStringLiteral("HH:mm"));
+        return QStringLiteral("Opened by you - ") + dt.toString(QStringLiteral("HH:mm"));
     }
     return QStringLiteral("Ouvert par vous - ") + dt.toString(QStringLiteral("dd/MM HH:mm"));
 }
