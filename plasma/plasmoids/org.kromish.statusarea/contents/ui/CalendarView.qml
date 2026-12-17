@@ -280,7 +280,7 @@ Item {
                             text: "Ajouter (ex: America/New_York)..."
                             font.pixelSize: 12
                             color: Kromish.Theme.textMuted
-                            visible: !customTzInput.text && !customTzInput.activeFocus
+                            visible: !customTzInput.text
                         }
                     }
                     Rectangle {

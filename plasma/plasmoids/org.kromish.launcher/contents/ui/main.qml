@@ -156,7 +156,7 @@ PlasmoidItem {
                             text: "Rechercher des applis, fichiers, calculs (KRunner)..."
                             color: root.isDark ? "#9AA0A6" : "#5F6368"
                             font.pixelSize: 13
-                            visible: !searchField.text && !searchField.activeFocus
+                            visible: !searchField.text
                             elide: Text.ElideRight
                         }
                     }
@@ -281,7 +281,7 @@ PlasmoidItem {
                                     }
                                     Text {
                                         Layout.fillWidth: true
-                                        text: trayHelper.formatFileOpenedTime(docUrl)
+                                        text: index < 4 ? trayHelper.formatFileOpenedTime(docUrl) : ""
                                         font.pixelSize: 11
                                         color: root.isDark ? "#9AA0A6" : "#5F6368"
                                         elide: Text.ElideRight
@@ -526,6 +526,8 @@ PlasmoidItem {
             property var targetActions: []
             property string targetLauncher: "" // "applications:app.desktop"
             readonly property bool targetPinned: shelfPins.launchers.indexOf(targetLauncher) !== -1
+            property real anchorY: 0
+            y: Math.max(8, Math.min(anchorY, fullRoot.height - implicitHeight - 8))
 
             function openFor(idx, name, icon, actionList, launcher, px, py) {
                 targetLauncher = launcher
@@ -543,7 +545,7 @@ PlasmoidItem {
                 }
                 targetActions = clean
                 x = Math.max(8, Math.min(px, fullRoot.width - width - 8))
-                y = Math.max(8, Math.min(py, fullRoot.height - implicitHeight - 8))
+                anchorY = py
                 open()
             }
 

@@ -1505,7 +1505,7 @@ Item {
                             text: "À quoi souhaitez-vous donner la priorité ?"
                             font.pixelSize: 11
                             color: Kromish.Theme.textMuted
-                            visible: !focusTaskInput.text && !focusTaskInput.activeFocus
+                            visible: !focusTaskInput.text
                             elide: Text.ElideRight
                         }
                     }
