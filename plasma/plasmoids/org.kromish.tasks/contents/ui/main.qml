@@ -106,6 +106,12 @@ PlasmoidItem {
             property var iconSource: "application-x-executable"
         }
 
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            onPressed: ctxDialog.visible = false
+        }
+
         RowLayout {
             id: taskRow
             anchors.centerIn: parent
@@ -339,7 +345,10 @@ PlasmoidItem {
         id: ctxOpenTimer
         interval: 40
         repeat: false
-        onTriggered: ctxDialog.visible = true
+        onTriggered: {
+            ctxDialog.visible = true
+            ctxDialog.requestActivate()
+        }
     }
 
     PlasmaCore.Dialog {
