@@ -60,8 +60,13 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Drag & Drop Reordering**:
   - Dragging an icon shows a floating ghost icon following the cursor and a vertical **`|`** drop marker at the target slot.
   - Clamped by zone: unpinned tasks **cannot** be dropped into the pinned zone (and vice versa).
-- **Keyboard Shortcuts (`Meta+&` / `Meta+1`..`9`)**:
-  - Top-row shortcuts starting from the leftmost task (`Meta+&`, `Meta+é`, `Meta+"`, … on AZERTY; `Meta+1`..`Meta+9` on QWERTY) **launch a new instance** (`requestNewInstance`), rather than raising an existing window.
+- **Click on an icon**: shows what exists.
+  - App closed: starts it.
+  - App in the background: brings its window forward, changing virtual desktop if needed. With several windows: the most recent one of the current desktop, else the most recent one elsewhere.
+  - App already in front: a single window is minimized; several windows are **listed** (most recent first, with their desktop; mouse or arrows, Enter, Escape). A second click closes the list.
+  - Middle click: new instance.
+- **Keyboard Shortcuts (`Meta+&`, `Meta+é`, `Meta+"`, … on AZERTY; `Meta+1`..`Meta+9` on QWERTY)**: always start a **new instance**, never raise an existing window.
+  - They follow the **position** on the shelf. Positions of pinned apps are stable: they come from the pinned list and do not move when apps open or close. Unpinned apps come after them.
 - **Right-Click Context Menu**:
   - Single shared ChromeOS-styled `PlasmaCore.Dialog` popup (*Nouvelle fenêtre*, *Épingler / Retirer de l'étagère*, *Informations*, *Fermer*), with deferred reopen (`40ms` timer) when switching between icons.
   - Clicking outside the popup **or anywhere on the bottom panel** closes the menu.
