@@ -80,6 +80,8 @@ Review this document at each development cycle to catch regressions, broken beha
 - **System Tray (`^` Pill & Pinned Pills — `org.kromish.tray`)**:
   - Native C++/Qt6 `StatusNotifierWatcher` + `dbusmenu-qt6` implementation (native KDE `systemtray` removed).
   - `^` pill opens a 3-column ChromeOS card grid with cleaned app names and monochrome icons: plain `#1F1F1F` for single-tone glyphs, **shades of grey** for multi-tone icons so that their inner drawing stays readable (never a solid black shape).
+  - **Colour is the exception**, so that it means something: per icon, with the three-dot button shown when hovering its card (remembered, also on the Shelf); and automatically while an application asks for attention (`NeedsAttention`).
+  - An alerting application appears on the Shelf for as long as the alert lasts, even when not pinned.
   - Users can pin/unpin (`☆`/`★`) specific tray icons onto the Shelf.
   - Listens to `NewIcon` / `NewTitle` / `NewStatus` / `NewToolTip` in real time.
 - **Tote Pill**: Shows *Pinned Files* (`Plasmoid.configuration.pinnedFiles`) + KDE *Suggested Recent Files* (`Kicker.RecentUsageModel.OnlyDocs`) with pin/unpin toggle.
