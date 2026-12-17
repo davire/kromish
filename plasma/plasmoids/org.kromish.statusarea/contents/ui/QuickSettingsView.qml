@@ -949,7 +949,7 @@ Item {
                                 text: model.Description || "Haut-parleur"
                                 font.pixelSize: 12
                                 font.weight: isDefault ? Font.Medium : Font.Normal
-                                color: Kromish.Theme.text
+                                color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
                                 elide: Text.ElideRight
                             }
                             ChromeIcons {
@@ -1007,7 +1007,7 @@ Item {
                                 text: model.Description || "Micro"
                                 font.pixelSize: 12
                                 font.weight: isDefault ? Font.Medium : Font.Normal
-                                color: Kromish.Theme.text
+                                color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
                                 elide: Text.ElideRight
                             }
                             ChromeIcons {
@@ -1060,12 +1060,12 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 14
                     spacing: 10
-                    ChromeIcons { name: "nightlight"; size: 20; color: Kromish.Theme.text }
+                    ChromeIcons { name: "nightlight"; size: 20; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.text }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
-                        Text { text: "Éclairage nocturne"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
-                        Text { text: Brightness.NightLightInhibitor.inhibited ? "Désactivé" : "Activé"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
+                        Text { text: "Éclairage nocturne"; font.pixelSize: 13; font.weight: Font.Medium; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: Brightness.NightLightInhibitor.inhibited ? "Désactivé" : "Activé"; font.pixelSize: 11; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.textSecondary }
                     }
                 }
                 MouseArea {
@@ -1084,12 +1084,12 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 14
                     spacing: 10
-                    ChromeIcons { name: "darkmode"; size: 20; color: Kromish.Theme.text }
+                    ChromeIcons { name: "darkmode"; size: 20; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.text }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
-                        Text { text: "Thème sombre"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
-                        Text { text: Brightness.DarkModeControl.darkMode ? "Activé" : "Désactivé"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
+                        Text { text: "Thème sombre"; font.pixelSize: 13; font.weight: Font.Medium; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: Brightness.DarkModeControl.darkMode ? "Activé" : "Désactivé"; font.pixelSize: 11; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.textSecondary }
                     }
                 }
                 MouseArea {

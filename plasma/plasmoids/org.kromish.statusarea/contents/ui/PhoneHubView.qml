@@ -57,21 +57,21 @@ Item {
                 Rectangle {
                     anchors.centerIn: parent
                     width: 110; height: 80; radius: 16
-                    color: "#D3E3FD"
+                    color: Kromish.Theme.accent
                 }
                 Rectangle {
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: 24
                     width: 56; height: 94; radius: 10
-                    color: "#FFFFFF"
-                    border.width: 2; border.color: "#8AB4F8"
+                    color: Kromish.Theme.card
+                    border.width: 2; border.color: Kromish.Theme.primary
                 }
                 Rectangle {
                     anchors.centerIn: parent
                     anchors.horizontalCenterOffset: -18
                     anchors.verticalCenterOffset: 10
                     width: 64; height: 42; radius: 6
-                    color: "#4285F4"
+                    color: Kromish.Theme.primary
                 }
                 Rectangle {
                     x: 112; y: 12
@@ -209,7 +209,7 @@ Item {
                                 Layout.preferredHeight: 44
                                 radius: 22
                                 color: actBtnMouse.containsMouse ? Kromish.Theme.accent : Kromish.Theme.control
-                                ChromeIcons { anchors.centerIn: parent; name: modelData.icon; size: 18; color: Kromish.Theme.text }
+                                ChromeIcons { anchors.centerIn: parent; name: modelData.icon; size: 18; color: actBtnMouse.containsMouse ? Kromish.Theme.accentText : Kromish.Theme.text }
                                 MouseArea {
                                     id: actBtnMouse
                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

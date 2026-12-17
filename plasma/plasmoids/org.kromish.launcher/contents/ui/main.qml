@@ -167,12 +167,12 @@ PlasmoidItem {
                         Layout.preferredWidth: 24
                         Layout.preferredHeight: 24
                         radius: 12
-                        color: clearMouse.containsMouse ? "#E1E6EC" : "transparent"
+                        color: clearMouse.containsMouse ? KromishTray.Theme.controlHover : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: "✕"
                             font.pixelSize: 12
-                            color: "#444746"
+                            color: KromishTray.Theme.textSecondary
                         }
                         MouseArea {
                             id: clearMouse
