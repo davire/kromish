@@ -138,16 +138,13 @@ PlasmoidItem {
         onLayoutChanged: syncCount()
     }
 
-    PlasmaNM.EnabledConnections { id: nmEnabled }
-    property var activeNetworks: ({ wired: "", wifi: "" })
-    function refreshNetworkState() {
-        if (trayModel) activeNetworks = trayModel.activeNetworks()
+    PlasmaNM.ConnectionIcon { id: connectionIcon }
+    readonly property string networkIconName: {
+        var icon = String(connectionIcon.connectionIcon || "")
+        if (icon.indexOf("wireless") !== -1 && icon.indexOf("disconnected") === -1 && icon.indexOf("unavailable") === -1 && icon.indexOf("off") === -1) return "wifi"
+        if (icon.indexOf("wired") !== -1 && icon.indexOf("disconnected") === -1 && icon.indexOf("unavailable") === -1) return "wired"
+        return "wifi-off"
     }
-    PlasmaNM.NetworkStatus {
-        id: nmStatus
-        onActiveConnectionsChanged: Qt.callLater(root.refreshNetworkState)
-    }
-    Component.onCompleted: Qt.callLater(root.refreshNetworkState)
 
     Kromish.TrayModel {
         id: trayModel
@@ -186,14 +183,32 @@ PlasmoidItem {
     // ========================
     // SHELF STATUS AREA PILLS
     // ========================
-    compactRepresentation: RowLayout {
-        id: shelfRow
-        spacing: 6
+    Kromish.PanelClickWatcher {
+        target: compactRoot
+        active: root.expanded
+        onClickedOutside: root.expanded = false
+    }
+
+    compactRepresentation: Item {
+        id: compactRoot
+        implicitWidth: shelfRow.implicitWidth
+        implicitHeight: shelfRow.implicitHeight
         Layout.fillWidth: false
         Layout.minimumWidth: implicitWidth
         Layout.preferredWidth: implicitWidth
         Layout.maximumWidth: implicitWidth
         Layout.minimumHeight: 36
+
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            onPressed: root.expanded = false
+        }
+
+        RowLayout {
+            id: shelfRow
+            anchors.fill: parent
+            spacing: 6
 
         // Pinned Tray Items (configured via ★ in the ^ popup)
         Repeater {
@@ -530,7 +545,7 @@ PlasmoidItem {
                 }
 
                 ChromeIcons {
-                    name: root.activeNetworks.wifi ? "wifi" : (root.activeNetworks.wired ? "wired" : "wifi-off")
+                    name: root.networkIconName
                     size: 15
                     color: (root.expanded && root.activeView === "quicksettings") ? root.pillActiveFg : root.pillFg
                 }
@@ -557,6 +572,7 @@ PlasmoidItem {
                 }
                 onScrolled: function(steps) { root.changeVolume(steps) }
             }
+        }
         }
     }
 

@@ -22,6 +22,8 @@ qt_add_qml_module(kromishtray
         shelfpins.cpp
         screenlockinhibitor.h
         screenlockinhibitor.cpp
+        panelclickwatcher.h
+        panelclickwatcher.cpp
     QML_FILES
         Theme.qml
 )

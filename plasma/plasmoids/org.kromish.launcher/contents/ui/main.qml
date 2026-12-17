@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
+import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
 import org.kde.milou as Milou
@@ -16,6 +17,7 @@ PlasmoidItem {
 
     preferredRepresentation: compactRepresentation
     readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+    Binding { target: KromishTray.Theme; property: "isDark"; value: root.isDark }
 
     Kicker.RootModel {
         id: rootModel
@@ -44,6 +46,12 @@ PlasmoidItem {
     }
 
     // Circular Kromish Launcher Button on the Shelf
+    KromishTray.PanelClickWatcher {
+        target: compactRoot
+        active: root.expanded
+        onClickedOutside: root.expanded = false
+    }
+
     compactRepresentation: Item {
         id: compactRoot
         implicitWidth: 40
@@ -109,7 +117,16 @@ PlasmoidItem {
         onShownChanged: {
             if (shown) {
                 searchField.text = ""
-                searchField.forceActiveFocus()
+                Qt.callLater(function() { searchField.forceActiveFocus() })
+            }
+        }
+
+        Connections {
+            target: fullRoot.Window.window
+            function onActiveChanged() {
+                if (fullRoot.shown && fullRoot.Window.active) {
+                    searchField.forceActiveFocus()
+                }
             }
         }
 
@@ -142,6 +159,7 @@ PlasmoidItem {
 
                     TextInput {
                         id: searchField
+                        focus: true
                         Layout.fillWidth: true
                         font.pixelSize: 14
                         color: root.isDark ? "#E3E3E3" : "#1F1F1F"
