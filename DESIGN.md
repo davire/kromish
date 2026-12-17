@@ -67,8 +67,10 @@ Review this document at each development cycle to catch regressions, broken beha
   - Middle click: new instance.
 - **Keyboard Shortcuts (`Meta+&`, `Meta+é`, `Meta+"`, … on AZERTY; `Meta+1`..`Meta+9` on QWERTY)**: always start a **new instance**, never raise an existing window.
   - They follow the **position** on the shelf. Positions of pinned apps are stable: they come from the pinned list and do not move when apps open or close. Unpinned apps come after them.
+- **What calls for the user**: an app asking for attention gets an **orange ring**; a click goes straight to the window concerned, on its desktop.
+- **Signalled apps**: *Signaler en rouge* in the context menu outlines the whole Shelf in red while that app is in front. Meant for what must not be confused, such as a production terminal.
 - **Right-Click Context Menu**:
-  - Single shared ChromeOS-styled `PlasmaCore.Dialog` popup (*Nouvelle fenêtre*, *Épingler / Retirer de l'étagère*, *Informations*, *Fermer*), with deferred reopen (`40ms` timer) when switching between icons.
+  - Single shared ChromeOS-styled `PlasmaCore.Dialog` popup (*Nouvelle fenêtre*, *Épingler / Retirer de l'étagère*, *Signaler en rouge*, *Informations*, *Fermer*), with deferred reopen (`40ms` timer) when switching between icons.
   - Clicking outside the popup **or anywhere on the bottom panel** closes the menu.
 - **Task Information Popup (*Informations*)**: windows with their virtual desktop, then CPU and private memory of the whole process tree (refreshed while open), uptime, PID, pin state, executable and launcher.
 - **App Name Tooltip**: hovering an icon shows the name of the app, and nothing else. No window previews. Hidden while dragging or when a menu is open.
@@ -87,7 +89,7 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Tote Pill**: Shows *Pinned Files* (`Plasmoid.configuration.pinnedFiles`) + KDE *Suggested Recent Files* (`Kicker.RecentUsageModel.OnlyDocs`) with pin/unpin toggle.
 - **Input Methods Pill (`FR` / `US`…)**: Displays active layout code, opens layout switcher (`org.kde.keyboard /Layouts`) + emoji picker shortcut (`plasma-emojier`).
 - **Media Pill (`MediaView.qml`)**: Dedicated ChromeOS media pill (replacing hover media tooltips) with album art, track/artist, playback controls, interactive seek bar, and pin toggle (`📌`).
-- **Clipboard Pill (`ClipboardView.qml`)**: opens with **Meta+V** (or the key chosen in System Settings) and works from the keyboard: Up/Down to move, Left/Right to switch between history and favourites, Enter to copy, Delete to remove. ChromeOS-styled clipboard history with **Tout / ★ Favoris** filter and per-card bookmark star (`☆`/`★`).
+- **Clipboard Pill (`ClipboardView.qml`)**: opens with **Meta+V** (or the key chosen in System Settings) and works from the keyboard: Up/Down to move, Left/Right to switch between history and favourites, Enter to copy, Delete to remove. Typing filters the list, without regard to case or accents; Escape clears the search. ChromeOS-styled clipboard history with **Tout / ★ Favoris** filter and per-card bookmark star (`☆`/`★`).
 - **Phone Hub (`PhoneHubView.qml`)**: Integrated with KDE Connect showing device battery/status, ChromeOS quick actions (**Localiser**, **Messages SMS**, **Ping**), and **Parcourir les fichiers**.
 - **Notifications (`NotificationsView.qml` & Floating Toasts)**:
   - Floating ChromeOS toast positioned cleanly **above** the bottom Shelf via `LayerShell` for 5 seconds, then accessible via the reactive counter pill (`notifCount`).
@@ -102,7 +104,8 @@ Review this document at each development cycle to catch regressions, broken beha
 ## 7. Quick Settings (`QuickSettingsView.qml`)
 - **Dynamic Height**: Fits `mainCol.implicitHeight` dynamically with no excess bottom gap and no bottom truncation when optional rows (e.g. VPN) appear.
 - **Battery & Power**: Live battery percentage + remaining/charging time (`XX % - H:MM avant charge complète`), plus **Économe / Équilibré / Performance** power profile selector.
-- **Screen-Lock Inhibition (*Garder allumé / Écran débloqué*)**: Inhibits `org.freedesktop.ScreenSaver` and `org.freedesktop.PowerManagement.Inhibit` and **persists across `plasmashell` restarts / `reinstall.sh`** (`~/.config/kromish-statusarea.conf`).
+- **Volume**: the wheel over the time pill changes it by steps of 5 %, up to 100 %, with Plasma's indicator.
+- **Screen-Lock Inhibition (*Garder allumé*)**: for 1, 2 or 4 hours, or without limit. A **cup on the Shelf** recalls it as long as it lasts, and stops it with a click. Inhibits `org.freedesktop.ScreenSaver` and `org.freedesktop.PowerManagement.Inhibit` and **persists across `plasmashell` restarts / `reinstall.sh`** (`~/.config/kromish-statusarea.conf`).
 - **Subpages**:
   - **Wi-Fi**: Full available network list (signal, lock icon, connect on click via `nmcli`).
   - **Audio**: Selectable Output/Input devices with `✓` and integrated volume bars.
