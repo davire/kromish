@@ -1,3 +1,5 @@
 plugins/*/build/
 tests/.build/
 tests/.out/
+TODO.md
+DEVLOG.md
