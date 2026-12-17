@@ -13,6 +13,11 @@ Item {
     id: calRoot
 
     required property var trayModel
+    property bool shown: false
+
+    onShownChanged: {
+        if (shown) nowDate = new Date()
+    }
 
     PlasmaCalendar.EventPluginsManager {
         id: eventPluginsManager
@@ -71,7 +76,7 @@ Item {
 
     Timer {
         interval: 15000
-        running: calRoot.visible
+        running: calRoot.shown
         repeat: true
         onTriggered: calRoot.nowDate = new Date()
     }

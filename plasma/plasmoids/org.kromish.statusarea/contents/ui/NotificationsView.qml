@@ -13,12 +13,17 @@ Item {
 
     required property var notificationsModel
     required property var opener // NotificationOpener
+    property bool shown: false
     signal closeRequested()
     property date nowTime: new Date()
 
+    onShownChanged: {
+        if (shown) nowTime = new Date()
+    }
+
     Timer {
         interval: 30000
-        running: notifRoot.visible
+        running: notifRoot.shown
         repeat: true
         onTriggered: notifRoot.nowTime = new Date()
     }

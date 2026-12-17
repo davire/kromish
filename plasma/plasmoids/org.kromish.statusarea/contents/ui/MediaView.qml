@@ -11,9 +11,16 @@ Item {
     id: mediaRoot
 
     required property var mprisModel
+    property bool shown: false
     property bool mediaPinned: false
     signal togglePin()
     signal closeRequested()
+
+    onShownChanged: {
+        if (shown && player) {
+            positionSec = (player.position > 0) ? player.position / 1000000.0 : 0
+        }
+    }
 
     readonly property var player: mprisModel ? mprisModel.currentPlayer : null
     readonly property bool isPlaying: player ? (player.playbackStatus === Mpris.PlaybackStatus.Playing) : false
@@ -24,7 +31,7 @@ Item {
 
     Timer {
         interval: 1000
-        running: mediaRoot.visible && mediaRoot.isPlaying && mediaRoot.lengthSec > 0
+        running: mediaRoot.shown && mediaRoot.isPlaying && mediaRoot.lengthSec > 0
         repeat: true
         onTriggered: {
             if (mediaRoot.player) {

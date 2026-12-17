@@ -104,9 +104,10 @@ PlasmoidItem {
 
         property string searchText: ""
         property bool recentExpanded: true
+        readonly property bool shown: root.expanded && visible
 
-        onVisibleChanged: {
-            if (visible) {
+        onShownChanged: {
+            if (shown) {
                 searchField.text = ""
                 searchField.forceActiveFocus()
             }

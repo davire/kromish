@@ -561,6 +561,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 16
             visible: root.activeView === "calendar"
+            shown: root.expanded && visible
             trayModel: trayModel
         }
 
@@ -568,6 +569,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 14
             visible: root.activeView === "notifications"
+            shown: root.expanded && visible
             notificationsModel: notificationsModel
             opener: notificationOpener
             onCloseRequested: root.expanded = false
@@ -602,6 +604,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 14
             visible: root.activeView === "media"
+            shown: root.expanded && visible
             mprisModel: mprisModel
             mediaPinned: root.mediaPinned
             onTogglePin: root.mediaPinned = !root.mediaPinned
