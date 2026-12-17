@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.taskmanager as TaskManager
+import org.kromish.tray as KromishTray
 
 PlasmoidItem {
     id: root
@@ -32,6 +33,16 @@ PlasmoidItem {
 
     TaskManager.ActivityInfo {
         id: activityInfo
+    }
+
+    KromishTray.TrayModel {
+        id: shortcutHelper
+        Component.onCompleted: enableTaskShortcuts()
+        onTaskShortcutTriggered: function(idx) {
+            if (idx >= 0 && idx < tasksModel.count) {
+                tasksModel.requestNewInstance(tasksModel.index(idx, 0))
+            }
+        }
     }
 
     TaskManager.TasksModel {

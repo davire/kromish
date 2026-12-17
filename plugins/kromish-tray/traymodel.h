@@ -98,6 +98,7 @@ public:
     Q_INVOKABLE bool phoneCharging(const QString &deviceId) const;
     Q_INVOKABLE QString formatFileOpenedTime(const QString &urlOrPath) const;
     Q_INVOKABLE void refreshAccentColor();
+    Q_INVOKABLE void enableTaskShortcuts();
 
     QColor accentColor() const { return m_accentColor; }
     QColor accentTextColor() const { return m_accentTextColor; }
@@ -120,6 +121,7 @@ signals:
     void currentLayoutChanged();
     void powerProfileChanged();
     void accentColorChanged();
+    void taskShortcutTriggered(int index);
 
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
@@ -127,6 +129,7 @@ private slots:
     void onItemUpdated();
     void onKeyboardLayoutChanged(uint index);
     void refreshKeyboardLayouts();
+    void onGlobalShortcutPressed(const QString &componentUnique, const QString &shortcutUnique, qlonglong timestamp);
 
 private:
     void registerHost();
@@ -152,4 +155,5 @@ private:
     QColor m_accentTextColor = QColor(QStringLiteral("#041E49"));
     QColor m_accentPrimaryColor = QColor(QStringLiteral("#0B57D0"));
     QFileSystemWatcher m_configWatcher;
+    bool m_taskShortcutsEnabled = false;
 };

@@ -974,3 +974,84 @@ void TrayModel::refreshAccentColor()
         emit accentColorChanged();
     }
 }
+
+void TrayModel::enableTaskShortcuts()
+{
+    if (m_taskShortcutsEnabled) return;
+    m_taskShortcutsEnabled = true;
+
+    auto bus = QDBusConnection::sessionBus();
+
+    // Register AZERTY top-row shortcuts (Meta+&, Meta+é, Meta+", Meta+', Meta+(, Meta+-, Meta+è, Meta+_, Meta+ç)
+    static const Qt::Key azertyKeys[9] = {
+        Qt::Key_Ampersand,
+        Qt::Key_Eacute,
+        Qt::Key_QuoteDbl,
+        Qt::Key_Apostrophe,
+        Qt::Key_ParenLeft,
+        Qt::Key_Minus,
+        Qt::Key_Egrave,
+        Qt::Key_Underscore,
+        Qt::Key_Ccedilla
+    };
+
+    for (int i = 0; i < 9; ++i) {
+        const QString shortcutUnique = QStringLiteral("kromish-task-%1").arg(i + 1);
+        const QString shortcutFriendly = QStringLiteral("Lancer une nouvelle instance de l'appli %1").arg(i + 1);
+        const QStringList actionId = {
+            QStringLiteral("kromish_tasks"),
+            shortcutUnique,
+            QStringLiteral("Kromish Taskbar"),
+            shortcutFriendly
+        };
+
+        QDBusMessage regMsg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.kglobalaccel"),
+            QStringLiteral("/kglobalaccel"),
+            QStringLiteral("org.kde.KGlobalAccel"),
+            QStringLiteral("doRegister"));
+        regMsg << actionId;
+        bus.call(regMsg);
+
+        const int keyCode = QKeyCombination(Qt::MetaModifier, azertyKeys[i]).toCombined();
+        const QList<int> keys = { keyCode };
+        QDBusMessage setMsg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.kglobalaccel"),
+            QStringLiteral("/kglobalaccel"),
+            QStringLiteral("org.kde.KGlobalAccel"),
+            QStringLiteral("setShortcut"));
+        setMsg << actionId << QVariant::fromValue(keys) << uint(0x0);
+        bus.call(setMsg);
+    }
+
+    bus.connect(QStringLiteral("org.kde.kglobalaccel"),
+                QStringLiteral("/component/kromish_tasks"),
+                QStringLiteral("org.kde.kglobalaccel.Component"),
+                QStringLiteral("globalShortcutPressed"),
+                this,
+                SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
+
+    bus.connect(QStringLiteral("org.kde.kglobalaccel"),
+                QStringLiteral("/component/plasmashell"),
+                QStringLiteral("org.kde.kglobalaccel.Component"),
+                QStringLiteral("globalShortcutPressed"),
+                this,
+                SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
+}
+
+void TrayModel::onGlobalShortcutPressed(const QString &componentUnique, const QString &shortcutUnique, qlonglong /*timestamp*/)
+{
+    int idx = -1;
+    if (componentUnique == QLatin1String("kromish_tasks") && shortcutUnique.startsWith(QStringLiteral("kromish-task-"))) {
+        bool ok = false;
+        const int n = shortcutUnique.mid(13).toInt(&ok);
+        if (ok && n >= 1 && n <= 10) idx = n - 1;
+    } else if (componentUnique == QLatin1String("plasmashell") && shortcutUnique.startsWith(QStringLiteral("activate task manager entry "))) {
+        bool ok = false;
+        const int n = shortcutUnique.mid(28).toInt(&ok);
+        if (ok && n >= 1 && n <= 10) idx = n - 1;
+    }
+    if (idx >= 0) {
+        emit taskShortcutTriggered(idx);
+    }
+}
