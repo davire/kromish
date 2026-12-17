@@ -169,6 +169,14 @@ PlasmoidItem {
         trayModel.showVolume(sink.muted ? 0 : wanted)
     }
 
+    function toggleMute() {
+        var sink = PulseAudio.Server.defaultSink
+        if (!sink) return
+        sink.muted = !sink.muted
+        var percent = Math.round(sink.volume / 65536 * 100)
+        trayModel.showVolume(sink.muted ? 0 : percent)
+    }
+
     NotificationOpener {
         id: notificationOpener
         notificationsModel: notificationsModel
@@ -540,9 +548,13 @@ PlasmoidItem {
             PillArea {
                 id: sysMouse
                 active: !root.expanded
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                 mainText: "Paramètres rapides"
                 subText: root.batteryLabel
-                onClicked: root.toggleView("quicksettings")
+                onClicked: function(mouse) {
+                    if (mouse.button === Qt.MiddleButton) root.toggleMute()
+                    else root.toggleView("quicksettings")
+                }
                 onScrolled: function(steps) { root.changeVolume(steps) }
             }
         }
