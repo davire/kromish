@@ -24,6 +24,8 @@ qt_add_qml_module(kromishtray
         screenlockinhibitor.cpp
         panelclickwatcher.h
         panelclickwatcher.cpp
+        thumbnailprovider.h
+        thumbnailprovider.cpp
     QML_FILES
         Theme.qml
 )
