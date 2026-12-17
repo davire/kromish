@@ -720,8 +720,11 @@ PlasmoidItem {
                 Repeater {
                     model: notificationsModel
                     delegate: RowLayout {
+                        id: toastRow
                         required property int index
                         required property var model
+                        readonly property var toastActions: model.actionNames || []
+                        readonly property var toastActionLabels: model.actionLabels || []
                         Layout.fillWidth: true
                         visible: index === toastDialog.targetIndex
                         spacing: 12
@@ -770,6 +773,46 @@ PlasmoidItem {
                                 maximumLineCount: toastDialog.toastExpanded ? 8 : 1
                                 elide: Text.ElideRight
                                 visible: text.length > 0
+                            }
+
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 8
+                                visible: toastRow.toastActions.length > 0
+
+                                Repeater {
+                                    model: toastRow.toastActions.length
+                                    delegate: Rectangle {
+                                        required property int index
+                                        readonly property int actIdx: index
+                                        width: toastActLbl.implicitWidth + 16
+                                        height: 26
+                                        radius: 13
+                                        color: toastActMouse.containsMouse ? Kromish.Theme.hover : "transparent"
+                                        Text {
+                                            id: toastActLbl
+                                            anchors.centerIn: parent
+                                            textFormat: Text.PlainText
+                                            text: (actIdx < toastRow.toastActionLabels.length && toastRow.toastActionLabels[actIdx])
+                                                  ? toastRow.toastActionLabels[actIdx]
+                                                  : toastRow.toastActions[actIdx]
+                                            font.pixelSize: 12
+                                            font.weight: Font.Medium
+                                            color: Kromish.Theme.primary
+                                        }
+                                        MouseArea {
+                                            id: toastActMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                var mIdx = notificationsModel.index(toastRow.index, 0)
+                                                notificationsModel.invokeAction(mIdx, toastRow.toastActions[actIdx])
+                                                toastDialog.visible = false
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
