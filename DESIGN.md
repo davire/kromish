@@ -28,7 +28,7 @@ Review this document at each development cycle to catch regressions, broken beha
 ---
 
 ## 3. Bottom Shelf (Panel)
-- **Floating & Rounded**: `48px` tall floating bottom Shelf (`shelf.floating = true`, `panel-background.svg` with `24px` rounded top corners, `bottomleft`/`bottomright` square).
+- **Floating & Rounded**: `48px` tall floating bottom Shelf with `16px` rounded corners on all sides.
 - **Symmetric Layout**:
   - Left: `org.kromish.launcher`
   - Center: `org.kromish.tasks` filling the space between Launcher and Status Area so left spacing and right spacing (`1` & `2`) are always equal.
@@ -40,7 +40,7 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Shelf Button**: Ring + solid inner circle directly on the Shelf with **no permanent grey background** (accent background only on hover or when open).
 - **Search**: Local **KRunner** search only via `Milou.ResultsView` — **no web search**. Styled inside a rounded `#F8FAFD` / `#282A2E` Material You card with category headers and `#E8F0FE` active pill highlight.
 - **Recent Files (*Reprendre où vous avez arrêté*)**: Populated from KDE recent docs (`Kicker.RecentUsageModel.OnlyDocs`), showing open timestamp (`"Ouvert par vous - HH:MM"` or `dd/MM HH:MM`).
-- **App Grid**: 5-column app grid with ChromeOS-styled right-click context menu (*Ouvrir* + `Kicker` `actionList` actions).
+- **App Grid**: 5-column app grid with ChromeOS-styled right-click context menu (*Ouvrir*, *Épingler à l'étagère* / *Retirer de l'étagère*, then the app's own actions).
 
 ---
 
@@ -79,7 +79,7 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Tote Pill**: Shows *Pinned Files* (`Plasmoid.configuration.pinnedFiles`) + KDE *Suggested Recent Files* (`Kicker.RecentUsageModel.OnlyDocs`) with pin/unpin toggle.
 - **Input Methods Pill (`FR` / `US`…)**: Displays active layout code, opens layout switcher (`org.kde.keyboard /Layouts`) + emoji picker shortcut (`plasma-emojier`).
 - **Media Pill (`MediaView.qml`)**: Dedicated ChromeOS media pill (replacing hover media tooltips) with album art, track/artist, playback controls, interactive seek bar, and pin toggle (`📌`).
-- **Clipboard Pill (`ClipboardView.qml`)**: ChromeOS-styled clipboard history with **Tout / ★ Favoris** filter and per-card bookmark star (`☆`/`★`).
+- **Clipboard Pill (`ClipboardView.qml`)**: opens with **Meta+V** (or the key chosen in System Settings) and works from the keyboard (arrows, Enter, Delete). ChromeOS-styled clipboard history with **Tout / ★ Favoris** filter and per-card bookmark star (`☆`/`★`).
 - **Phone Hub (`PhoneHubView.qml`)**: Integrated with KDE Connect showing device battery/status, ChromeOS quick actions (**Localiser**, **Messages SMS**, **Ping**), and **Parcourir les fichiers**.
 - **Notifications (`NotificationsView.qml` & Floating Toasts)**:
   - Floating ChromeOS toast positioned cleanly **above** the bottom Shelf via `LayerShell` for 5 seconds, then accessible via the reactive counter pill (`notifCount`).

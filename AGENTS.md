@@ -1,40 +1,34 @@
-# AGENTS.md — ChromeOS KDE Plasma 6
+# AGENTS.md — Kromish
 
-Guidance for AI coding agents working on this repository.
+General guidance for AI agents. Details live in the documents below, not here.
 
-## Project Overview
-A KDE Plasma 6 (Qt 6.12 / Plasma 6.8+) theme, Look & Feel package, and custom widget suite reproducing the ChromeOS Material You Light look & feel:
-- `color-schemes/KromishLight.colors`: ChromeOS Material You Light color palette.
-- `plasma/desktoptheme/Kromish-Light/`: Plasma desktop theme SVGs generated via `scripts/generate_theme_svgs.py`.
-- `plasma/look-and-feel/org.kromish.light/`: Global Look & Feel and Shelf layout (`org.kde.plasma.desktop-layout.js`).
-- `plasma/plasmoids/org.kromish.launcher/`: Kromish Launcher (KRunner `Milou.ResultsView`, recent docs, 5-column app grid).
-- `plasma/plasmoids/org.kromish.statusarea/`: Kromish Status Area (`^` Tray, Tote, Input Methods, Media, Clipboard, Phone Hub, Notifications, Calendar, Quick Settings).
-- `plugins/kromish-tray/`: C++/Qt6 QML plugin (`org.kromish.tray`) for D-Bus `StatusNotifierWatcher`, `dbusmenu-qt6`, `QTimeZone`, Wi-Fi (`nmcli`), keyboard layouts, screen-lock inhibition, and power profiles.
+## Project
+Kromish gives KDE Plasma 6 the look and feel of ChromeOS (Material You): themes, icons, a launcher, a task bar, a status area, and a small C++/QML plugin for what QML cannot do alone. The interface is in French; code and comments are in English.
 
-## Build, Install & Reload Workflow
-- **Incremental reinstall & reload**: Always run `/home/david/code/chromeos/reinstall.sh` (which runs `install.sh`, clears Plasma SVG caches, restarts `plasma-plasmashell`, and prints `journalctl` logs).
-- **SVG regeneration**: When modifying `scripts/generate_theme_svgs.py`, run `python3 scripts/generate_theme_svgs.py` before `reinstall.sh`.
-- **Full layout reset**: `/home/david/code/chromeos/install.sh --apply` (only when testing/resetting the panel layout).
+## Documents
+| File | Role | When |
+| --- | --- | --- |
+| `DESIGN.md` | Choices approved by the user. They must not regress. | Read before changing behaviour or looks; update when a choice is approved. |
+| `DEVLOG.md` | Project memory: what we tried, what failed and why, what worked, known pitfalls. | Read before investigating; write as you go, dead ends included. |
+| `TODO.md` | Work to do. | Tick or add items as work progresses. |
 
-## Visual Verification Rule (Mandatory)
-For **every** UI feature or visual fix implemented:
-1. Run `reinstall.sh` and verify `journalctl --user -u plasma-plasmashell` has zero QML/plugin errors.
-2. Capture the live desktop via:
-   ```bash
-   WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 spectacle -b -n -o /tmp/kromish_screen.png
-   ```
-3. Crop the relevant region (Shelf, Launcher, Quick Settings, Tray, etc.) to the artifact directory and inspect it with `read_file`.
-4. **Show the cropped screenshot** to the user in your response. If the screenshot shows the wanted result is not achieved, iterate and fix before moving on; ask the user if in doubt.
+Git records validated work only. `DEVLOG.md` records the path that led there, so never reduce it to a list of commits.
 
-## Coding & Repository Conventions
-- **Qt6 / Plasma 6 QML**:
-  - `font.pixelSize` must strictly be an `int` (no decimals).
-  - Never use `Kirigami.Icon` for `data:image/png;base64,...` URLs; use `Image` (`fillMode: Image.PreserveAspectFit`) for data URLs and `Kirigami.Icon` for theme icons.
-  - Never put `MouseArea { anchors.fill: parent }` directly inside a `RowLayout`/`ColumnLayout`; wrap in an `Item` or `Rectangle`.
-  - Avoid uppercase `required property` names on model roles; use `required property var model` and `model.RoleName`.
-  - Convert `Plasmoid.configuration.*` (`QStringList`) into plain JS arrays via a helper loop before calling `.indexOf()` / `.filter()`.
-- **Git & Tracking**:
-  - Maintain `DESIGN.md`, `DEVLOG.md`, and `TODO.md` (review `DESIGN.md` at each cycle to ensure no approved design choice regresses).
-  - Commit one logical feature or fix per commit after verification.
-  - Keep `plugins/*/build/` and `exemples/` out of commits.
-  - **GitHub account**: This is a personal project under `davire` (not `mrm-david`). Run `gh auth switch -u davire` before `gh` / `git push` operations.
+## Principles
+- Nothing fake: a control does what it says, or it is not shown.
+- Degrade gracefully when a tool, a service or a device is missing.
+- Never block the shell: no slow or synchronous call in the interface thread.
+- Support both light and dark themes; take colours from one shared place.
+- Text from outside (clipboard, network names, window titles, files) is plain text.
+- Prefer Plasma's own APIs to parsing command output.
+- Look for the root cause. When observation contradicts the documentation or the source, trust observation and write it down.
+
+## Workflow
+1. Read the relevant parts of `DESIGN.md` and `DEVLOG.md`.
+2. Reproduce the problem before fixing it, in an isolated session whenever the test could disturb the user's desktop.
+3. Install with `./reinstall.sh`, which restarts the shell. `./install.sh --apply` also replaces the user's panels: ask first, and back up the Plasma configuration.
+4. Verify: no new error in the shell's journal, and a screenshot of every visual change, shown to the user. Say plainly what was not verified.
+5. Update the documents, then commit: one logical change per commit.
+
+## Git
+Personal project of the GitHub account `davire`. Never push with another account, and push only when the user asks.
