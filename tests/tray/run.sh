@@ -36,6 +36,20 @@ shot drawer_colored
 check "The palette button puts one icon in colour" color_is drawer_colored $DRAWER green
 input key:1 sleep:0.8
 
+# A choice in the menu of an application must reach it, once
+events() { grep -oE 'EVENT [0-9]+' "$KROMISH_OUT/tray.log" | cut -d' ' -f2 | tr '\n' ' '; }
+events_are() { local got; got="$(events)"; [ "$got" = "$1" ] || { echo "  active: events '$got', expected '$1'"; false; }; }
+DOWN=key:108 RIGHT=key:106 UP=key:103 ENTER=key:28
+input move:1241,868 click sleep:1.5 move:1260,520 rclick sleep:1
+shot menu
+input $UP sleep:0.3 $ENTER sleep:1
+check "The last entry of a tray menu reaches the application" events_are "4 "
+input move:1262,522 rclick sleep:1 $DOWN $DOWN $RIGHT sleep:0.6
+shot submenu
+input $ENTER sleep:1
+check "So does an entry of a submenu" events_are "4 3 "
+input key:1 sleep:0.8
+
 kill -USR1 $TRAY # both icons turn red, only the second one asks for attention
 sleep 1.5
 shot alert

@@ -2,6 +2,7 @@
 
 #include "screenlockinhibitor.h"
 
+#include <QAction>
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QCursor>
@@ -617,6 +618,13 @@ void TrayModel::contextMenu(int idx)
         m_menuImporter = new DBusMenuImporter(item.service, item.menuPath, this);
         QMenu *menu = m_menuImporter->menu();
         if (menu) {
+            // libdbusmenu-qt6 relies on QSignalMapper::mapped(int), which Qt 6 removed: no choice would ever
+            // reach the application. Submenus report to this menu too. To drop once the library is fixed;
+            // tests/tray would then see each choice twice.
+            connect(menu, &QMenu::triggered, m_menuImporter, [importer = m_menuImporter.data()](QAction *action) {
+                const QVariant id = action->property("_dbusmenu_id");
+                if (id.isValid()) QMetaObject::invokeMethod(importer, "sendClickedEvent", Q_ARG(int, id.toInt()));
+            });
             m_menuImporter->updateMenu();
             menu->popup(pos);
             return;

@@ -2,6 +2,7 @@
 """Tray registry with two applications, under public names like most real ones.
 
 SIGUSR1: both icons turn red, and the second application asks for attention. SIGUSR2: back to green.
+Prints "EVENT id" when an entry of their menu is chosen.
 """
 
 import signal
@@ -14,6 +15,7 @@ from gi.repository import GLib
 WATCHER = "org.kde.StatusNotifierWatcher"
 ITEM = "org.kde.StatusNotifierItem"
 PROPERTIES = "org.freedesktop.DBus.Properties"
+MENU = "com.canonical.dbusmenu"
 SIZE = 32
 
 
@@ -35,6 +37,38 @@ def disc(red, green, blue):
 GREEN, RED = disc(20, 170, 60), disc(225, 30, 30)
 
 
+def entry(number, label, *children):
+    """One entry of a menu, in the D-Bus format."""
+    properties = {"label": label} if label else {}
+    if children:
+        properties["children-display"] = "submenu"
+    return dbus.Struct(
+        (dbus.Int32(number), dbus.Dictionary(properties, signature="sv"), dbus.Array(children, signature="v")),
+        signature="ia{sv}av",
+    )
+
+
+class Menu(dbus.service.Object):
+    """Menu of an application: two entries, and one in a submenu."""
+
+    @dbus.service.method(MENU, in_signature="iias", out_signature="u(ia{sv}av)")
+    def GetLayout(self, parent, _depth, _names):
+        """The whole menu, or one submenu."""
+        submenu = entry(2, "Plus", entry(3, "Dans le sous-menu"))
+        return 1, submenu if parent == 2 else entry(0, "", entry(1, "Ouvrir"), submenu, entry(4, "Quitter"))
+
+    @dbus.service.method(MENU, in_signature="i", out_signature="b")
+    def AboutToShow(self, _number):
+        """Nothing to prepare."""
+        return False
+
+    @dbus.service.method(MENU, in_signature="isvu")
+    def Event(self, number, name, _data, _timestamp):
+        """The user did something with an entry."""
+        if name == "clicked":
+            print("EVENT", number, flush=True)
+
+
 class Item(dbus.service.Object):
     """One tray icon."""
 
@@ -42,13 +76,15 @@ class Item(dbus.service.Object):
         self.name = dbus.service.BusName(name, bus)
         super().__init__(bus, f"/{title}")
         self.address = f"{name}/{title}"
+        self.menu = Menu(bus, f"/menu/{title}")
         self.title, self.can_alert, self.red = title, can_alert, False
 
     @dbus.service.method(PROPERTIES, in_signature="s", out_signature="a{sv}")
     def GetAll(self, _interface):
         """Current state."""
         status = "NeedsAttention" if self.red and self.can_alert else "Active"
-        return {"Id": self.title, "Title": self.title, "Status": status, "IconPixmap": RED if self.red else GREEN}
+        return {"Id": self.title, "Title": self.title, "Status": status, "IconPixmap": RED if self.red else GREEN,
+                "Menu": dbus.ObjectPath(f"/menu/{self.title}")}  # fmt: skip
 
     @dbus.service.signal(ITEM)
     def NewIcon(self):
