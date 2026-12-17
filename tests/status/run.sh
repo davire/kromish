@@ -14,6 +14,8 @@ pactl load-module module-null-sink sink_name=test >/dev/null
 pactl set-default-sink test
 pactl set-sink-volume test 50%
 [ "$(pactl list short sinks | cut -f2)" = test ] || { echo "FAIL The sound server is not isolated"; exit 1; }
+python3 "$KROMISH_TESTS/status/fake_screens.py" > "$KROMISH_OUT/screens.log" 2>&1 &
+sleep 0.5
 start_shell
 
 # --- Screen kept on
@@ -70,6 +72,49 @@ sleep 0.8
 shot slider_60
 check "It still follows the volume afterwards" slider_is slider_60 60
 input key:1 sleep:0.5
+
+# --- Brightness: a built-in screen at 80 %, another at 40 %
+screen_is() { local got; got="$(grep "^$1 " "$KROMISH_OUT/screens.log" | tail -1 | cut -d' ' -f2)"; [ "$got" -ge $(($2 - 2)) ] 2>/dev/null && [ "$got" -le $(($2 + 2)) ] || { echo "  active: $1 at '$got', expected $2"; false; }; }
+brightness_slider_is() { python3 "$KROMISH_TESTS/lib/slider.py" "$KROMISH_OUT/$1.png" 1220,691,272 "$2"; }
+input move:1533,868 click sleep:1.5
+shot brightness
+check "The brightness slider shows the average of the screens" brightness_slider_is brightness 60
+input move:1356,691 click sleep:0.8
+check "It moves every screen, and keeps their difference" eval 'screen_is inside 70 && screen_is outside 30'
+input move:1222,691 move:1260,691 click sleep:0.8
+check "No screen goes black" eval 'screen_is outside 5'
+input move:1553,692 click sleep:1
+shot brightness_screens
+input move:1480,596 click sleep:0.8
+shot brightness_one
+check "The display page sets one screen only" eval 'screen_is inside 75 && screen_is outside 5'
+input key:1 sleep:0.8
+
+# --- Do not disturb
+server_inhibited() { gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.DBus.Properties.Get org.freedesktop.Notifications Inhibited | grep -q "$1"; }
+toast() { # urgency (1 normal, 2 critical), name of the screenshot
+    gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify \
+        test 0 dialog-information "Message" "Corps" '[]' "{'urgency': <byte $1>}" 2000 >/dev/null
+    sleep 1
+    shot "$2"
+    sleep 5
+}
+toast_shown() { python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/no_toast.png" "$KROMISH_OUT/$1.png" 1230,765,350,60; }
+shot no_toast
+toast 1 toast_normal
+check "A notification shows up" toast_shown toast_normal
+input move:1533,868 click sleep:1.5 move:1512,443 click sleep:0.8
+shot dnd_on
+input key:1 sleep:1
+check "Do not disturb is applied, and applications can know it" server_inhibited true
+toast 1 toast_dnd
+check "Notifications no longer show up" eval '! toast_shown toast_dnd'
+toast 2 toast_critical
+check "Critical ones still do" toast_shown toast_critical
+shot dnd_pill
+input move:1373,867 click sleep:1
+shot dnd_off
+check "The pill on the shelf stops it" server_inhibited false
 
 check "No QML error in the shell" eval '! grep -E "org\.kromish.*(TypeError|ReferenceError|is not|Cannot)" "$KROMISH_OUT/plasmashell.log"'
 echo "DONE"

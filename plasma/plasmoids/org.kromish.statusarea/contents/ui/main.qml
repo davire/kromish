@@ -102,7 +102,10 @@ PlasmoidItem {
         return pct + " %" + (batteryCharging ? " (en charge)" : "")
     }
 
-    NMNotifications.Settings { id: toastNotifSettings }
+    DoNotDisturb {
+        id: doNotDisturb
+        now: root.currentTime
+    }
 
     NMNotifications.Notifications {
         id: notificationsModel
@@ -117,7 +120,7 @@ PlasmoidItem {
         }
         onRowsInserted: function(parentIdx, first, last) {
             syncCount()
-            if (!initialized || toastNotifSettings.doNotDisturb) return
+            if (!initialized || !doNotDisturb.lets(data(index(first, 0), NMNotifications.Notifications.UrgencyRole))) return
             if (root.expanded && root.activeView === "notifications") return
             toastDialog.showIndex(first)
         }
@@ -392,6 +395,31 @@ PlasmoidItem {
             }
         }
 
+        // Notifications are silenced: same reminder
+        Rectangle {
+            Layout.preferredWidth: 34
+            Layout.preferredHeight: 32
+            radius: 16
+            visible: doNotDisturb.active
+            color: root.pillActiveBg
+            opacity: dndMouse.containsMouse ? 0.8 : 1
+
+            ChromeIcons {
+                anchors.centerIn: parent
+                name: "dnd"
+                size: 16
+                color: root.pillActiveFg
+            }
+
+            PillArea {
+                id: dndMouse
+                active: !root.expanded
+                mainText: "Ne pas déranger"
+                subText: "Les notifications vont dans la liste, sans s'afficher. Clic : arrêter"
+                onClicked: doNotDisturb.toggle()
+            }
+        }
+
         // 2. Notification Counter Pill
         Rectangle {
             id: notifPill
@@ -519,7 +547,9 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 14
             visible: root.activeView === "quicksettings"
+            shown: root.expanded && visible
             trayModel: trayModel
+            doNotDisturb: doNotDisturb
             batteryPercent: root.batteryPercent
             batteryLabel: root.batteryLabel
             onCloseRequested: root.expanded = false

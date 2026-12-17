@@ -6,7 +6,6 @@ import QtQuick.Layouts
 
 import org.kde.bluezqt as BluezQt
 import org.kde.networkmanager as NM
-import org.kde.notificationmanager as NMNotifications
 import org.kde.plasma.networkmanagement as PlasmaNM
 import org.kde.plasma.private.brightnesscontrolplugin as Brightness
 import org.kde.plasma.private.sessions as Sessions
@@ -18,6 +17,17 @@ Item {
     id: qsRoot
 
     required property var trayModel
+    required property var doNotDisturb // DoNotDisturb
+    // Whether the user sees this view; "visible" stays true when the panel closes
+    property bool shown: false
+    onShownChanged: {
+        if (shown) return
+        // Opens on the main page next time
+        subpage = "main"
+        powerMenuOpen = false
+        awakeMenuOpen = false
+    }
+
     property string subpage: "main" // main, network, bluetooth, audio, display, cast, focus, quickshare, vpn
     property bool powerMenuOpen: false
     property bool awakeMenuOpen: false
@@ -52,8 +62,9 @@ Item {
     }
     readonly property string networkSubtitle: {
         if (!wifiEnabled) return "Appuyer pour activer"
-        if (activeNetworks.wired && activeNetworks.wifi) return activeNetworks.wifi
-        return nmStatus.networkStatus || "Connecté"
+        if (!activeNetworks.wired && !activeNetworks.wifi) return "Non connecté"
+        if (nmStatus.connectivity === NM.NetworkManager.Limited || nmStatus.connectivity === NM.NetworkManager.Portal) return "Pas d'accès à Internet"
+        return activeNetworks.wired && activeNetworks.wifi ? activeNetworks.wifi : "Connecté"
     }
     property var selectedCastDevice: null
     property int batteryPercent: 100
@@ -107,12 +118,10 @@ Item {
     }
     PlasmaNM.Handler { id: nmHandler }
 
-    NMNotifications.Settings { id: notifSettings }
-
     PulseAudio.SinkModel { id: sinkModel }
     PulseAudio.SourceModel { id: sourceModel }
 
-    Brightness.ScreenBrightnessControl { id: brightnessControl }
+    ScreenBrightness { id: brightness }
 
     Sessions.SessionManagement { id: sessionMgmt }
 
@@ -127,13 +136,6 @@ Item {
     readonly property var defaultSink: PulseAudio.Server.defaultSink
     readonly property real currentVolume: defaultSink ? Math.min(1.0, defaultSink.volume / 65536.0) : 0.5
     readonly property bool volumeMuted: defaultSink ? defaultSink.muted : false
-    readonly property real currentBrightness: {
-        if (brightnessControl.displays && brightnessControl.displays.length > 0) {
-            var d = brightnessControl.displays[0]
-            return d.maxBrightness > 0 ? d.brightness / d.maxBrightness : 0.8
-        }
-        return 0.8
-    }
 
     Timer {
         id: focusTimer
@@ -282,7 +284,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 18
-                    color: notifSettings.doNotDisturb ? qsRoot.accentBg : (dndMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
+                    color: qsRoot.doNotDisturb.active ? qsRoot.accentBg : (dndMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
 
                     ColumnLayout {
                         anchors.centerIn: parent
@@ -292,7 +294,7 @@ Item {
                             Layout.alignment: Qt.AlignHCenter
                             name: "dnd"
                             size: 18
-                            color: notifSettings.doNotDisturb ? qsRoot.accentFg : Kromish.Theme.text
+                            color: qsRoot.doNotDisturb.active ? qsRoot.accentFg : Kromish.Theme.text
                         }
                         Text {
                             Layout.fillWidth: true
@@ -300,7 +302,7 @@ Item {
                             text: "Ne pas\ndéranger"
                             font.pixelSize: 10
                             lineHeight: 0.95
-                            color: notifSettings.doNotDisturb ? qsRoot.accentFg : Kromish.Theme.text
+                            color: qsRoot.doNotDisturb.active ? qsRoot.accentFg : Kromish.Theme.text
                             elide: Text.ElideRight
                         }
                     }
@@ -309,7 +311,7 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: notifSettings.doNotDisturb = !notifSettings.doNotDisturb
+                        onClicked: qsRoot.doNotDisturb.toggle()
                     }
                 }
             }
@@ -642,23 +644,20 @@ Item {
             }
         }
 
-        // Brightness Slider Row
+        // Brightness Slider Row: all the screens together
         RowLayout {
+            visible: brightness.available
             Layout.fillWidth: true
             spacing: 8
 
             MaterialSlider {
                 Layout.fillWidth: true
-                value: qsRoot.currentBrightness
+                value: brightness.average
                 iconName: "brightness"
                 accentColor: qsRoot.accentBg
                 accentIconColor: qsRoot.accentFg
-                onMoved: function(newVal) {
-                    if (brightnessControl.displays && brightnessControl.displays.length > 0) {
-                        var d = brightnessControl.displays[0]
-                        brightnessControl.setBrightness(d.displayName, Math.round(newVal * d.maxBrightness))
-                    }
-                }
+                onGrabbed: brightness.grab()
+                onMoved: function(newVal) { brightness.setAll(newVal) }
             }
 
             Rectangle {
@@ -1106,14 +1105,32 @@ Item {
             }
         }
 
-        MaterialSlider {
-            Layout.fillWidth: true
-            value: qsRoot.currentBrightness
-            iconName: "brightness"
-            onMoved: function(v) {
-                if (brightnessControl.displays && brightnessControl.displays.length > 0) {
-                    var d = brightnessControl.displays[0]
-                    brightnessControl.setBrightness(d.displayName, Math.round(v * d.maxBrightness))
+        // One slider per screen
+        Repeater {
+            model: brightness.screens.length // a number: the sliders survive a change of value, so a drag goes on
+            delegate: ColumnLayout {
+                id: screenRow
+                required property int index
+                readonly property var screen: brightness.screens[index] || { label: "", ratio: 0 }
+                Layout.fillWidth: true
+                spacing: 4
+
+                Text {
+                    Layout.fillWidth: true
+                    text: screenRow.screen.label
+                    textFormat: Text.PlainText
+                    font.pixelSize: 12
+                    color: Kromish.Theme.textSecondary
+                    elide: Text.ElideRight
+                }
+
+                MaterialSlider {
+                    Layout.fillWidth: true
+                    value: screenRow.screen.ratio
+                    iconName: "brightness"
+                    accentColor: qsRoot.accentBg
+                    accentIconColor: qsRoot.accentFg
+                    onMoved: function(ratio) { brightness.set(screenRow.screen, ratio) }
                 }
             }
         }

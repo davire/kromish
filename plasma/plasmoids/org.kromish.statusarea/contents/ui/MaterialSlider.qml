@@ -14,6 +14,7 @@ Item {
     // Follows the pointer while dragging, then the real value again: assigning value would break its binding
     property real dragged: 0
     readonly property real shownValue: mouseArea.pressed && mouseArea.adjusting ? dragged : value
+    signal grabbed() // before the first move of a drag
     signal moved(real newValue)
     signal iconClicked()
 
@@ -62,6 +63,7 @@ Item {
             if (!adjusting) {
                 slider.iconClicked()
             } else {
+                slider.grabbed()
                 updateFromX(mouse.x)
             }
         }
