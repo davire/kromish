@@ -718,12 +718,14 @@ Item {
 
         ChoiceBar {
             visible: qsRoot.powerMenuOpen
-            choices: [
-                { label: "Verrouiller", run: () => sessionMgmt.lock() },
-                { label: "Déconnecter", run: () => sessionMgmt.requestLogout() },
-                { label: "Redémarrer", run: () => sessionMgmt.requestReboot() },
-                { label: "Éteindre", run: () => sessionMgmt.requestShutdown() }
-            ]
+            choices: {
+                var list = [{ label: "Verrouiller", run: () => sessionMgmt.lock() }]
+                if (sessionMgmt.canSuspend) list.push({ label: "Veille", run: () => sessionMgmt.suspend() })
+                list.push({ label: "Déconnecter", run: () => sessionMgmt.requestLogout() })
+                list.push({ label: "Redémarrer", run: () => sessionMgmt.requestReboot() })
+                list.push({ label: "Éteindre", run: () => sessionMgmt.requestShutdown() })
+                return list
+            }
             onChosen: function(choice) {
                 qsRoot.powerMenuOpen = false
                 choice.run()
