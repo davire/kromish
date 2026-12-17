@@ -1,0 +1,100 @@
+# DESIGN.md — Kromish Design Decisions & Invariants
+
+Canonical list of design choices approved by the user across development sessions.
+Review this document at each development cycle to catch regressions, broken behaviors, or UX inconsistencies.
+
+---
+
+## 1. Project Identity, Repository & Workflow
+- **Project Name**: **Kromish** (pun on *Chrome* + *KDE* + *-ish*). All packages, themes, plasmoids, QML modules, and configs use `Kromish` / `org.kromish.*`.
+- **GitHub Repository**: Personal account **`davire`** (`https://github.com/davire/kromish`), not work account `mrm-david`.
+- **Workflow & Tracking**:
+  - Maintain `DEVLOG.md`, `TODO.md`, and `DESIGN.md`.
+  - One logical feature or fix per commit, after verification.
+  - Mandatory visual verification via cropped screenshot (`scripts/capture_crop.sh` or `plasmawindowed`) with a unique filename for every UI change.
+  - Incremental reload via `./reinstall.sh` with zero QML/C++ errors in `journalctl --user -u plasma-plasmashell`.
+
+---
+
+## 2. Global Look & Feel, Colors & Icons
+- **Material You Light & Dark Themes**:
+  - `KromishLight` / `Kromish-Light` and `KromishDark` / `Kromish-Dark` (toggled via Quick Settings *Écran → Thème sombre*).
+  - Dynamic **Material You / Monet** accent color extracted from the active desktop wallpaper (or KDE `AccentColor` in `kdeglobals`), updating pills, tiles, sliders, and calendar highlights live.
+- **Icon Pack (`Kromish-Icons`)**:
+  - Rounded Material/ChromeOS SVG icons (`scripts/generate_kromish_icons.py`) inheriting `breeze,hicolor`.
+- **KWin / Window Borders**:
+  - Flat, borderless ChromeOS-style Breeze decoration (`BorderSize=None`, `OutlineIntensity=OutlineOff`, `DrawBackgroundGradient=false`, `DrawBorderOnMaximizedWindows=false`).
+
+---
+
+## 3. Bottom Shelf (Panel)
+- **Floating & Rounded**: `48px` tall floating bottom Shelf (`shelf.floating = true`, `panel-background.svg` with `24px` rounded top corners, `bottomleft`/`bottomright` square).
+- **Symmetric Layout**:
+  - Left: `org.kromish.launcher`
+  - Center: `org.kromish.tasks` filling the space between Launcher and Status Area so left spacing and right spacing (`1` & `2`) are always equal.
+  - Right: `org.kromish.statusarea`
+
+---
+
+## 4. Launcher (`org.kromish.launcher`)
+- **Shelf Button**: Ring + solid inner circle directly on the Shelf with **no permanent grey background** (accent background only on hover or when open).
+- **Search**: Local **KRunner** search only via `Milou.ResultsView` — **no web search**. Styled inside a rounded `#F8FAFD` / `#282A2E` Material You card with category headers and `#E8F0FE` active pill highlight.
+- **Recent Files (*Reprendre où vous avez arrêté*)**: Populated from KDE recent docs (`Kicker.RecentUsageModel.OnlyDocs`), showing open timestamp (`"Ouvert par vous - HH:MM"` or `dd/MM HH:MM`).
+- **App Grid**: 5-column app grid with ChromeOS-styled right-click context menu (*Ouvrir* + `Kicker` `actionList` actions).
+
+---
+
+## 5. Taskbar (`org.kromish.tasks`)
+- **Custom Widget**: Dedicated `org.kromish.tasks` plasmoid (replacing `icontasks`), restricted to the **current KDE Activity** (`filterByActivity: true`) and showing windows from **all virtual desktops** (`filterByVirtualDesktop: false`).
+- **Icon Appearance**: Apps sit inside white circular backdrops with a subtle drop shadow and clean inner padding (no grey square under the focused icon).
+- **Window State Indicators**:
+  - Active/focused window: long bottom pill.
+  - Open on current desktop (inactive): short bottom pill.
+  - Open only on another virtual desktop: compact blue circular badge with the virtual desktop number (`1`, `2`, `9`…).
+- **Pinned vs Unpinned Ordering**:
+  - **Pinned tasks always come first** (in their exact pinned order, even when running), persisted across `reinstall.sh` and `plasmashell` restarts via `DelegateModel` + `tasksModel.launcherList`.
+  - **Unpinned running tasks always stay to the right** of pinned tasks.
+- **Drag & Drop Reordering**:
+  - Dragging an icon shows a floating ghost icon following the cursor and a vertical **`|`** drop marker at the target slot.
+  - Clamped by zone: unpinned tasks **cannot** be dropped into the pinned zone (and vice versa).
+- **Keyboard Shortcuts (`Meta+&` / `Meta+1`..`9`)**:
+  - Top-row shortcuts starting from the leftmost task (`Meta+&`, `Meta+é`, `Meta+"`, … on AZERTY; `Meta+1`..`Meta+9` on QWERTY) **launch a new instance** (`requestNewInstance`), rather than raising an existing window.
+- **Right-Click Context Menu**:
+  - Single shared ChromeOS-styled `PlasmaCore.Dialog` popup (*Nouvelle fenêtre*, *Épingler / Retirer de l'étagère*, *Fermer*), with deferred reopen (`40ms` timer) when switching between icons.
+  - Clicking outside the popup **or anywhere on the bottom panel** closes the menu.
+- **No Window Thumbnails/Tooltips**: Hover window preview thumbnails removed.
+
+---
+
+## 6. Status Area (`org.kromish.statusarea`) & Pills
+- **Per-Pill Tooltips**: Every pill on the Shelf has its own informative tooltip (never the generic *"Kromish Status Area"* text).
+- **System Tray (`^` Pill & Pinned Pills — `org.kromish.tray`)**:
+  - Native C++/Qt6 `StatusNotifierWatcher` + `dbusmenu-qt6` implementation (native KDE `systemtray` removed).
+  - `^` pill opens a 3-column ChromeOS card grid with cleaned app names and icons converted to monochrome `#1F1F1F`.
+  - Users can pin/unpin (`☆`/`★`) specific tray icons onto the Shelf.
+  - Listens to `NewIcon` / `NewTitle` / `NewStatus` / `NewToolTip` in real time.
+- **Tote Pill**: Shows *Pinned Files* (`Plasmoid.configuration.pinnedFiles`) + KDE *Suggested Recent Files* (`Kicker.RecentUsageModel.OnlyDocs`) with pin/unpin toggle.
+- **Input Methods Pill (`FR` / `US`…)**: Displays active layout code, opens layout switcher (`org.kde.keyboard /Layouts`) + emoji picker shortcut (`plasma-emojier`).
+- **Media Pill (`MediaView.qml`)**: Dedicated ChromeOS media pill (replacing hover media tooltips) with album art, track/artist, playback controls, interactive seek bar, and pin toggle (`📌`).
+- **Clipboard Pill (`ClipboardView.qml`)**: ChromeOS-styled clipboard history with **Tout / ★ Favoris** filter and per-card bookmark star (`☆`/`★`).
+- **Phone Hub (`PhoneHubView.qml`)**: Integrated with KDE Connect showing device battery/status, ChromeOS quick actions (**Localiser**, **Messages SMS**, **Ping**), and **Parcourir les fichiers**.
+- **Notifications (`NotificationsView.qml` & Floating Toasts)**:
+  - Floating ChromeOS toast positioned cleanly **above** the bottom Shelf via `LayerShell` for 5 seconds, then accessible via the reactive counter pill (`notifCount`).
+  - Dynamic relative timestamps (`maintenant`, `1 m`, `16 m`), expandable cards (`^`/`v`), action buttons, and working **Tout effacer**.
+- **Calendar (`CalendarView.qml`)**:
+  - Month grid with clickable day selection, event indicator dots under days with events, and a selected-day event card above the calendar (`PlasmaCalendar` + French holidays fallback).
+  - Saved world timezones list with add/remove persistence (`QTimeZone`).
+
+---
+
+## 7. Quick Settings (`QuickSettingsView.qml`)
+- **Dynamic Height**: Fits `mainCol.implicitHeight` dynamically with no excess bottom gap and no bottom truncation when optional rows (e.g. VPN) appear.
+- **Battery & Power**: Live battery percentage + remaining/charging time (`XX % - H:MM avant charge complète`), plus **Économe / Équilibré / Performance** power profile selector.
+- **Screen-Lock Inhibition (*Garder allumé / Écran débloqué*)**: Inhibits `org.freedesktop.ScreenSaver` and `org.freedesktop.PowerManagement.Inhibit` and **persists across `plasmashell` restarts / `reinstall.sh`** (`~/.config/kromish-statusarea.conf`).
+- **Subpages**:
+  - **Wi-Fi**: Full available network list (signal, lock icon, connect on click via `nmcli`).
+  - **Audio**: Selectable Output/Input devices with `✓` and integrated volume bars.
+  - **Sans distractions (Focus)**: Timer with calculated end time (*« Jusqu'à HH:MM »*) and quick task chips.
+  - **Quick Share**: *« Visible par tous (Pendant 10 min) »* toggle.
+  - **VPN (Optional)**: Shown only when a NetworkManager/AnyConnect VPN (`nmcli`) is present.
+  - **Caster l'écran**: mDNS discovery (`avahi-browse -t -r -p _googlecast._tcp`); selecting a device highlights it inline and offers **Ouvrir VLC** (avoiding broken Chromium).

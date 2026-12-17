@@ -34,7 +34,7 @@ For **every** UI feature or visual fix implemented:
   - Avoid uppercase `required property` names on model roles; use `required property var model` and `model.RoleName`.
   - Convert `Plasmoid.configuration.*` (`QStringList`) into plain JS arrays via a helper loop before calling `.indexOf()` / `.filter()`.
 - **Git & Tracking**:
-  - Maintain `DEVLOG.md` and `TODO.md`.
+  - Maintain `DESIGN.md`, `DEVLOG.md`, and `TODO.md` (review `DESIGN.md` at each cycle to ensure no approved design choice regresses).
   - Commit one logical feature or fix per commit after verification.
   - Keep `plugins/*/build/` and `exemples/` out of commits.
   - **GitHub account**: This is a personal project under `davire` (not `mrm-david`). Run `gh auth switch -u davire` before `gh` / `git push` operations.
