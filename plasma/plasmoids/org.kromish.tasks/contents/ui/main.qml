@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQml.Models
 
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
@@ -39,8 +40,9 @@ PlasmoidItem {
         id: shortcutHelper
         Component.onCompleted: enableTaskShortcuts()
         onTaskShortcutTriggered: function(idx) {
-            if (idx >= 0 && idx < tasksModel.count) {
-                tasksModel.requestNewInstance(tasksModel.index(idx, 0))
+            if (idx >= 0 && idx < visualModel.items.count) {
+                var srcRow = visualModel.modelIndex(idx).row
+                tasksModel.requestNewInstance(tasksModel.index(srcRow, 0))
             }
         }
     }
@@ -61,8 +63,14 @@ PlasmoidItem {
                 arr.push(String(launcherList[i]))
             }
             Plasmoid.configuration.launchers = arr
+            Qt.callLater(root.sortRequested)
         }
+        onRowsInserted: Qt.callLater(root.sortRequested)
+        onRowsRemoved: Qt.callLater(root.sortRequested)
+        onModelReset: Qt.callLater(root.sortRequested)
     }
+
+    signal sortRequested()
 
     function desktopNumberFor(virtualDesktops, isOnAll) {
         if (isOnAll) return 0
@@ -87,44 +95,59 @@ PlasmoidItem {
         Layout.minimumHeight: 44
         Layout.preferredHeight: 44
 
+        Component.onCompleted: Qt.callLater(sortPinnedFirst)
+        Connections {
+            target: root
+            function onSortRequested() { tasksContainer.sortPinnedFirst() }
+        }
+
         function pinnedSplitIndex() {
-            for (var i = 0; i < tasksModel.count; i++) {
+            for (var i = 0; i < visualModel.items.count; i++) {
                 var child = taskRepeater.itemAt(i)
                 if (child && !child.isPinned) return i
             }
-            return tasksModel.count
+            return visualModel.items.count
         }
 
-        QtObject {
-            id: dragState
-            property bool active: false
-            property int fromIndex: -1
-            property int minSlot: 0
-            property int maxSlot: 0
-            property int dropSlot: 0
-            property real ghostX: 0
-            property var iconSource: "application-x-executable"
+        function sortPinnedFirst() {
+            var n = visualModel.items.count
+            if (n <= 1) return
+            // Stable insertion sort: pinned items (ordered by launcherPosition) before unpinned items
+            for (var i = 1; i < n; i++) {
+                var cur = visualModel.items.get(i)
+                var curUrl = cur.model.LauncherUrlWithoutIcon || cur.model.LauncherUrl || ""
+                var curPos = curUrl ? tasksModel.launcherPosition(curUrl) : -1
+                var curPinned = Boolean(cur.model.IsLauncher || curPos >= 0)
+                if (!curPinned) continue
+                var curKey = curPos >= 0 ? curPos : 999
+                var target = i
+                for (var j = i - 1; j >= 0; j--) {
+                    var prev = visualModel.items.get(j)
+                    var prevUrl = prev.model.LauncherUrlWithoutIcon || prev.model.LauncherUrl || ""
+                    var prevPos = prevUrl ? tasksModel.launcherPosition(prevUrl) : -1
+                    var prevPinned = Boolean(prev.model.IsLauncher || prevPos >= 0)
+                    var prevKey = prevPinned ? (prevPos >= 0 ? prevPos : 999) : 10000
+                    if (curKey < prevKey) {
+                        target = j
+                    } else {
+                        break
+                    }
+                }
+                if (target !== i) {
+                    visualModel.items.move(i, target)
+                }
+            }
         }
 
-        MouseArea {
-            anchors.fill: parent
-            z: -1
-            onPressed: ctxDialog.visible = false
-        }
-
-        RowLayout {
-            id: taskRow
-            anchors.centerIn: parent
-            spacing: 8
-
-            Repeater {
-            id: taskRepeater
+        DelegateModel {
+            id: visualModel
             model: tasksModel
-
             delegate: Item {
                 id: taskItem
                 required property int index
                 required property var model
+                readonly property int visIndex: DelegateModel.itemsIndex
+                readonly property int modelRow: visualModel.modelIndex(visIndex).row
 
                 readonly property bool isWindow: Boolean(model.IsWindow)
                 readonly property bool isActive: Boolean(model.IsActive)
@@ -135,7 +158,7 @@ PlasmoidItem {
 
                 Layout.preferredWidth: 42
                 Layout.preferredHeight: 44
-                opacity: (dragState.active && dragState.fromIndex === taskItem.index) ? 0.3 : 1.0
+                opacity: (dragState.active && dragState.fromIndex === taskItem.visIndex) ? 0.3 : 1.0
 
                 // Soft drop shadow under white circle
                 Rectangle {
@@ -225,7 +248,8 @@ PlasmoidItem {
                         if (!dragging && Math.abs(mouse.x - pressX) > 10) {
                             dragging = true
                             dragState.active = true
-                            dragState.fromIndex = taskItem.index
+                            dragState.fromIndex = taskItem.visIndex
+                            dragState.fromPinned = taskItem.isPinned
                             dragState.iconSource = model.decoration || "application-x-executable"
                             var split = tasksContainer.pinnedSplitIndex()
                             if (taskItem.isPinned) {
@@ -233,7 +257,7 @@ PlasmoidItem {
                                 dragState.maxSlot = split
                             } else {
                                 dragState.minSlot = split
-                                dragState.maxSlot = tasksModel.count
+                                dragState.maxSlot = visualModel.items.count
                             }
                         }
                         if (dragging) {
@@ -248,6 +272,7 @@ PlasmoidItem {
                     onReleased: function(mouse) {
                         if (dragging) {
                             var from = dragState.fromIndex
+                            var wasPinned = dragState.fromPinned
                             var slot = dragState.dropSlot
                             var to = slot > from ? slot - 1 : slot
                             var minIdx = dragState.minSlot
@@ -256,13 +281,25 @@ PlasmoidItem {
                             dragging = false
                             dragState.active = false
                             if (from >= 0 && to !== from) {
-                                tasksModel.move(from, to)
+                                visualModel.items.move(from, to)
+                                if (wasPinned) {
+                                    var newLaunchers = []
+                                    var split = tasksContainer.pinnedSplitIndex()
+                                    for (var i = 0; i < split; i++) {
+                                        var it = visualModel.items.get(i)
+                                        var u = it.model.LauncherUrlWithoutIcon || it.model.LauncherUrl || ""
+                                        if (u) newLaunchers.push(String(u))
+                                    }
+                                    if (newLaunchers.length > 0) {
+                                        tasksModel.launcherList = newLaunchers
+                                    }
+                                }
                             }
                             return
                         }
                         if (mouse.button === Qt.LeftButton) {
                             ctxDialog.visible = false
-                            var idx = tasksModel.index(taskItem.index, 0)
+                            var idx = tasksModel.index(taskItem.modelRow, 0)
                             if (taskItem.isActive) {
                                 tasksModel.requestToggleMinimized(idx)
                             } else {
@@ -277,9 +314,9 @@ PlasmoidItem {
                     }
 
                     onClicked: function(mouse) {
-                        var idx = tasksModel.index(taskItem.index, 0)
+                        var idx = tasksModel.index(taskItem.modelRow, 0)
                         if (mouse.button === Qt.RightButton) {
-                            root.openContextMenu(taskItem, taskItem.index, taskItem.isWindow, taskItem.isPinned, taskItem.itemUrl)
+                            root.openContextMenu(taskItem, taskItem.modelRow, taskItem.isWindow, taskItem.isPinned, taskItem.itemUrl)
                         } else if (mouse.button === Qt.MiddleButton) {
                             ctxDialog.visible = false
                             tasksModel.requestNewInstance(idx)
@@ -288,6 +325,34 @@ PlasmoidItem {
                 }
             }
         }
+
+        QtObject {
+            id: dragState
+            property bool active: false
+            property int fromIndex: -1
+            property bool fromPinned: false
+            property int minSlot: 0
+            property int maxSlot: 0
+            property int dropSlot: 0
+            property real ghostX: 0
+            property var iconSource: "application-x-executable"
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            onPressed: ctxDialog.visible = false
+        }
+
+        RowLayout {
+            id: taskRow
+            anchors.centerIn: parent
+            spacing: 8
+
+            Repeater {
+                id: taskRepeater
+                model: visualModel
+            }
         }
 
         // Vertical "|" drop position marker
