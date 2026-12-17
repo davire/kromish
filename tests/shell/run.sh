@@ -64,25 +64,25 @@ TOAST=1380,790
 
 kcalc & KCALC=$!
 sleep 2.5
-kwrite & KWRITE=$!
+kate -n & KWRITE=$!
 sleep 3
-check "The last window opened is active" active_is org.kde.kwrite
+check "The last window opened is active" active_is org.kde.kate
 notify org.kde.kcalc
 shot toast
 input move:$TOAST click sleep:1
 check "Clicking a toast shows the window of its application" active_is org.kde.kcalc
 sleep 4
-notify org.kde.kwrite default
+notify org.kde.kate default
 input move:$TOAST click sleep:1
 check "The application's own action comes first" grep -q "invoked default" "$KROMISH_OUT/notify.log"
 check "It leaves the choice of the window to the application" active_is org.kde.kcalc
 sleep 4
-notify org.kde.kwrite
+notify org.kde.kate
 sleep 5
 input move:1413,868 click sleep:1
 shot notifications
 input move:1380,480 click sleep:1
-check "Clicking a notification in the list works too" active_is org.kde.kwrite
+check "Clicking a notification in the list works too" active_is org.kde.kate
 notify aaa-kromish-test
 input move:$TOAST click sleep:2
 check "An application that is not running is started" test -e "$MARKER"

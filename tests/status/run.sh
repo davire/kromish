@@ -60,12 +60,12 @@ input move:1531,866 wheel:2 sleep:0.6
 check "It stops at 100 %" volume_is 100
 
 # The slider shows the real volume, sets it, and keeps following it afterwards
-slider_is() { python3 "$KROMISH_TESTS/lib/slider.py" "$KROMISH_OUT/$1.png" 1220,643,272 "$2"; }
+slider_is() { python3 "$KROMISH_TESTS/lib/slider.py" "$KROMISH_OUT/$1.png" 1220,643,310 "$2"; }
 pactl set-sink-volume test 80%
 input move:1533,868 click sleep:1.5
 shot slider_80
 check "The volume slider shows the real volume" slider_is slider_80 80
-input move:1288,643 click sleep:0.8
+input move:1298,643 click sleep:0.8
 check "It sets the volume" volume_is 25
 pactl set-sink-volume test 60%
 sleep 0.8
@@ -103,7 +103,12 @@ toast_shown() { python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/no_toast.p
 shot no_toast
 toast 1 toast_normal
 check "A notification shows up" toast_shown toast_normal
-input move:1533,868 click sleep:1.5 move:1512,443 click sleep:0.8
+if ip link show cscotun0 >/dev/null 2>&1 || nmcli -t -f TYPE con show --active 2>/dev/null | grep -qiE '^(vpn|tun)$'; then
+    DND_Y=378
+else
+    DND_Y=443
+fi
+input move:1533,868 click sleep:1.5 move:1512,"$DND_Y" click sleep:0.8
 shot dnd_on
 input key:1 sleep:1
 check "Do not disturb is applied, and applications can know it" server_inhibited true

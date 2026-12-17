@@ -3,7 +3,7 @@ import QtTest
 import "app" as App
 
 // Pinned / unpinned separation, context menu and information popup of the task bar.
-// kcalc has one window, kwrite one on each desktop; kcalc is the app being pinned, dragged and unpinned.
+// kcalc has one window, kate one on each desktop; kcalc is the app being pinned, dragged and unpinned.
 Rectangle {
     id: win
     width: 1000
@@ -34,7 +34,7 @@ Rectangle {
         return Boolean(item && item.isPinned)
     }
 
-    // "dolphin* kcalc kwrite": visual order, a star marks the pinned apps
+    // "dolphin* kcalc kate": visual order, a star marks the pinned apps
     function order() {
         var names = []
         for (var i = 0; i < bar.visual.items.count; i++) {
@@ -97,25 +97,25 @@ Rectangle {
         }
 
         function test_clicks() {
-            win.check(windowsOf("kwrite").length === 2 && !windowsOf("kwrite")[0].onCurrentDesktop,
+            win.check(windowsOf("kate").length === 2 && !windowsOf("kate")[0].onCurrentDesktop,
                 "the most recent of two windows is on the other desktop")
-            clickOn("kwrite")
-            var windows = windowsOf("kwrite")
+            clickOn("kate")
+            var windows = windowsOf("kate")
             win.check(windows[0].active && windows[0].onCurrentDesktop && windows[0].desktop !== "Deux",
                 "a click prefers the window of the current desktop")
 
-            clickOn("kwrite")
+            clickOn("kate")
             win.check(bar.list.visible && bar.listContent.count === 2, "a click on an app already in front lists its windows")
-            win.check(!windowsOf("kwrite").some(w => w.minimized), "it minimizes none of them")
+            win.check(!windowsOf("kate").some(w => w.minimized), "it minimizes none of them")
             win.check(bar.listContent.currentIndex === 1, "the previous window is selected")
             grabImage(bar.listContent).save("windows.png")
-            clickOn("kwrite")
+            clickOn("kate")
             win.check(!bar.list.visible, "another click closes the list")
 
-            clickOn("kwrite")
+            clickOn("kate")
             mouseClick(bar.listContent.itemAtIndex(1), 60, 20)
             wait(900)
-            windows = windowsOf("kwrite")
+            windows = windowsOf("kate")
             win.check(!bar.list.visible && windows[0].active && windows[0].desktop === "Deux" && windows[0].onCurrentDesktop,
                 "choosing a window shows it and changes desktop")
 
@@ -137,12 +137,12 @@ Rectangle {
 
             bar.tasks.launcherList = [
                 "applications:org.kde.dolphin.desktop",
-                "[" + other + "]\napplications:org.kde.kwrite.desktop",
+                "[" + other + "]\napplications:org.kde.kate.desktop",
                 "[" + here + "]\napplications:org.kde.konsole.desktop",
                 "applications:systemsettings.desktop"
             ]
             wait(1200)
-            win.check(!win.isPinned(win.positionOf("kwrite")), "an app pinned only in another activity is not pinned here")
+            win.check(!win.isPinned(win.positionOf("kate")), "an app pinned only in another activity is not pinned here")
             win.check(win.isSeparated(), "pinned apps come first at startup")
 
             var hovered = bar.items.itemAt(win.positionOf("kcalc"))
@@ -160,7 +160,7 @@ Rectangle {
             mouseRelease(item, -175, 20)
             wait(700)
             win.check(win.isSeparated() && win.positionOf("kcalc") === 0, "a pinned app can be dragged to the first place")
-            win.check(win.hasLauncher("kwrite", other), "dragging keeps the pins of the other activity")
+            win.check(win.hasLauncher("kate", other), "dragging keeps the pins of the other activity")
             win.check(win.hasLauncher("konsole", here), "dragging keeps the activity of each pin")
 
             var bound = true

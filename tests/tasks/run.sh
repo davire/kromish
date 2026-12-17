@@ -9,10 +9,10 @@ cp "$KROMISH_TESTS/tasks/tst_tasks.qml" "$APP/"
 qdbus6 org.kde.ActivityManager /ActivityManager/Activities AddActivity Other >/dev/null
 qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.createDesktop 1 Deux
 kcalc &
-kwrite &
+kate -n &
 sleep 3
-# A second KWrite, more recent, on the other desktop
-kwrite &
+# A second Kate, more recent, on the other desktop
+kate -n &
 sleep 3
 script="$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$KROMISH_TESTS/tasks/second-desktop.js" second)"
 qdbus6 org.kde.KWin "/Scripting/Script$script" org.kde.kwin.Script.run >/dev/null
