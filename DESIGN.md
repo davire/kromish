@@ -104,6 +104,9 @@ Review this document at each development cycle to catch regressions, broken beha
 ## 7. Quick Settings (`QuickSettingsView.qml`)
 - **Dynamic Height**: Fits `mainCol.implicitHeight` dynamically with no excess bottom gap and no bottom truncation when optional rows (e.g. VPN) appear.
 - **Battery & Power**: Live battery percentage + remaining/charging time (`XX % - H:MM avant charge complète`), plus **Économe / Équilibré / Performance** power profile selector.
+- **Opens on its main page**, whatever subpage was left open.
+- **Brightness**: the main slider moves **every screen** and keeps their differences; the *Écran* page has one slider per screen. Never below 5 %. Hidden when no screen can be adjusted.
+- **Do not disturb**: silences toasts, which still go to the list; critical ones get through. Shared with Plasma's own setting. A **pill on the Shelf** recalls it and stops it with a click.
 - **Volume**: the wheel over the time pill changes it by steps of 5 %, up to 100 %, with Plasma's indicator.
 - **Screen-Lock Inhibition (*Garder allumé*)**: for 1, 2 or 4 hours, or without limit. A **cup on the Shelf** recalls it as long as it lasts, and stops it with a click. Inhibits `org.freedesktop.ScreenSaver` and `org.freedesktop.PowerManagement.Inhibit` and **persists across `plasmashell` restarts / `reinstall.sh`** (`~/.config/kromish-statusarea.conf`).
 - **Subpages**:
