@@ -535,7 +535,7 @@ PlasmoidItem {
     fullRepresentation: Item {
         id: popupRoot
         implicitWidth: 376
-        implicitHeight: root.activeView === "quicksettings" ? qsView.desiredHeight : (root.activeView === "calendar" ? 410 : (root.activeView === "media" ? 250 : (root.activeView === "phonehub" ? 360 : 410)))
+        implicitHeight: root.activeView === "quicksettings" ? qsView.desiredHeight : (root.activeView === "calendar" ? calView.desiredHeight : (root.activeView === "media" ? 250 : (root.activeView === "phonehub" ? 360 : 410)))
         Layout.minimumWidth: 360
         Layout.minimumHeight: implicitHeight
         Layout.maximumHeight: implicitHeight
@@ -557,6 +557,7 @@ PlasmoidItem {
         }
 
         CalendarView {
+            id: calView
             anchors.fill: parent
             anchors.margins: 16
             visible: root.activeView === "calendar"

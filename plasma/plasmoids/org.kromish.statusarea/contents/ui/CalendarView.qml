@@ -49,6 +49,10 @@ Item {
     property bool editingTimezones: false
     property int eventsRevision: 0
 
+    readonly property int desiredHeight: editingTimezones
+        ? 410
+        : Math.min(600, Math.max(360, Math.ceil(calHeader.implicitHeight + 10 + calNormalCol.implicitHeight + 32)))
+
     readonly property var monthNames: [
         "janvier", "février", "mars", "avril", "mai", "juin",
         "juillet", "août", "septembre", "octobre", "novembre", "décembre"
@@ -72,7 +76,8 @@ Item {
         onTriggered: calRoot.nowDate = new Date()
     }
 
-    function formatTimeInZone(tz) {
+    function formatTimeInZone(tz, now) {
+        void now
         return trayModel.formatTimeZone(tz)
     }
 
@@ -164,6 +169,7 @@ Item {
 
         // Header: "décembre 2026" + Timezone config + Today icon + ^ v arrows
         RowLayout {
+            id: calHeader
             Layout.fillWidth: true
             spacing: 4
 
@@ -194,8 +200,12 @@ Item {
                     id: todayBtnMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: {
+                        var today = new Date()
                         calRoot.editingTimezones = false
-                        calRoot.displayDate = new Date()
+                        calRoot.displayDate = today
+                        calRoot.selectedDate = today
+                        calendarBackend.goToYearAndMonth(today.getFullYear(), today.getMonth() + 1)
+                        if (calendarBackend.daysModel) calendarBackend.daysModel.update()
                     }
                 }
             }
@@ -315,13 +325,21 @@ Item {
             Item { Layout.fillHeight: true }
         }
 
-        // Normal Calendar Mode
-        ColumnLayout {
-            id: calNormalCol
+        // Normal Calendar Mode (scrollable when many timezones or 6-week month + events)
+        Flickable {
+            id: calFlick
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 8
             visible: !calRoot.editingTimezones
+            clip: true
+            contentWidth: width
+            contentHeight: calNormalCol.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: calNormalCol
+            width: calFlick.width
+            spacing: 8
 
             readonly property var selectedEvents: calRoot.eventsFor(
                 calRoot.selectedDate.getFullYear(),
@@ -461,7 +479,14 @@ Item {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: calRoot.selectedDate = new Date(modelData.year, modelData.month, modelData.day)
+                            onClicked: {
+                                calRoot.selectedDate = new Date(modelData.year, modelData.month, modelData.day)
+                                if (!modelData.inMonth) {
+                                    calRoot.displayDate = new Date(modelData.year, modelData.month, 1)
+                                    calendarBackend.goToYearAndMonth(modelData.year, modelData.month + 1)
+                                    if (calendarBackend.daysModel) calendarBackend.daysModel.update()
+                                }
+                            }
                         }
                     }
                 }
@@ -499,7 +524,7 @@ Item {
                             }
 
                             Text {
-                                text: calRoot.formatTimeInZone(modelData)
+                                text: calRoot.formatTimeInZone(modelData, calRoot.nowDate)
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
                                 color: Kromish.Theme.primary
@@ -550,7 +575,7 @@ Item {
                 }
             }
 
-            Item { Layout.fillHeight: true }
+        }
         }
     }
 }
