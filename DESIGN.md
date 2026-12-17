@@ -66,7 +66,7 @@ Review this document at each development cycle to catch regressions, broken beha
   - Single shared ChromeOS-styled `PlasmaCore.Dialog` popup (*Nouvelle fenêtre*, *Épingler / Retirer de l'étagère*, *Informations*, *Fermer*), with deferred reopen (`40ms` timer) when switching between icons.
   - Clicking outside the popup **or anywhere on the bottom panel** closes the menu.
 - **Task Information Popup (*Informations*)**: windows with their virtual desktop, then CPU and private memory of the whole process tree (refreshed while open), uptime, PID, pin state, executable and launcher.
-- **No Window Thumbnails/Tooltips**: Hover window preview thumbnails removed.
+- **App Name Tooltip**: hovering an icon shows the name of the app, and nothing else. No window previews. Hidden while dragging or when a menu is open.
 
 ---
 

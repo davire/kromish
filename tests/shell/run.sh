@@ -60,6 +60,10 @@ shot launcher_menu_pinned
 input move:185,410 click sleep:3
 check "The launcher menu unpins it" eval '! pinned'
 
+input key:1 sleep:0.5 move:610,868 sleep:1.5
+shot task_tooltip
+input move:800,300 sleep:0.5
+
 # --- A click on a notification leads to its application
 active_window() { # class of the active window, as told by a KWin script
     local script="/Scripting" id

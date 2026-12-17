@@ -101,6 +101,12 @@ Rectangle {
             win.check(!win.isPinned(win.positionOf("kwrite")), "an app pinned only in another activity is not pinned here")
             win.check(win.isSeparated(), "pinned apps come first at startup")
 
+            var hovered = bar.items.itemAt(win.positionOf("kcalc"))
+            mouseMove(hovered, hovered.width / 2, hovered.height / 2)
+            wait(200)
+            win.check(hovered.toolTip.containsMouse && hovered.toolTip.active && hovered.toolTip.mainText === "KCalc",
+                "hovering an icon gives the name of its app")
+
             chooseInMenu("kcalc", "Épingler à l'étagère")
             win.check(win.isSeparated() && win.positionOf("kcalc") === 3, "a newly pinned app joins the end of the pinned zone")
 

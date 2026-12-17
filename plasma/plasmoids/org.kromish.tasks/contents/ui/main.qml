@@ -217,9 +217,20 @@ PlasmoidItem {
                 onIsPinnedChanged: Qt.callLater(root.sortRequested)
                 readonly property int otherVd: isWindow ? root.desktopNumberFor(model.VirtualDesktops, Boolean(model.IsOnAllVirtualDesktops)) : 0
 
+                property alias toolTip: nameToolTip
+
                 Layout.preferredWidth: 42
                 Layout.preferredHeight: 44
                 opacity: (dragState.active && dragState.fromIndex === taskItem.visIndex) ? 0.3 : 1.0
+
+                PlasmaCore.ToolTipArea {
+                    id: nameToolTip
+                    anchors.fill: parent
+                    location: PlasmaCore.Types.BottomEdge
+                    active: !dragState.active && !ctxDialog.visible && !infoDialog.visible
+                    mainText: model.AppName || model.display || ""
+                    textFormat: Text.PlainText
+                }
 
                 // Soft drop shadow under white circle
                 Rectangle {
@@ -290,6 +301,7 @@ PlasmoidItem {
 
                 MouseArea {
                     id: taskMouse
+                    parent: nameToolTip // a sibling above it would hide the hovering from it
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
