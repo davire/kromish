@@ -2,11 +2,13 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import org.kromish.tray as Kromish
+
 Canvas {
     id: iconCanvas
 
     property string name: "settings"
-    property color color: "#1F1F1F"
+    property color color: Kromish.Theme.text
     property real size: 20
     property int batteryPercent: 100
     property bool batteryCharging: false
@@ -234,7 +236,7 @@ Canvas {
             }
             if (iconCanvas.batteryCharging) {
                 ctx.save()
-                ctx.fillStyle = "#FFFFFF"
+                ctx.fillStyle = Kromish.Theme.textInverse
                 ctx.beginPath()
                 ctx.moveTo(12.5, 7)
                 ctx.lineTo(10, 12.5)

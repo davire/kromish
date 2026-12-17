@@ -2,13 +2,15 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import org.kromish.tray as Kromish
+
 Item {
     id: slider
     property real value: 0.5
     property string iconName: "volume"
     property bool muted: false
-    property color accentColor: "#A8C7FA"
-    property color accentIconColor: "#041E49"
+    property color accentColor: Kromish.Theme.accent
+    property color accentIconColor: Kromish.Theme.accentText
     signal moved(real newValue)
     signal iconClicked()
 
@@ -19,14 +21,14 @@ Item {
         id: track
         anchors.fill: parent
         radius: 18
-        color: "#DCE2E9"
+        color: Kromish.Theme.pill
 
         Rectangle {
             id: fillPill
             height: parent.height
             width: Math.max(36, Math.min(parent.width, parent.width * slider.value))
             radius: 18
-            color: slider.muted ? "#C4C7C5" : slider.accentColor
+            color: slider.muted ? Kromish.Theme.inactive : slider.accentColor
 
             Behavior on color { ColorAnimation { duration: 120 } }
         }
@@ -38,7 +40,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             name: slider.iconName
             size: 18
-            color: slider.muted ? "#444746" : slider.accentIconColor
+            color: slider.muted ? Kromish.Theme.textSecondary : slider.accentIconColor
         }
     }
 

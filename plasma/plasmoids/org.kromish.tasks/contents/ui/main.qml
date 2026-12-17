@@ -16,6 +16,7 @@ PlasmoidItem {
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: "NoBackground"
     readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
+    Binding { target: KromishTray.Theme; property: "isDark"; value: root.isDark }
 
     function getLaunchers() {
         var raw = Plasmoid.configuration.launchers
@@ -498,7 +499,7 @@ PlasmoidItem {
                     Layout.preferredHeight: 38
                     radius: 12
                     visible: modelData.enabled
-                    color: rowMouse.containsMouse ? "#E1E6EC" : "transparent"
+                    color: rowMouse.containsMouse ? KromishTray.Theme.hover : "transparent"
 
                     RowLayout {
                         anchors.fill: parent
@@ -516,7 +517,7 @@ PlasmoidItem {
                             Layout.fillWidth: true
                             text: modelData.label
                             font.pixelSize: 13
-                            color: "#1F1F1F"
+                            color: KromishTray.Theme.text
                         }
                     }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Kromish tests in isolated virtual sessions: the user's desktop is never touched.
-# Usage: tests/run.sh [tasks] [shell]   (no argument: all of them)
+# Usage: tests/run.sh [plugin] [tasks] [shell]   (no argument: all of them)
 # Screenshots and logs are kept in tests/.out/<test>/.
 set -euo pipefail
 
@@ -8,7 +8,7 @@ TESTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(dirname "$TESTS")"
 export KROMISH_REPO="$REPO" KROMISH_TESTS="$TESTS"
 
-for tool in cmake ninja kwin_wayland dbus-run-session plasmashell spectacle wl-copy wl-paste python3; do
+for tool in cmake ninja kwin_wayland dbus-run-session plasmashell spectacle wl-copy wl-paste gdbus curl python3; do
     command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 2; }
 done
 
@@ -19,7 +19,7 @@ cmake --build "$TESTS/.build/plugin" >/dev/null
 cmake --install "$TESTS/.build/plugin" >/dev/null
 
 failed=0
-[ $# -gt 0 ] || set -- tasks shell
+[ $# -gt 0 ] || set -- plugin tasks shell
 for test in "$@"; do
     echo "==> $test"
     export KROMISH_OUT="$TESTS/.out/$test"
@@ -27,7 +27,7 @@ for test in "$@"; do
     rm -rf "$KROMISH_OUT"
     mkdir -p "$KROMISH_OUT"
     "$TESTS/lib/session.sh" "$TESTS/$test/run.sh" || true # judged on the results below
-    grep -E '^((PASS|FAIL) [^ ]|  (order|clipboard):)' "$log" || true
+    grep -E '^((PASS|FAIL) [^ ]|  (order|clipboard|pixels):)' "$log" || true
     # Each test ends with DONE: without it, a crash or a timeout could pass for a success
     if ! grep -q '^DONE' "$log" || ! grep -q '^PASS ' "$log" || grep -q '^FAIL' "$log"; then
         echo "FAILED: $test, see $log"

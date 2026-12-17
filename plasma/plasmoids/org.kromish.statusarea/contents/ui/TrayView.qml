@@ -6,6 +6,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 
+import org.kromish.tray as Kromish
+
 Item {
     id: trayRoot
 
@@ -43,13 +45,13 @@ Item {
                 text: "Applications en arrière-plan"
                 font.pixelSize: 15
                 font.weight: Font.Medium
-                color: "#1F1F1F"
+                color: Kromish.Theme.text
             }
 
             Rectangle {
                 Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
-                color: refMouse.containsMouse ? "#DCE2E9" : "transparent"
-                Text { anchors.centerIn: parent; text: "↻"; font.pixelSize: 14; color: "#444746" }
+                color: refMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                Text { anchors.centerIn: parent; text: "↻"; font.pixelSize: 14; color: Kromish.Theme.textSecondary }
                 MouseArea {
                     id: refMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -66,7 +68,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             text: "Aucune application en arrière-plan"
             font.pixelSize: 13
-            color: "#5F6368"
+            color: Kromish.Theme.textMuted
         }
 
         // 3-Column ChromeOS Card Grid
@@ -94,9 +96,9 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 4
                     radius: 16
-                    color: cardMouse.containsMouse ? "#E6EBF1" : "#F8FAFD"
+                    color: cardMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
                     border.width: trayRoot.isPinned(itemId) ? 1 : 0
-                    border.color: "#A8C7FA"
+                    border.color: Kromish.Theme.accent
 
                     MouseArea {
                         id: cardMouse
@@ -122,14 +124,14 @@ Item {
                         width: 22
                         height: 22
                         radius: 11
-                        color: trayRoot.isPinned(itemId) ? "#A8C7FA" : (pinMouse.containsMouse ? "#DCE2E9" : "transparent")
+                        color: trayRoot.isPinned(itemId) ? Kromish.Theme.accent : (pinMouse.containsMouse ? Kromish.Theme.controlHover : "transparent")
                         z: 2
 
                         Text {
                             anchors.centerIn: parent
                             text: trayRoot.isPinned(itemId) ? "★" : "☆"
                             font.pixelSize: 11
-                            color: trayRoot.isPinned(itemId) ? "#041E49" : "#5F6368"
+                            color: trayRoot.isPinned(itemId) ? Kromish.Theme.accentText : Kromish.Theme.textMuted
                         }
 
                         MouseArea {
@@ -167,9 +169,10 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
+                            textFormat: Text.PlainText
                             text: title || itemId || "App"
                             font.pixelSize: 11
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                             elide: Text.ElideRight
                             maximumLineCount: 1
                         }
@@ -181,7 +184,7 @@ Item {
         Text {
             text: "Clic gauche : ouvrir  •  Clic droit : menu  •  ☆ : épingler sur la barre"
             font.pixelSize: 11
-            color: "#5F6368"
+            color: Kromish.Theme.textMuted
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
         }

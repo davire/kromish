@@ -3,14 +3,16 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-import org.kromish.tray as ChromeTray
+import org.kromish.tray as Kromish
 import org.kde.plasma.plasmoid
 import org.kde.plasma.workspace.calendar as PlasmaCalendar
+
+import "calendar.js" as CalendarMath
 
 Item {
     id: calRoot
 
-    ChromeTray.TrayModel { id: tzHelper }
+    required property var trayModel
 
     PlasmaCalendar.EventPluginsManager {
         id: eventPluginsManager
@@ -71,7 +73,7 @@ Item {
     }
 
     function formatTimeInZone(tz) {
-        return tzHelper.formatTimeZone(tz)
+        return trayModel.formatTimeZone(tz)
     }
 
     function zoneLabel(tz) {
@@ -105,27 +107,6 @@ Item {
             return item !== tz
         })
         Plasmoid.configuration.timeZones = list
-    }
-
-    function buildMonthDays(year, month) {
-        var first = new Date(year, month, 1)
-        var startOffset = (first.getDay() + 6) % 7
-        var days = []
-        var startDate = new Date(year, month, 1 - startOffset)
-        var today = new Date()
-        for (var i = 0; i < 35; i++) {
-            var d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i)
-            days.push({
-                day: d.getDate(),
-                month: d.getMonth(),
-                year: d.getFullYear(),
-                inMonth: d.getMonth() === month,
-                isToday: d.getFullYear() === today.getFullYear() &&
-                         d.getMonth() === today.getMonth() &&
-                         d.getDate() === today.getDate()
-            })
-        }
-        return days
     }
 
     function shiftMonth(delta) {
@@ -191,13 +172,13 @@ Item {
                 text: calRoot.monthNames[calRoot.displayDate.getMonth()] + " " + calRoot.displayDate.getFullYear()
                 font.pixelSize: 16
                 font.weight: Font.Medium
-                color: "#1F1F1F"
+                color: Kromish.Theme.text
             }
 
             Rectangle {
                 Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
-                color: tzBtnMouse.containsMouse || calRoot.editingTimezones ? tzHelper.accentColor : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 16; color: calRoot.editingTimezones ? tzHelper.accentTextColor : "#444746" }
+                color: tzBtnMouse.containsMouse || calRoot.editingTimezones ? Kromish.Theme.accent : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 16; color: calRoot.editingTimezones ? Kromish.Theme.accentText : Kromish.Theme.textSecondary }
                 MouseArea {
                     id: tzBtnMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -207,8 +188,8 @@ Item {
 
             Rectangle {
                 Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
-                color: todayBtnMouse.containsMouse ? "#DCE2E9" : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: "calendar"; size: 17; color: "#444746" }
+                color: todayBtnMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "calendar"; size: 17; color: Kromish.Theme.textSecondary }
                 MouseArea {
                     id: todayBtnMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -221,8 +202,8 @@ Item {
 
             Rectangle {
                 Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
-                color: prevMouse.containsMouse ? "#DCE2E9" : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: "up"; size: 15; color: "#444746" }
+                color: prevMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "up"; size: 15; color: Kromish.Theme.textSecondary }
                 MouseArea {
                     id: prevMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -232,8 +213,8 @@ Item {
 
             Rectangle {
                 Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
-                color: nextMouse.containsMouse ? "#DCE2E9" : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: "down"; size: 15; color: "#444746" }
+                color: nextMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "down"; size: 15; color: Kromish.Theme.textSecondary }
                 MouseArea {
                     id: nextMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -253,16 +234,16 @@ Item {
                 text: "Fuseaux horaires enregistrés"
                 font.pixelSize: 13
                 font.weight: Font.Medium
-                color: "#444746"
+                color: Kromish.Theme.textSecondary
             }
 
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 36
                 radius: 18
-                color: "#FFFFFF"
+                color: Kromish.Theme.field
                 border.width: 1
-                border.color: "#DDE3EA"
+                border.color: Kromish.Theme.outline
 
                 RowLayout {
                     anchors.fill: parent
@@ -272,7 +253,7 @@ Item {
                         id: customTzInput
                         Layout.fillWidth: true
                         font.pixelSize: 13
-                        color: "#1F1F1F"
+                        color: Kromish.Theme.text
                         verticalAlignment: TextInput.AlignVCenter
                         onAccepted: {
                             calRoot.addTimeZone(text)
@@ -283,14 +264,14 @@ Item {
                             verticalAlignment: Text.AlignVCenter
                             text: "Ajouter (ex: America/New_York)..."
                             font.pixelSize: 12
-                            color: "#5F6368"
+                            color: Kromish.Theme.textMuted
                             visible: !customTzInput.text && !customTzInput.activeFocus
                         }
                     }
                     Rectangle {
                         Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
-                        color: tzHelper.accentPrimaryColor
-                        Text { anchors.centerIn: parent; text: "+"; font.pixelSize: 14; color: "#FFFFFF" }
+                        color: Kromish.Theme.primary
+                        Text { anchors.centerIn: parent; text: "+"; font.pixelSize: 14; color: Kromish.Theme.primaryText }
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                             onClicked: {
@@ -313,14 +294,15 @@ Item {
                         width: presetLbl.implicitWidth + 18
                         height: 28
                         radius: 14
-                        color: added ? tzHelper.accentColor : "#E6EBF1"
+                        color: added ? Kromish.Theme.accent : Kromish.Theme.control
                         Text {
                             id: presetLbl
                             anchors.centerIn: parent
+                            textFormat: Text.PlainText
                             text: (added ? "✓ " : "+ ") + calRoot.zoneLabel(modelData)
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: added ? tzHelper.accentTextColor : "#1F1F1F"
+                            color: added ? Kromish.Theme.accentText : Kromish.Theme.text
                         }
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -354,9 +336,9 @@ Item {
                 visible: calNormalCol.selectedEvents.length > 0
                 implicitHeight: eventCardCol.implicitHeight + 16
                 radius: 16
-                color: "#F8FAFD"
+                color: Kromish.Theme.card
                 border.width: 1
-                border.color: "#E1E6EC"
+                border.color: Kromish.Theme.hover
 
                 ColumnLayout {
                     id: eventCardCol
@@ -370,7 +352,7 @@ Item {
                         text: calRoot.formatSelectedDayTitle()
                         font.pixelSize: 11
                         font.weight: Font.Medium
-                        color: tzHelper.accentPrimaryColor
+                        color: Kromish.Theme.primary
                     }
 
                     Repeater {
@@ -385,22 +367,23 @@ Item {
                                 width: 8
                                 height: 8
                                 radius: 4
-                                color: tzHelper.accentPrimaryColor
+                                color: Kromish.Theme.primary
                             }
 
                             Text {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: ev ? (ev.title || "") : ""
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: "#1F1F1F"
+                                color: Kromish.Theme.text
                                 elide: Text.ElideRight
                             }
 
                             Text {
                                 text: ev && ev.isAllDay ? "Journée" : (ev && ev.startDateTime ? Qt.formatTime(ev.startDateTime, "HH:mm") : "")
                                 font.pixelSize: 11
-                                color: "#5F6368"
+                                color: Kromish.Theme.textMuted
                             }
                         }
                     }
@@ -411,6 +394,7 @@ Item {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 7
+                uniformCellWidths: true
                 Repeater {
                     model: ["L", "M", "M", "J", "V", "S", "D"]
                     delegate: Text {
@@ -420,7 +404,7 @@ Item {
                         text: modelData
                         font.pixelSize: 12
                         font.weight: Font.Medium
-                        color: "#444746"
+                        color: Kromish.Theme.textSecondary
                     }
                 }
             }
@@ -429,11 +413,12 @@ Item {
             GridLayout {
                 Layout.fillWidth: true
                 columns: 7
+                uniformCellWidths: true
                 rowSpacing: 3
                 columnSpacing: 2
 
                 Repeater {
-                    model: calRoot.buildMonthDays(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth())
+                    model: CalendarMath.monthDays(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth(), calRoot.nowDate)
                     delegate: Item {
                         required property var modelData
                         readonly property bool hasEvents: calRoot.eventsFor(modelData.year, modelData.month, modelData.day, calRoot.eventsRevision).length > 0
@@ -448,9 +433,9 @@ Item {
                             width: 32
                             height: 32
                             radius: 16
-                            color: modelData.isToday ? tzHelper.accentColor : (isSelected ? "#E8F0FE" : "transparent")
+                            color: modelData.isToday ? Kromish.Theme.accent : (isSelected ? Kromish.Theme.selection : "transparent")
                             border.width: (!modelData.isToday && isSelected) ? 1 : 0
-                            border.color: tzHelper.accentPrimaryColor
+                            border.color: Kromish.Theme.primary
 
                             Text {
                                 anchors.centerIn: parent
@@ -458,7 +443,7 @@ Item {
                                 text: modelData.day
                                 font.pixelSize: 13
                                 font.weight: (modelData.isToday || isSelected) ? Font.Bold : Font.Normal
-                                color: modelData.isToday ? tzHelper.accentTextColor : (modelData.inMonth ? "#1F1F1F" : "#747775")
+                                color: modelData.isToday ? Kromish.Theme.accentText : (modelData.inMonth ? Kromish.Theme.text : Kromish.Theme.textDisabled)
                             }
 
                             Rectangle {
@@ -469,7 +454,7 @@ Item {
                                 width: 4
                                 height: 4
                                 radius: 2
-                                color: modelData.isToday ? tzHelper.accentTextColor : tzHelper.accentPrimaryColor
+                                color: modelData.isToday ? Kromish.Theme.accentText : Kromish.Theme.primary
                             }
                         }
 
@@ -495,7 +480,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 38
                         radius: 14
-                        color: "#F8FAFD"
+                        color: Kromish.Theme.card
 
                         RowLayout {
                             anchors.fill: parent
@@ -505,10 +490,11 @@ Item {
 
                             Text {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: calRoot.zoneLabel(modelData)
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
-                                color: "#1F1F1F"
+                                color: Kromish.Theme.text
                                 elide: Text.ElideRight
                             }
 
@@ -516,7 +502,7 @@ Item {
                                 text: calRoot.formatTimeInZone(modelData)
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
-                                color: tzHelper.accentPrimaryColor
+                                color: Kromish.Theme.primary
                             }
                         }
                     }
@@ -534,19 +520,20 @@ Item {
                     text: calRoot.monthNames[nextM.getMonth()]
                     font.pixelSize: 14
                     font.weight: Font.Medium
-                    color: "#1F1F1F"
+                    color: Kromish.Theme.text
                 }
 
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 7
+                    uniformCellWidths: true
                     rowSpacing: 2
                     columnSpacing: 2
 
                     Repeater {
                         model: {
                             var nextM = new Date(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth() + 1, 1)
-                            return calRoot.buildMonthDays(nextM.getFullYear(), nextM.getMonth()).slice(0, 14)
+                            return CalendarMath.monthDays(nextM.getFullYear(), nextM.getMonth(), calRoot.nowDate).slice(0, 14)
                         }
                         delegate: Item {
                             required property var modelData
@@ -556,7 +543,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: modelData.day
                                 font.pixelSize: 12
-                                color: modelData.inMonth ? "#1F1F1F" : "#747775"
+                                color: modelData.inMonth ? Kromish.Theme.text : Kromish.Theme.textDisabled
                             }
                         }
                     }

@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
+import org.kromish.tray as Kromish
+
 Item {
     id: inputRoot
 
@@ -22,12 +24,12 @@ Item {
                 text: "Modes de saisie"
                 font.pixelSize: 15
                 font.weight: Font.Medium
-                color: "#1F1F1F"
+                color: Kromish.Theme.text
             }
             Rectangle {
                 Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
-                color: kbdGearMouse.containsMouse ? "#DCE2E9" : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 18; color: "#444746" }
+                color: kbdGearMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 18; color: Kromish.Theme.textSecondary }
                 MouseArea {
                     id: kbdGearMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -43,7 +45,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
 
             ListView {
                 anchors.fill: parent
@@ -58,7 +60,7 @@ Item {
                     width: ListView.view.width
                     height: 44
                     radius: 12
-                    color: layMouse.containsMouse ? "#E6EBF1" : "transparent"
+                    color: layMouse.containsMouse ? Kromish.Theme.control : "transparent"
 
                     RowLayout {
                         anchors.fill: parent
@@ -71,7 +73,7 @@ Item {
                             text: modelData.code || ""
                             font.pixelSize: 12
                             font.weight: Font.Bold
-                            color: selected ? "#0B57D0" : "#444746"
+                            color: selected ? Kromish.Theme.primary : Kromish.Theme.textSecondary
                         }
 
                         Text {
@@ -79,7 +81,7 @@ Item {
                             text: modelData.name || ""
                             font.pixelSize: 13
                             font.weight: selected ? Font.Medium : Font.Normal
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                             elide: Text.ElideRight
                         }
 
@@ -87,7 +89,7 @@ Item {
                             visible: selected
                             name: "check"
                             size: 16
-                            color: "#0B57D0"
+                            color: Kromish.Theme.primary
                         }
                     }
 
@@ -111,8 +113,8 @@ Item {
             spacing: 8
             Rectangle {
                 Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 17
-                color: emojiMouse.containsMouse ? "#DCE2E9" : "transparent"
-                Text { anchors.centerIn: parent; text: "☺"; font.pixelSize: 17; color: "#444746" }
+                color: emojiMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                Text { anchors.centerIn: parent; text: "☺"; font.pixelSize: 17; color: Kromish.Theme.textSecondary }
                 MouseArea {
                     id: emojiMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

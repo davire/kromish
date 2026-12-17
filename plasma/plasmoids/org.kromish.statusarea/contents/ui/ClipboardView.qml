@@ -5,6 +5,8 @@ import QtQuick.Layouts
 
 import org.kde.plasma.private.clipboard as Clipboard
 
+import org.kromish.tray as Kromish
+
 Item {
     id: clipRoot
 
@@ -63,7 +65,7 @@ Item {
                 text: "Presse-papiers"
                 font.pixelSize: 15
                 font.weight: Font.Medium
-                color: "#1F1F1F"
+                color: Kromish.Theme.text
             }
 
             Rectangle {
@@ -71,14 +73,14 @@ Item {
                 Layout.preferredHeight: 30
                 radius: 15
                 visible: historyModel.count > 0
-                color: clearMouse.containsMouse ? "#DCE2E9" : "transparent"
+                color: clearMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                 Text {
                     id: clearText
                     anchors.centerIn: parent
                     text: "Tout effacer"
                     font.pixelSize: 12
                     font.weight: Font.Medium
-                    color: "#0B57D0"
+                    color: Kromish.Theme.primary
                 }
                 MouseArea {
                     id: clearMouse
@@ -99,14 +101,14 @@ Item {
                 Layout.preferredWidth: allLbl.implicitWidth + 24
                 Layout.preferredHeight: 30
                 radius: 15
-                color: !historyModel.starredOnly ? "#A8C7FA" : "#E6EBF1"
+                color: !historyModel.starredOnly ? Kromish.Theme.accent : Kromish.Theme.control
                 Text {
                     id: allLbl
                     anchors.centerIn: parent
                     text: "Tout (" + historyModel.sourceCount + ")"
                     font.pixelSize: 12
                     font.weight: Font.Medium
-                    color: !historyModel.starredOnly ? "#041E49" : "#444746"
+                    color: !historyModel.starredOnly ? Kromish.Theme.accentText : Kromish.Theme.textSecondary
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -119,14 +121,14 @@ Item {
                 Layout.preferredWidth: favLbl.implicitWidth + 24
                 Layout.preferredHeight: 30
                 radius: 15
-                color: historyModel.starredOnly ? "#A8C7FA" : "#E6EBF1"
+                color: historyModel.starredOnly ? Kromish.Theme.accent : Kromish.Theme.control
                 Text {
                     id: favLbl
                     anchors.centerIn: parent
                     text: "★ Favoris (" + historyModel.starredCount + ")"
                     font.pixelSize: 12
                     font.weight: Font.Medium
-                    color: historyModel.starredOnly ? "#041E49" : "#444746"
+                    color: historyModel.starredOnly ? Kromish.Theme.accentText : Kromish.Theme.textSecondary
                 }
                 MouseArea {
                     anchors.fill: parent
@@ -149,7 +151,7 @@ Item {
                   ? "Aucun favori enregistré (cliquez ☆ sur un élément)"
                   : "Aucun élément dans le presse-papiers"
             font.pixelSize: 13
-            color: "#5F6368"
+            color: Kromish.Theme.textMuted
             wrapMode: Text.WordWrap
         }
 
@@ -172,9 +174,9 @@ Item {
                 implicitHeight: Math.min(76, Math.max(46, entryText.implicitHeight + 20))
                 radius: 16
                 readonly property bool keyboardCurrent: ListView.isCurrentItem && clipRoot.activeFocus
-                color: keyboardCurrent ? "#E8F0FE" : (itemMouse.containsMouse ? "#E6EBF1" : "#F8FAFD")
+                color: keyboardCurrent ? Kromish.Theme.selection : (itemMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card)
                 border.width: index === 0 && !historyModel.starredOnly ? 1 : 0
-                border.color: "#A8C7FA"
+                border.color: Kromish.Theme.accent
 
                 MouseArea {
                     id: itemMouse
@@ -193,12 +195,13 @@ Item {
                     Text {
                         id: entryText
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: {
                             var d = (model.display || "").trim()
                             return d.length > 0 ? d : "[Image / Contenu binaire]"
                         }
                         font.pixelSize: 13
-                        color: (model.display || "").trim().length > 0 ? "#1F1F1F" : "#5F6368"
+                        color: (model.display || "").trim().length > 0 ? Kromish.Theme.text : Kromish.Theme.textMuted
                         font.italic: (model.display || "").trim().length === 0
                         wrapMode: Text.WordWrap
                         maximumLineCount: 2
@@ -210,12 +213,12 @@ Item {
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
                         radius: 14
-                        color: starMouse.containsMouse ? "#DCE2E9" : "transparent"
+                        color: starMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: model.starred ? "★" : "☆"
                             font.pixelSize: 14
-                            color: model.starred ? "#0B57D0" : "#5F6368"
+                            color: model.starred ? Kromish.Theme.primary : Kromish.Theme.textMuted
                         }
                         MouseArea {
                             id: starMouse
@@ -231,12 +234,12 @@ Item {
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
                         radius: 13
-                        color: delMouse.containsMouse ? "#DCE2E9" : "transparent"
+                        color: delMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: "✕"
                             font.pixelSize: 11
-                            color: "#444746"
+                            color: Kromish.Theme.textSecondary
                         }
                         MouseArea {
                             id: delMouse

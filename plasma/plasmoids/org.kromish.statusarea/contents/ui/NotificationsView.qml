@@ -6,6 +6,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as NMNotifications
 
+import org.kromish.tray as Kromish
+
 Item {
     id: notifRoot
 
@@ -42,7 +44,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             text: "Aucune notification"
             font.pixelSize: 14
-            color: "#5F6368"
+            color: Kromish.Theme.textMuted
         }
 
         ListView {
@@ -70,7 +72,7 @@ Item {
                 width: notifList.width
                 implicitHeight: cardCol.implicitHeight + 24
                 radius: 18
-                color: "#F8FAFD"
+                color: Kromish.Theme.card
 
                 ColumnLayout {
                     id: cardCol
@@ -89,20 +91,21 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: appName + " • " + notifRoot.relativeTime(model.created)
                             font.pixelSize: 11
-                            color: "#444746"
+                            color: Kromish.Theme.textSecondary
                             elide: Text.ElideRight
                         }
                         Rectangle {
                             Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
                             visible: cardBody.length > 60
-                            color: expMouse.containsMouse ? "#E1E6EC" : "transparent"
+                            color: expMouse.containsMouse ? Kromish.Theme.hover : "transparent"
                             ChromeIcons {
                                 anchors.centerIn: parent
                                 name: cardExpanded ? "up" : "down"
                                 size: 12
-                                color: "#444746"
+                                color: Kromish.Theme.textSecondary
                             }
                             MouseArea {
                                 id: expMouse
@@ -112,8 +115,8 @@ Item {
                         }
                         Rectangle {
                             Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
-                            color: dismissMouse.containsMouse ? "#E1E6EC" : "transparent"
-                            Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: "#444746" }
+                            color: dismissMouse.containsMouse ? Kromish.Theme.hover : "transparent"
+                            Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                             MouseArea {
                                 id: dismissMouse
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -124,10 +127,11 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: cardSummary
                         font.pixelSize: 13
                         font.weight: Font.Medium
-                        color: "#1F1F1F"
+                        color: Kromish.Theme.text
                         wrapMode: Text.WordWrap
                         visible: text.length > 0
                     }
@@ -135,8 +139,9 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: cardBody
+                        textFormat: Text.StyledText // markup cleaned by the notification service
                         font.pixelSize: 12
-                        color: "#444746"
+                        color: Kromish.Theme.textSecondary
                         wrapMode: Text.WordWrap
                         maximumLineCount: cardExpanded ? 12 : 2
                         elide: Text.ElideRight
@@ -157,14 +162,15 @@ Item {
                                 width: actLbl.implicitWidth + 16
                                 height: 28
                                 radius: 14
-                                color: actMouse.containsMouse ? "#E1E6EC" : "transparent"
+                                color: actMouse.containsMouse ? Kromish.Theme.hover : "transparent"
                                 Text {
                                     id: actLbl
                                     anchors.centerIn: parent
+                                    textFormat: Text.PlainText
                                     text: (actIdx < cardActionLabels.length && cardActionLabels[actIdx]) ? cardActionLabels[actIdx] : cardActions[actIdx]
                                     font.pixelSize: 12
                                     font.weight: Font.Medium
-                                    color: "#0B57D0"
+                                    color: Kromish.Theme.primary
                                 }
                                 MouseArea {
                                     id: actMouse
@@ -190,14 +196,14 @@ Item {
                 Layout.preferredWidth: clearLabel.implicitWidth + 24
                 Layout.preferredHeight: 32
                 radius: 16
-                color: clearAllMouse.containsMouse ? "#DCE2E9" : "transparent"
+                color: clearAllMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                 Text {
                     id: clearLabel
                     anchors.centerIn: parent
                     text: "Tout effacer"
                     font.pixelSize: 13
                     font.weight: Font.Medium
-                    color: "#0B57D0"
+                    color: Kromish.Theme.primary
                 }
                 MouseArea {
                     id: clearAllMouse

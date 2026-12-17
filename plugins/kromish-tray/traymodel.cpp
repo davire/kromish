@@ -1,5 +1,7 @@
 #include "traymodel.h"
 
+#include "screenlockinhibitor.h"
+
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QCursor>
@@ -22,7 +24,6 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
-#include <QSettings>
 #include <QStandardPaths>
 #include <QTimeZone>
 #include <QUrl>
@@ -108,10 +109,8 @@ TrayModel::TrayModel(QObject *parent)
         refreshAccentColor();
     });
 
-    QSettings stateCfg(cfgDir + QStringLiteral("/kromish-statusarea.conf"), QSettings::IniFormat);
-    if (stateCfg.value(QStringLiteral("ScreenLockInhibited"), false).toBool()) {
-        applyScreenLockInhibition(true);
-    }
+    m_screenLock = ScreenLockInhibitor::shared();
+    connect(m_screenLock.get(), &ScreenLockInhibitor::activeChanged, this, &TrayModel::screenLockInhibitedChanged);
 
     QProcess pp;
     pp.start(QStringLiteral("powerprofilesctl"), {QStringLiteral("get")});
@@ -148,12 +147,7 @@ TrayModel::TrayModel(QObject *parent)
                 SLOT(onItemUnregistered(QString)));
 }
 
-TrayModel::~TrayModel()
-{
-    if (m_screenLockInhibited) {
-        applyScreenLockInhibition(false);
-    }
-}
+TrayModel::~TrayModel() = default;
 
 int TrayModel::rowCount(const QModelIndex &parent) const
 {
@@ -223,6 +217,7 @@ void TrayModel::refresh()
 {
     beginResetModel();
     m_items.clear();
+    m_registered.clear();
     endResetModel();
     emit countChanged();
     fetchItems();
@@ -249,6 +244,10 @@ void TrayModel::onItemRegistered(const QString &serviceAndPath)
 
 void TrayModel::onItemUnregistered(const QString &serviceAndPath)
 {
+    m_registered.remove(serviceAndPath); // makes a reply still on its way be ignored
+    const int slash = serviceAndPath.indexOf(QLatin1Char('/'));
+    if (slash > 0) setItemSignalsConnected(serviceAndPath.left(slash), serviceAndPath.mid(slash), false);
+
     for (int i = 0; i < m_items.size(); ++i) {
         if (m_items.at(i).key == serviceAndPath) {
             beginRemoveRows(QModelIndex(), i, i);
@@ -262,9 +261,7 @@ void TrayModel::onItemUnregistered(const QString &serviceAndPath)
 
 void TrayModel::addItem(const QString &serviceAndPath)
 {
-    for (const auto &it : m_items) {
-        if (it.key == serviceAndPath) return;
-    }
+    if (m_registered.contains(serviceAndPath)) return;
 
     const int slashIdx = serviceAndPath.indexOf(QLatin1Char('/'));
     if (slashIdx <= 0) return;
@@ -272,20 +269,28 @@ void TrayModel::addItem(const QString &serviceAndPath)
     const QString service = serviceAndPath.left(slashIdx);
     const QString path = serviceAndPath.mid(slashIdx);
 
-    auto bus = QDBusConnection::sessionBus();
-    for (const QString &iface : {QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("org.freedesktop.StatusNotifierItem")}) {
-        for (const QString &sig : {QStringLiteral("NewIcon"), QStringLiteral("NewTitle"), QStringLiteral("NewStatus"), QStringLiteral("NewToolTip"), QStringLiteral("NewAttentionIcon")}) {
-            bus.connect(service, path, iface, sig, this, SLOT(onItemUpdated()));
-        }
-    }
-
+    m_registered.insert(serviceAndPath);
+    setItemSignalsConnected(service, path, true);
     fetchProperties(serviceAndPath, service, path, QStringLiteral("org.kde.StatusNotifierItem"));
 }
 
-void TrayModel::onItemUpdated()
+void TrayModel::setItemSignalsConnected(const QString &service, const QString &path, bool connected)
+{
+    auto bus = QDBusConnection::sessionBus();
+    for (const QString &iface : {QStringLiteral("org.kde.StatusNotifierItem"), QStringLiteral("org.freedesktop.StatusNotifierItem")}) {
+        for (const QString &sig : {QStringLiteral("NewIcon"), QStringLiteral("NewTitle"), QStringLiteral("NewStatus"), QStringLiteral("NewToolTip"), QStringLiteral("NewAttentionIcon")}) {
+            if (connected) bus.connect(service, path, iface, sig, this, SLOT(onItemUpdated(QDBusMessage)));
+            else bus.disconnect(service, path, iface, sig, this, SLOT(onItemUpdated(QDBusMessage)));
+        }
+    }
+}
+
+void TrayModel::onItemUpdated(const QDBusMessage &message)
 {
     for (const auto &it : m_items) {
-        fetchProperties(it.key, it.service, it.objectPath, it.interfaceName);
+        if (it.objectPath == message.path() && (it.owner == message.service() || it.service == message.service())) {
+            fetchProperties(it.key, it.service, it.objectPath, it.interfaceName);
+        }
     }
 }
 
@@ -300,6 +305,7 @@ void TrayModel::fetchProperties(const QString &key, const QString &service, cons
     auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(msg), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, key, service, path, iface]() {
         watcher->deleteLater();
+        if (!m_registered.contains(key)) return; // closed in the meantime
         QDBusPendingReply<QVariantMap> reply = *watcher;
         if (reply.isError()) {
             if (iface == QLatin1String("org.kde.StatusNotifierItem")) {
@@ -312,6 +318,7 @@ void TrayModel::fetchProperties(const QString &key, const QString &service, cons
         TrayItem item;
         item.key = key;
         item.service = service;
+        item.owner = reply.reply().service();
         item.objectPath = path;
         item.interfaceName = iface;
         item.id = props.value(QStringLiteral("Id")).toString();
@@ -361,9 +368,8 @@ void TrayModel::fetchProperties(const QString &key, const QString &service, cons
         if (iconImg.isNull() && !ttImage.isNull()) {
             iconImg = ttImage;
         }
-        if (!iconImg.isNull()) {
-            item.iconDataUrl = toMonochromeDataUrl(iconImg);
-        }
+        item.icon = iconImg;
+        item.iconDataUrl = toMonochromeDataUrl(iconImg);
 
         if (props.contains(QStringLiteral("Menu"))) {
             const QVariant menuVar = props.value(QStringLiteral("Menu"));
@@ -483,6 +489,15 @@ QImage TrayModel::pixmapsToImage(const QList<SNIPixmap> &pixmaps) const
     return img;
 }
 
+void TrayModel::setDarkIcons(bool dark)
+{
+    if (m_darkIcons == dark) return;
+    m_darkIcons = dark;
+    for (auto &item : m_items) item.iconDataUrl = toMonochromeDataUrl(item.icon);
+    if (!m_items.isEmpty()) emit dataChanged(index(0), index(m_items.size() - 1), {IconDataUrlRole});
+    emit darkIconsChanged();
+}
+
 QString TrayModel::toMonochromeDataUrl(const QImage &src) const
 {
     if (src.isNull()) return {};
@@ -522,13 +537,15 @@ QString TrayModel::toMonochromeDataUrl(const QImage &src) const
     const int low = percentile(0.12);
     const int range = percentile(0.98) - low;
 
-    // Single-tone glyphs become plain ChromeOS ink (#1F1F1F). Others keep their inner drawing as
-    // greys: darkest tone -> ink, lightest -> light grey. The gain is capped so that a subtle
-    // gradient is not turned into a harsh one.
-    constexpr int ink = 31;
-    constexpr int lightest = 228;
+    // Single-tone glyphs take the text colour of the theme. Others keep their inner drawing as
+    // greys, from darkest to lightest, both readable on the background. The gain is capped so
+    // that a subtle gradient is not turned into a harsh one.
     constexpr int flatRange = 28;
-    const double gain = range < flatRange ? 0.0 : qMin(double(lightest - ink) / range, 2.5);
+    const bool flat = range < flatRange;
+    const int ink = m_darkIcons ? 227 : 31;
+    const int darkest = flat ? ink : (m_darkIcons ? 96 : 31);
+    const int lightest = m_darkIcons ? 240 : 228;
+    const double gain = flat ? 0.0 : qMin(double(lightest - darkest) / range, 2.5);
 
     for (int y = 0; y < img.height(); ++y) {
         QRgb *line = reinterpret_cast<QRgb *>(img.scanLine(y));
@@ -537,7 +554,7 @@ QString TrayModel::toMonochromeDataUrl(const QImage &src) const
             if (opaqueLightBg) {
                 line[x] = qRgba(ink, ink, ink, 255 - lum);
             } else {
-                const int grey = qBound(ink, ink + qRound((lum - low) * gain), lightest);
+                const int grey = qBound(darkest, darkest + qRound((lum - low) * gain), lightest);
                 line[x] = qRgba(grey, grey, grey, qAlpha(line[x]));
             }
         }
@@ -604,97 +621,69 @@ QString TrayModel::formatTimeZone(const QString &tzId) const
     return QDateTime::currentDateTime().toTimeZone(tz).toString(QStringLiteral("HH:mm"));
 }
 
+bool TrayModel::screenLockInhibited() const
+{
+    return m_screenLock->isActive();
+}
+
 void TrayModel::setScreenLockInhibited(bool inhibited)
 {
-    const QString cfgDir = QStandardPaths::writableLocation(QStandardPaths::ConfigLocation);
-    QSettings stateCfg(cfgDir + QStringLiteral("/kromish-statusarea.conf"), QSettings::IniFormat);
-    stateCfg.setValue(QStringLiteral("ScreenLockInhibited"), inhibited);
-    stateCfg.sync();
-
-    applyScreenLockInhibition(inhibited);
+    m_screenLock->setActive(inhibited);
 }
 
-void TrayModel::applyScreenLockInhibition(bool inhibited)
+// A scan takes several seconds: show the networks already known first, then the fresh ones.
+void TrayModel::refreshWifiNetworks()
 {
-    if (m_screenLockInhibited == inhibited) return;
-
-    auto bus = QDBusConnection::sessionBus();
-    if (inhibited) {
-        QDBusMessage ssMsg = QDBusMessage::createMethodCall(
-            QStringLiteral("org.freedesktop.ScreenSaver"),
-            QStringLiteral("/ScreenSaver"),
-            QStringLiteral("org.freedesktop.ScreenSaver"),
-            QStringLiteral("Inhibit"));
-        ssMsg << QStringLiteral("Kromish Quick Settings")
-              << QStringLiteral("Verrouillage bloqué par l'utilisateur");
-        QDBusReply<uint> ssReply = bus.call(ssMsg);
-        if (ssReply.isValid()) m_screenSaverCookie = ssReply.value();
-
-        QDBusMessage pmMsg = QDBusMessage::createMethodCall(
-            QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
-            QStringLiteral("/org/freedesktop/PowerManagement/Inhibit"),
-            QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
-            QStringLiteral("Inhibit"));
-        pmMsg << QStringLiteral("Kromish Quick Settings")
-              << QStringLiteral("Veille et verrouillage bloqués");
-        QDBusReply<uint> pmReply = bus.call(pmMsg);
-        if (pmReply.isValid()) m_powerMgmtCookie = pmReply.value();
-    } else {
-        if (m_screenSaverCookie != 0) {
-            QDBusMessage unMsg = QDBusMessage::createMethodCall(
-                QStringLiteral("org.freedesktop.ScreenSaver"),
-                QStringLiteral("/ScreenSaver"),
-                QStringLiteral("org.freedesktop.ScreenSaver"),
-                QStringLiteral("UnInhibit"));
-            unMsg << m_screenSaverCookie;
-            bus.asyncCall(unMsg);
-            m_screenSaverCookie = 0;
-        }
-        if (m_powerMgmtCookie != 0) {
-            QDBusMessage unMsg = QDBusMessage::createMethodCall(
-                QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
-                QStringLiteral("/org/freedesktop/PowerManagement/Inhibit"),
-                QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
-                QStringLiteral("UnInhibit"));
-            unMsg << m_powerMgmtCookie;
-            bus.asyncCall(unMsg);
-            m_powerMgmtCookie = 0;
-        }
-    }
-
-    m_screenLockInhibited = inhibited;
-    emit screenLockInhibitedChanged();
+    if (m_wifiScanning) return;
+    m_wifiScanning = true;
+    emit wifiScanningChanged();
+    listWifi(QStringLiteral("no"));
 }
 
-QVariantList TrayModel::listWifiNetworks() const
+void TrayModel::listWifi(const QString &rescan)
 {
-    QProcess proc;
-    proc.start(QStringLiteral("nmcli"),
-               {QStringLiteral("-t"), QStringLiteral("-f"),
-                QStringLiteral("ACTIVE,SSID,SIGNAL,SECURITY"),
-                QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("list")});
-    if (!proc.waitForFinished(2500)) return {};
-
-    QVariantList result;
-    QStringList seen;
-    const QString out = QString::fromUtf8(proc.readAllStandardOutput());
-    for (const QString &line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-        const QStringList parts = line.split(QLatin1Char(':'));
-        if (parts.size() < 4) continue;
-        const bool active = (parts[0] == QLatin1String("yes"));
-        const QString ssid = parts[1];
-        if (ssid.isEmpty() || seen.contains(ssid)) continue;
-        seen.append(ssid);
-        const int signal = parts[2].toInt();
-        const bool secured = !parts[3].isEmpty() && parts[3] != QLatin1String("--");
-        QVariantMap m;
-        m.insert(QStringLiteral("ssid"), ssid);
-        m.insert(QStringLiteral("signal"), signal);
-        m.insert(QStringLiteral("secured"), secured);
-        m.insert(QStringLiteral("active"), active);
-        result.append(m);
-    }
-    return result;
+    auto *proc = new QProcess(this);
+    const auto done = [this, proc, rescan](bool ok) {
+        proc->deleteLater();
+        if (ok) {
+            QVariantList networks;
+            QSet<QString> seen;
+            const QString output = QString::fromUtf8(proc->readAllStandardOutput());
+            for (const QString &line : output.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+                // SSID comes last because it is the only field that may contain colons
+                const QString ssid = line.section(QLatin1Char(':'), 3);
+                if (ssid.isEmpty() || seen.contains(ssid)) continue;
+                seen.insert(ssid);
+                const QString security = line.section(QLatin1Char(':'), 2, 2);
+                networks.append(QVariantMap{
+                    {QStringLiteral("ssid"), ssid},
+                    {QStringLiteral("signal"), line.section(QLatin1Char(':'), 1, 1).toInt()},
+                    {QStringLiteral("secured"), !security.isEmpty() && security != QLatin1String("--")},
+                    {QStringLiteral("active"), line.section(QLatin1Char(':'), 0, 0) == QLatin1String("yes")},
+                });
+            }
+            if (networks != m_wifiNetworks) {
+                m_wifiNetworks = networks;
+                emit wifiNetworksChanged();
+            }
+            if (rescan == QLatin1String("no")) {
+                listWifi(QStringLiteral("auto"));
+                return;
+            }
+        }
+        m_wifiScanning = false;
+        emit wifiScanningChanged();
+    };
+    connect(proc, &QProcess::finished, this, [done](int code, QProcess::ExitStatus status) {
+        done(status == QProcess::NormalExit && code == 0);
+    });
+    connect(proc, &QProcess::errorOccurred, this, [done](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) done(false);
+    });
+    proc->start(QStringLiteral("nmcli"),
+                {QStringLiteral("-t"), QStringLiteral("-e"), QStringLiteral("no"), QStringLiteral("-f"),
+                 QStringLiteral("ACTIVE,SIGNAL,SECURITY,SSID"), QStringLiteral("dev"), QStringLiteral("wifi"),
+                 QStringLiteral("list"), QStringLiteral("--rescan"), rescan});
 }
 
 void TrayModel::connectWifi(const QString &ssid) const

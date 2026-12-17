@@ -12,6 +12,8 @@ import org.kde.plasma.private.brightnesscontrolplugin as Brightness
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.plasma.private.volume as PulseAudio
 
+import org.kromish.tray as Kromish
+
 Item {
     id: qsRoot
 
@@ -37,7 +39,6 @@ Item {
     property string quickShareMode: "contacts" // devices, contacts, hidden
     property bool quickShareVisibleAll: false
     property bool quickShareEnabled: true
-    property var wifiNetworks: []
     property var castDevices: []
     // Discovery needs avahi-browse: without it the tile could never list anything, so it is hidden.
     property bool castAvailable: false
@@ -86,7 +87,7 @@ Item {
 
     onSubpageChanged: {
         if (subpage === "network" && trayModel) {
-            wifiNetworks = trayModel.listWifiNetworks()
+            trayModel.refreshWifiNetworks()
         } else if (subpage === "vpn") {
             refreshVpn()
         } else if (subpage === "cast") {
@@ -116,9 +117,9 @@ Item {
 
     BluezQt.DevicesModel { id: btDevicesModel }
 
-    readonly property color accentBg: trayModel ? trayModel.accentColor : "#A8C7FA"
-    readonly property color accentFg: trayModel ? trayModel.accentTextColor : "#041E49"
-    readonly property color accentPrimary: trayModel ? trayModel.accentPrimaryColor : "#0B57D0"
+    readonly property color accentBg: Kromish.Theme.accent
+    readonly property color accentFg: Kromish.Theme.accentText
+    readonly property color accentPrimary: Kromish.Theme.primary
 
     readonly property bool wifiEnabled: nmEnabled.wirelessEnabled
     readonly property bool btPowered: BluezQt.Manager.bluetoothOperational
@@ -172,7 +173,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.wifiEnabled ? qsRoot.accentBg : "#E6EBF1"
+                color: qsRoot.wifiEnabled ? qsRoot.accentBg : Kromish.Theme.control
 
                 RowLayout {
                     anchors.fill: parent
@@ -183,24 +184,26 @@ Item {
                     ChromeIcons {
                         name: qsRoot.wifiEnabled ? "wifi" : "wifi-off"
                         size: 20
-                        color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#1F1F1F"
+                        color: qsRoot.wifiEnabled ? qsRoot.accentFg : Kromish.Theme.text
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: qsRoot.networkTitle
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#1F1F1F"
+                            color: qsRoot.wifiEnabled ? qsRoot.accentFg : Kromish.Theme.text
                             elide: Text.ElideRight
                         }
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: qsRoot.networkSubtitle
                             font.pixelSize: 11
-                            color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#444746"
+                            color: qsRoot.wifiEnabled ? qsRoot.accentFg : Kromish.Theme.textSecondary
                             opacity: 0.85
                             elide: Text.ElideRight
                         }
@@ -208,7 +211,7 @@ Item {
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.wifiEnabled ? qsRoot.accentFg : "#444746"
+                        color: qsRoot.wifiEnabled ? qsRoot.accentFg : Kromish.Theme.textSecondary
                     }
                 }
 
@@ -240,7 +243,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 18
-                    color: capMouse.containsMouse ? "#DCE2E9" : "#E6EBF1"
+                    color: capMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
 
                     ColumnLayout {
                         anchors.centerIn: parent
@@ -250,7 +253,7 @@ Item {
                             Layout.alignment: Qt.AlignHCenter
                             name: "screenshot"
                             size: 18
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                         }
                         Text {
                             Layout.fillWidth: true
@@ -258,7 +261,7 @@ Item {
                             text: "Capture\nd'écran"
                             font.pixelSize: 10
                             lineHeight: 0.95
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                             elide: Text.ElideRight
                         }
                     }
@@ -278,7 +281,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 18
-                    color: notifSettings.doNotDisturb ? qsRoot.accentBg : (dndMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                    color: notifSettings.doNotDisturb ? qsRoot.accentBg : (dndMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
 
                     ColumnLayout {
                         anchors.centerIn: parent
@@ -288,7 +291,7 @@ Item {
                             Layout.alignment: Qt.AlignHCenter
                             name: "dnd"
                             size: 18
-                            color: notifSettings.doNotDisturb ? qsRoot.accentFg : "#1F1F1F"
+                            color: notifSettings.doNotDisturb ? qsRoot.accentFg : Kromish.Theme.text
                         }
                         Text {
                             Layout.fillWidth: true
@@ -296,7 +299,7 @@ Item {
                             text: "Ne pas\ndéranger"
                             font.pixelSize: 10
                             lineHeight: 0.95
-                            color: notifSettings.doNotDisturb ? qsRoot.accentFg : "#1F1F1F"
+                            color: notifSettings.doNotDisturb ? qsRoot.accentFg : Kromish.Theme.text
                             elide: Text.ElideRight
                         }
                     }
@@ -317,7 +320,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.btPowered ? qsRoot.accentBg : "#E6EBF1"
+                color: qsRoot.btPowered ? qsRoot.accentBg : Kromish.Theme.control
 
                 RowLayout {
                     anchors.fill: parent
@@ -328,7 +331,7 @@ Item {
                     ChromeIcons {
                         name: "bluetooth"
                         size: 20
-                        color: qsRoot.btPowered ? qsRoot.accentFg : "#1F1F1F"
+                        color: qsRoot.btPowered ? qsRoot.accentFg : Kromish.Theme.text
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -338,20 +341,20 @@ Item {
                             text: "Bluetooth"
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.btPowered ? qsRoot.accentFg : "#1F1F1F"
+                            color: qsRoot.btPowered ? qsRoot.accentFg : Kromish.Theme.text
                         }
                         Text {
                             Layout.fillWidth: true
                             text: qsRoot.btPowered ? "Activé" : "Désactivé"
                             font.pixelSize: 11
-                            color: qsRoot.btPowered ? qsRoot.accentFg : "#444746"
+                            color: qsRoot.btPowered ? qsRoot.accentFg : Kromish.Theme.textSecondary
                             opacity: 0.85
                         }
                     }
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.btPowered ? qsRoot.accentFg : "#444746"
+                        color: qsRoot.btPowered ? qsRoot.accentFg : Kromish.Theme.textSecondary
                     }
                 }
 
@@ -376,7 +379,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: castMouse.containsMouse ? "#DCE2E9" : "#E6EBF1"
+                color: castMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
 
                 RowLayout {
                     anchors.fill: parent
@@ -384,7 +387,7 @@ Item {
                     anchors.rightMargin: 12
                     spacing: 10
 
-                    ChromeIcons { name: "cast"; size: 20; color: "#1F1F1F" }
+                    ChromeIcons { name: "cast"; size: 20; color: Kromish.Theme.text }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
@@ -393,18 +396,18 @@ Item {
                             text: "Caster l'écran"
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                             elide: Text.ElideRight
                         }
                         Text {
                             Layout.fillWidth: true
                             text: qsRoot.castDevices.length > 0 ? (qsRoot.castDevices.length + (qsRoot.castDevices.length > 1 ? " appareils" : " appareil")) : "Aucun appareil"
                             font.pixelSize: 11
-                            color: "#444746"
+                            color: Kromish.Theme.textSecondary
                             elide: Text.ElideRight
                         }
                     }
-                    ChromeIcons { name: "forward"; size: 16; color: "#444746" }
+                    ChromeIcons { name: "forward"; size: 16; color: Kromish.Theme.textSecondary }
                 }
 
                 MouseArea {
@@ -423,7 +426,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.focusRunning ? qsRoot.accentBg : (focusMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                color: qsRoot.focusRunning ? qsRoot.accentBg : (focusMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
 
                 RowLayout {
                     anchors.fill: parent
@@ -434,7 +437,7 @@ Item {
                     ChromeIcons {
                         name: "focus"
                         size: 20
-                        color: qsRoot.focusRunning ? qsRoot.accentFg : "#1F1F1F"
+                        color: qsRoot.focusRunning ? qsRoot.accentFg : Kromish.Theme.text
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -444,7 +447,7 @@ Item {
                             text: "Sans distractions"
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.focusRunning ? qsRoot.accentFg : "#1F1F1F"
+                            color: qsRoot.focusRunning ? qsRoot.accentFg : Kromish.Theme.text
                             elide: Text.ElideRight
                         }
                         Text {
@@ -457,7 +460,7 @@ Item {
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.focusRunning ? qsRoot.accentFg : "#444746"
+                        color: qsRoot.focusRunning ? qsRoot.accentFg : Kromish.Theme.textSecondary
                     }
                 }
 
@@ -477,7 +480,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.quickShareEnabled ? qsRoot.accentBg : "#E6EBF1"
+                color: qsRoot.quickShareEnabled ? qsRoot.accentBg : Kromish.Theme.control
 
                 RowLayout {
                     anchors.fill: parent
@@ -488,7 +491,7 @@ Item {
                     ChromeIcons {
                         name: "quickshare"
                         size: 20
-                        color: qsRoot.quickShareEnabled ? qsRoot.accentFg : "#1F1F1F"
+                        color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.text
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -498,19 +501,19 @@ Item {
                             text: "Quick Share"
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.quickShareEnabled ? qsRoot.accentFg : "#1F1F1F"
+                            color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.text
                         }
                         Text {
                             Layout.fillWidth: true
                             text: qsRoot.quickShareEnabled ? "Contacts" : "Désactivé"
                             font.pixelSize: 11
-                            color: qsRoot.quickShareEnabled ? qsRoot.accentFg : "#444746"
+                            color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.textSecondary
                         }
                     }
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.quickShareEnabled ? qsRoot.accentFg : "#444746"
+                        color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.textSecondary
                     }
                 }
 
@@ -529,7 +532,7 @@ Item {
                 Layout.maximumWidth: tileGrid.halfWidth
                 Layout.preferredHeight: 60
                 radius: 18
-                color: qsRoot.vpnConnected ? qsRoot.accentBg : (vpnTileMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                color: qsRoot.vpnConnected ? qsRoot.accentBg : (vpnTileMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
 
                 RowLayout {
                     anchors.fill: parent
@@ -540,7 +543,7 @@ Item {
                     ChromeIcons {
                         name: "lock"
                         size: 20
-                        color: qsRoot.vpnConnected ? qsRoot.accentFg : "#1F1F1F"
+                        color: qsRoot.vpnConnected ? qsRoot.accentFg : Kromish.Theme.text
                     }
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -550,21 +553,22 @@ Item {
                             text: "VPN"
                             font.pixelSize: 13
                             font.weight: Font.Medium
-                            color: qsRoot.vpnConnected ? qsRoot.accentFg : "#1F1F1F"
+                            color: qsRoot.vpnConnected ? qsRoot.accentFg : Kromish.Theme.text
                             elide: Text.ElideRight
                         }
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: qsRoot.activeVpn ? qsRoot.activeVpn.name : "Déconnecté"
                             font.pixelSize: 11
-                            color: qsRoot.vpnConnected ? qsRoot.accentFg : "#444746"
+                            color: qsRoot.vpnConnected ? qsRoot.accentFg : Kromish.Theme.textSecondary
                             elide: Text.ElideRight
                         }
                     }
                     ChromeIcons {
                         name: "forward"
                         size: 16
-                        color: qsRoot.vpnConnected ? qsRoot.accentFg : "#444746"
+                        color: qsRoot.vpnConnected ? qsRoot.accentFg : Kromish.Theme.textSecondary
                     }
                 }
 
@@ -605,12 +609,12 @@ Item {
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
                 radius: 16
-                color: capToggleMouse.containsMouse ? "#DCE2E9" : "transparent"
+                color: capToggleMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                 ChromeIcons {
                     anchors.centerIn: parent
                     name: "captions"
                     size: 18
-                    color: qsRoot.liveCaptions ? qsRoot.accentPrimary : "#444746"
+                    color: qsRoot.liveCaptions ? qsRoot.accentPrimary : Kromish.Theme.textSecondary
                 }
                 MouseArea {
                     id: capToggleMouse
@@ -625,8 +629,8 @@ Item {
                 Layout.preferredWidth: 28
                 Layout.preferredHeight: 32
                 radius: 14
-                color: audioMoreMouse.containsMouse ? "#DCE2E9" : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: "#444746" }
+                color: audioMoreMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: Kromish.Theme.textSecondary }
                 MouseArea {
                     id: audioMoreMouse
                     anchors.fill: parent
@@ -660,12 +664,12 @@ Item {
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
                 radius: 16
-                color: nlMouse.containsMouse ? "#DCE2E9" : "transparent"
+                color: nlMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                 ChromeIcons {
                     anchors.centerIn: parent
                     name: "nightlight"
                     size: 18
-                    color: Brightness.NightLightInhibitor.inhibited ? "#444746" : qsRoot.accentPrimary
+                    color: Brightness.NightLightInhibitor.inhibited ? Kromish.Theme.textSecondary : qsRoot.accentPrimary
                 }
                 MouseArea {
                     id: nlMouse
@@ -680,8 +684,8 @@ Item {
                 Layout.preferredWidth: 28
                 Layout.preferredHeight: 32
                 radius: 14
-                color: dispMoreMouse.containsMouse ? "#DCE2E9" : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: "#444746" }
+                color: dispMoreMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: Kromish.Theme.textSecondary }
                 MouseArea {
                     id: dispMoreMouse
                     anchors.fill: parent
@@ -710,14 +714,14 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
                     radius: 15
-                    color: active ? qsRoot.accentBg : (ppMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                    color: active ? qsRoot.accentBg : (ppMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
 
                     Text {
                         anchors.centerIn: parent
                         text: modelData.label
                         font.pixelSize: 11
                         font.weight: active ? Font.Medium : Font.Normal
-                        color: active ? qsRoot.accentFg : "#444746"
+                        color: active ? qsRoot.accentFg : Kromish.Theme.textSecondary
                     }
 
                     MouseArea {
@@ -738,7 +742,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 44
             radius: 14
-            color: "#FFFFFF"
+            color: Kromish.Theme.field
             visible: qsRoot.powerMenuOpen
 
             RowLayout {
@@ -758,13 +762,13 @@ Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         radius: 10
-                        color: pwrItemMouse.containsMouse ? "#E1E6EC" : "transparent"
+                        color: pwrItemMouse.containsMouse ? Kromish.Theme.hover : "transparent"
                         Text {
                             anchors.centerIn: parent
                             text: modelData.label
                             font.pixelSize: 11
                             font.weight: Font.Medium
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                         }
                         MouseArea {
                             id: pwrItemMouse
@@ -793,13 +797,13 @@ Item {
                 Layout.preferredWidth: 52
                 Layout.preferredHeight: 32
                 radius: 16
-                color: pwrMouse.containsMouse || qsRoot.powerMenuOpen ? "#DCE2E9" : "#E6EBF1"
+                color: pwrMouse.containsMouse || qsRoot.powerMenuOpen ? Kromish.Theme.controlHover : Kromish.Theme.control
 
                 RowLayout {
                     anchors.centerIn: parent
                     spacing: 4
-                    ChromeIcons { name: "power"; size: 16; color: "#1F1F1F" }
-                    ChromeIcons { name: "down"; size: 12; color: "#444746" }
+                    ChromeIcons { name: "power"; size: 16; color: Kromish.Theme.text }
+                    ChromeIcons { name: "down"; size: 12; color: Kromish.Theme.textSecondary }
                 }
                 MouseArea {
                     id: pwrMouse
@@ -815,7 +819,7 @@ Item {
                 Layout.preferredWidth: caffLbl.implicitWidth + 32
                 Layout.preferredHeight: 32
                 radius: 16
-                color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentBg : (caffMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentBg : (caffMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
 
                 RowLayout {
                     anchors.centerIn: parent
@@ -823,14 +827,14 @@ Item {
                     ChromeIcons {
                         name: "caffeine"
                         size: 15
-                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentFg : "#1F1F1F"
+                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentFg : Kromish.Theme.text
                     }
                     Text {
                         id: caffLbl
                         text: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "Écran débloqué" : "Garder allumé"
                         font.pixelSize: 11
                         font.weight: Font.Medium
-                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentFg : "#444746"
+                        color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentFg : Kromish.Theme.textSecondary
                     }
                 }
 
@@ -852,15 +856,15 @@ Item {
             Text {
                 text: qsRoot.batteryLabel
                 font.pixelSize: 12
-                color: "#444746"
+                color: Kromish.Theme.textSecondary
             }
 
             Rectangle {
                 Layout.preferredWidth: 32
                 Layout.preferredHeight: 32
                 radius: 16
-                color: mainGearMouse.containsMouse ? "#DCE2E9" : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 18; color: "#1F1F1F" }
+                color: mainGearMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 18; color: Kromish.Theme.text }
                 MouseArea {
                     id: mainGearMouse
                     anchors.fill: parent
@@ -896,18 +900,18 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 54
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
                 spacing: 12
-                ChromeIcons { name: "captions"; size: 20; color: "#1F1F1F" }
+                ChromeIcons { name: "captions"; size: 20; color: Kromish.Theme.text }
                 Text {
                     Layout.fillWidth: true
                     text: "Sous-titres instantanés"
                     font.pixelSize: 13
-                    color: "#1F1F1F"
+                    color: Kromish.Theme.text
                 }
                 PillSwitch {
                     checked: qsRoot.liveCaptions
@@ -920,13 +924,13 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 16
                 spacing: 10
 
-                Text { text: "Sortie"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+                Text { text: "Sortie"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
                 ListView {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(110, contentHeight)
@@ -940,13 +944,13 @@ Item {
                         width: ListView.view.width
                         height: 36
                         radius: 18
-                        color: "#E6EBF1"
+                        color: Kromish.Theme.control
 
                         Rectangle {
                             height: parent.height
                             width: Math.max(36, parent.width * volRatio)
                             radius: 18
-                            color: isDefault ? qsRoot.accentBg : "#C4C7C5"
+                            color: isDefault ? qsRoot.accentBg : Kromish.Theme.inactive
                         }
 
                         RowLayout {
@@ -957,14 +961,15 @@ Item {
                             ChromeIcons {
                                 name: (model.PulseObject && model.PulseObject.muted) ? "volume-mute" : "volume"
                                 size: 16
-                                color: isDefault ? qsRoot.accentFg : "#1F1F1F"
+                                color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
                             }
                             Text {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: model.Description || "Haut-parleur"
                                 font.pixelSize: 12
                                 font.weight: isDefault ? Font.Medium : Font.Normal
-                                color: "#1F1F1F"
+                                color: Kromish.Theme.text
                                 elide: Text.ElideRight
                             }
                             ChromeIcons {
@@ -983,7 +988,7 @@ Item {
                     }
                 }
 
-                Text { text: "Entrée"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+                Text { text: "Entrée"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
                 ListView {
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.min(110, contentHeight)
@@ -997,13 +1002,13 @@ Item {
                         width: ListView.view.width
                         height: 36
                         radius: 18
-                        color: "#E6EBF1"
+                        color: Kromish.Theme.control
 
                         Rectangle {
                             height: parent.height
                             width: Math.max(36, parent.width * volRatio)
                             radius: 18
-                            color: isDefault ? qsRoot.accentBg : "#C4C7C5"
+                            color: isDefault ? qsRoot.accentBg : Kromish.Theme.inactive
                         }
 
                         RowLayout {
@@ -1014,14 +1019,15 @@ Item {
                             ChromeIcons {
                                 name: (model.PulseObject && model.PulseObject.muted) ? "volume-mute" : "volume"
                                 size: 16
-                                color: isDefault ? qsRoot.accentFg : "#1F1F1F"
+                                color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
                             }
                             Text {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: model.Description || "Micro"
                                 font.pixelSize: 12
                                 font.weight: isDefault ? Font.Medium : Font.Normal
-                                color: "#1F1F1F"
+                                color: Kromish.Theme.text
                                 elide: Text.ElideRight
                             }
                             ChromeIcons {
@@ -1069,17 +1075,17 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 68
                 radius: 18
-                color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentBg : "#F8FAFD"
+                color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentBg : Kromish.Theme.card
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 14
                     spacing: 10
-                    ChromeIcons { name: "nightlight"; size: 20; color: "#1F1F1F" }
+                    ChromeIcons { name: "nightlight"; size: 20; color: Kromish.Theme.text }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
-                        Text { text: "Éclairage nocturne"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F"; elide: Text.ElideRight; Layout.fillWidth: true }
-                        Text { text: Brightness.NightLightInhibitor.inhibited ? "Désactivé" : "Activé"; font.pixelSize: 11; color: "#444746" }
+                        Text { text: "Éclairage nocturne"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: Brightness.NightLightInhibitor.inhibited ? "Désactivé" : "Activé"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                     }
                 }
                 MouseArea {
@@ -1093,17 +1099,17 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 68
                 radius: 18
-                color: Brightness.DarkModeControl.darkMode ? qsRoot.accentBg : "#F8FAFD"
+                color: Brightness.DarkModeControl.darkMode ? qsRoot.accentBg : Kromish.Theme.card
                 RowLayout {
                     anchors.fill: parent
                     anchors.margins: 14
                     spacing: 10
-                    ChromeIcons { name: "darkmode"; size: 20; color: "#1F1F1F" }
+                    ChromeIcons { name: "darkmode"; size: 20; color: Kromish.Theme.text }
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 1
-                        Text { text: "Thème sombre"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F"; elide: Text.ElideRight; Layout.fillWidth: true }
-                        Text { text: Brightness.DarkModeControl.darkMode ? "Activé" : "Désactivé"; font.pixelSize: 11; color: "#444746" }
+                        Text { text: "Thème sombre"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
+                        Text { text: Brightness.DarkModeControl.darkMode ? "Activé" : "Désactivé"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                     }
                 }
                 MouseArea {
@@ -1155,14 +1161,14 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 54
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
                 spacing: 12
-                ChromeIcons { name: "wifi"; size: 20; color: "#1F1F1F" }
-                Text { Layout.fillWidth: true; text: "Wi-Fi"; font.pixelSize: 14; font.weight: Font.Medium; color: "#1F1F1F" }
+                ChromeIcons { name: "wifi"; size: 20; color: Kromish.Theme.text }
+                Text { Layout.fillWidth: true; text: "Wi-Fi"; font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
                 PillSwitch {
                     checked: qsRoot.wifiEnabled
                     onToggled: nmHandler.enableWireless(!qsRoot.wifiEnabled)
@@ -1174,7 +1180,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
 
             ColumnLayout {
                 anchors.fill: parent
@@ -1183,15 +1189,15 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: "Réseaux disponibles"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+                    Text { Layout.fillWidth: true; text: qsRoot.trayModel.wifiScanning ? "Recherche de réseaux…" : "Réseaux disponibles"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
                     Rectangle {
                         Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
-                        color: wifiRefMouse.containsMouse ? "#E6EBF1" : "transparent"
-                        Text { anchors.centerIn: parent; text: "↻"; font.pixelSize: 13; color: "#444746" }
+                        color: wifiRefMouse.containsMouse ? Kromish.Theme.control : "transparent"
+                        Text { anchors.centerIn: parent; text: "↻"; font.pixelSize: 13; color: Kromish.Theme.textSecondary }
                         MouseArea {
                             id: wifiRefMouse
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: if (qsRoot.trayModel) qsRoot.wifiNetworks = qsRoot.trayModel.listWifiNetworks()
+                            onClicked: qsRoot.trayModel.refreshWifiNetworks()
                         }
                     }
                 }
@@ -1200,7 +1206,7 @@ Item {
                     visible: !qsRoot.wifiEnabled
                     text: "Wi-Fi désactivé"
                     font.pixelSize: 13
-                    color: "#5F6368"
+                    color: Kromish.Theme.textMuted
                 }
 
                 ListView {
@@ -1209,14 +1215,14 @@ Item {
                     visible: qsRoot.wifiEnabled
                     clip: true
                     spacing: 4
-                    model: qsRoot.wifiNetworks
+                    model: qsRoot.trayModel.wifiNetworks
 
                     delegate: Rectangle {
                         required property var modelData
                         width: ListView.view.width
                         height: 44
                         radius: 12
-                        color: wifiRowMouse.containsMouse ? "#E6EBF1" : "transparent"
+                        color: wifiRowMouse.containsMouse ? Kromish.Theme.control : "transparent"
 
                         RowLayout {
                             anchors.fill: parent
@@ -1226,30 +1232,31 @@ Item {
                             ChromeIcons {
                                 name: "wifi"
                                 size: 18
-                                color: modelData.active ? qsRoot.accentPrimary : "#1F1F1F"
+                                color: modelData.active ? qsRoot.accentPrimary : Kromish.Theme.text
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 1
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: modelData.ssid
                                     font.pixelSize: 13
                                     font.weight: modelData.active ? Font.Medium : Font.Normal
-                                    color: "#1F1F1F"
+                                    color: Kromish.Theme.text
                                     elide: Text.ElideRight
                                 }
                                 Text {
                                     text: modelData.active ? "Connecté" : (modelData.secured ? "Sécurisé • " + modelData.signal + "%" : modelData.signal + "%")
                                     font.pixelSize: 11
-                                    color: modelData.active ? "#137333" : "#5F6368"
+                                    color: modelData.active ? Kromish.Theme.success : Kromish.Theme.textMuted
                                 }
                             }
                             Text {
                                 visible: modelData.secured
                                 text: "🔒"
                                 font.pixelSize: 11
-                                color: "#5F6368"
+                                color: Kromish.Theme.textMuted
                             }
                         }
 
@@ -1291,14 +1298,14 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 54
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
                 spacing: 12
-                ChromeIcons { name: "bluetooth"; size: 20; color: "#1F1F1F" }
-                Text { Layout.fillWidth: true; text: qsRoot.btPowered ? "Activé" : "Désactivé"; font.pixelSize: 14; font.weight: Font.Medium; color: "#1F1F1F" }
+                ChromeIcons { name: "bluetooth"; size: 20; color: Kromish.Theme.text }
+                Text { Layout.fillWidth: true; text: qsRoot.btPowered ? "Activé" : "Désactivé"; font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
                 PillSwitch {
                     checked: qsRoot.btPowered
                     onToggled: BluezQt.Manager.bluetoothBlocked = qsRoot.btPowered
@@ -1310,7 +1317,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 16
@@ -1339,9 +1346,9 @@ Item {
                         width: ListView.view.width
                         height: 36
                         spacing: 10
-                        ChromeIcons { name: "bluetooth"; size: 16; color: model.Connected ? qsRoot.accentPrimary : "#444746" }
-                        Text { Layout.fillWidth: true; text: model.Name || "Appareil"; font.pixelSize: 13; color: "#1F1F1F" }
-                        Text { text: model.Connected ? "Connecté" : ""; font.pixelSize: 11; color: "#137333" }
+                        ChromeIcons { name: "bluetooth"; size: 16; color: model.Connected ? qsRoot.accentPrimary : Kromish.Theme.textSecondary }
+                        Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: model.Name || "Appareil"; font.pixelSize: 13; color: Kromish.Theme.text }
+                        Text { text: model.Connected ? "Connecté" : ""; font.pixelSize: 11; color: Kromish.Theme.success }
                     }
                 }
             }
@@ -1366,18 +1373,18 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 68
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
                 anchors.rightMargin: 16
                 spacing: 12
-                ChromeIcons { name: "focus"; size: 22; color: "#1F1F1F" }
+                ChromeIcons { name: "focus"; size: 22; color: Kromish.Theme.text }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Sans distractions"; font.pixelSize: 14; font.weight: Font.Medium; color: "#1F1F1F" }
-                    Text { text: "Ajoutez une durée et une tâche"; font.pixelSize: 11; color: "#444746" }
+                    Text { text: "Sans distractions"; font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
+                    Text { text: "Ajoutez une durée et une tâche"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                 }
                 Rectangle {
                     Layout.preferredWidth: 92
@@ -1389,7 +1396,7 @@ Item {
                         text: qsRoot.focusRunning ? "Arrêter" : "Démarrer"
                         font.pixelSize: 13
                         font.weight: Font.Medium
-                        color: "#FFFFFF"
+                        color: Kromish.Theme.primaryText
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -1409,7 +1416,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 84
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 16
@@ -1418,14 +1425,14 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Horloge"; font.pixelSize: 12; color: "#444746" }
+                    Text { text: "Horloge"; font.pixelSize: 12; color: Kromish.Theme.textSecondary }
                     Text {
                         text: qsRoot.focusRunning
                               ? Math.floor(qsRoot.focusSecondsLeft / 60) + ":" + String(qsRoot.focusSecondsLeft % 60).padStart(2, "0")
                               : qsRoot.focusMinutes + " minutes"
                         font.pixelSize: 20
                         font.weight: Font.Medium
-                        color: "#1F1F1F"
+                        color: Kromish.Theme.text
                     }
                     Text {
                         text: {
@@ -1433,20 +1440,20 @@ Item {
                             return "Jusqu'à " + Qt.formatTime(new Date(endMs), "HH:mm")
                         }
                         font.pixelSize: 11
-                        color: "#5F6368"
+                        color: Kromish.Theme.textMuted
                     }
                 }
                 Rectangle {
-                    Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18; color: "#E6EBF1"
-                    ChromeIcons { anchors.centerIn: parent; name: "down"; size: 16; color: "#1F1F1F" }
+                    Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18; color: Kromish.Theme.control
+                    ChromeIcons { anchors.centerIn: parent; name: "down"; size: 16; color: Kromish.Theme.text }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: if (qsRoot.focusMinutes > 5) qsRoot.focusMinutes -= 5
                     }
                 }
                 Rectangle {
-                    Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18; color: "#E6EBF1"
-                    ChromeIcons { anchors.centerIn: parent; name: "up"; size: 16; color: "#1F1F1F" }
+                    Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18; color: Kromish.Theme.control
+                    ChromeIcons { anchors.centerIn: parent; name: "up"; size: 16; color: Kromish.Theme.text }
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: if (qsRoot.focusMinutes < 120) qsRoot.focusMinutes += 5
@@ -1460,21 +1467,21 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
                 spacing: 8
 
-                Text { text: "Tâches"; font.pixelSize: 12; font.weight: Font.Medium; color: "#444746" }
+                Text { text: "Tâches"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
 
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 34
                     radius: 17
-                    color: "#FFFFFF"
+                    color: Kromish.Theme.field
                     border.width: 1
-                    border.color: "#DDE3EA"
+                    border.color: Kromish.Theme.outline
 
                     TextInput {
                         id: focusTaskInput
@@ -1482,7 +1489,7 @@ Item {
                         anchors.leftMargin: 12
                         anchors.rightMargin: 12
                         font.pixelSize: 12
-                        color: "#1F1F1F"
+                        color: Kromish.Theme.text
                         verticalAlignment: TextInput.AlignVCenter
                         onAccepted: {
                             var t = text.trim()
@@ -1499,7 +1506,7 @@ Item {
                             verticalAlignment: Text.AlignVCenter
                             text: "À quoi souhaitez-vous donner la priorité ?"
                             font.pixelSize: 11
-                            color: "#5F6368"
+                            color: Kromish.Theme.textMuted
                             visible: !focusTaskInput.text && !focusTaskInput.activeFocus
                             elide: Text.ElideRight
                         }
@@ -1517,14 +1524,15 @@ Item {
                             width: taskChipLbl.implicitWidth + 20
                             height: 28
                             radius: 14
-                            color: selected ? qsRoot.accentBg : "#E6EBF1"
+                            color: selected ? qsRoot.accentBg : Kromish.Theme.control
                             Text {
                                 id: taskChipLbl
                                 anchors.centerIn: parent
+                                textFormat: Text.PlainText
                                 text: modelData
                                 font.pixelSize: 11
                                 font.weight: Font.Medium
-                                color: selected ? qsRoot.accentFg : "#1F1F1F"
+                                color: selected ? qsRoot.accentFg : Kromish.Theme.text
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -1561,10 +1569,10 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 54
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             RowLayout {
                 anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
-                Text { Layout.fillWidth: true; text: qsRoot.quickShareEnabled ? "Activé" : "Désactivé"; font.pixelSize: 14; color: "#1F1F1F" }
+                Text { Layout.fillWidth: true; text: qsRoot.quickShareEnabled ? "Activé" : "Désactivé"; font.pixelSize: 14; color: Kromish.Theme.text }
                 PillSwitch { checked: qsRoot.quickShareEnabled; onToggled: qsRoot.quickShareEnabled = !qsRoot.quickShareEnabled }
             }
         }
@@ -1573,7 +1581,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: 16; spacing: 12
                 Repeater {
@@ -1591,8 +1599,8 @@ Item {
                             spacing: 10
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 1
-                                Text { text: modelData.title; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
-                                Text { text: modelData.sub; font.pixelSize: 11; color: "#444746"; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Text { text: modelData.title; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
+                                Text { text: modelData.sub; font.pixelSize: 11; color: Kromish.Theme.textSecondary; elide: Text.ElideRight; Layout.fillWidth: true }
                             }
                             ChromeIcons {
                                 visible: qsRoot.quickShareMode === modelData.id
@@ -1608,15 +1616,15 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
-                    color: "#E6EBF1"
+                    color: Kromish.Theme.control
                 }
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 10
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 1
-                        Text { text: "Visible par tous"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
-                        Text { text: "Pendant 10 min"; font.pixelSize: 11; color: "#444746" }
+                        Text { text: "Visible par tous"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
+                        Text { text: "Pendant 10 min"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                     }
                     PillSwitch {
                         checked: qsRoot.quickShareVisibleAll
@@ -1646,7 +1654,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 12
@@ -1656,7 +1664,7 @@ Item {
                     visible: qsRoot.castDevices.length === 0
                     text: "Aucun récepteur Cast détecté sur le réseau local.\nUtilisez Chrome ou Chromium pour caster un onglet ou l'écran."
                     font.pixelSize: 13
-                    color: "#444746"
+                    color: Kromish.Theme.textSecondary
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
@@ -1674,7 +1682,7 @@ Item {
                         width: ListView.view.width
                         height: 48
                         radius: 14
-                        color: isSel ? "#E8F0FE" : (castDevMouse.containsMouse ? "#E6EBF1" : "transparent")
+                        color: isSel ? Kromish.Theme.selection : (castDevMouse.containsMouse ? Kromish.Theme.control : "transparent")
 
                         RowLayout {
                             anchors.fill: parent
@@ -1693,17 +1701,19 @@ Item {
                                 spacing: 1
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: modelData.name || "Appareil Cast"
                                     font.pixelSize: 13
                                     font.weight: Font.Medium
-                                    color: "#1F1F1F"
+                                    color: Kromish.Theme.text
                                     elide: Text.ElideRight
                                 }
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: (modelData.model || "Google Cast") + " · " + (modelData.ip || "")
                                     font.pixelSize: 11
-                                    color: "#5F6368"
+                                    color: Kromish.Theme.textMuted
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1733,7 +1743,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: castActionRow.implicitHeight + 14
                     radius: 14
-                    color: "#E8F0FE"
+                    color: Kromish.Theme.selection
 
                     RowLayout {
                         id: castActionRow
@@ -1748,6 +1758,7 @@ Item {
                             spacing: 1
                             Text {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: qsRoot.selectedCastDevice ? ("Prêt pour " + qsRoot.selectedCastDevice.name) : ""
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
@@ -1758,7 +1769,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: "VLC → Lecture → Rendu"
                                 font.pixelSize: 11
-                                color: "#444746"
+                                color: Kromish.Theme.textSecondary
                                 elide: Text.ElideRight
                             }
                         }
@@ -1767,14 +1778,14 @@ Item {
                             Layout.preferredWidth: vlcBtnLbl.implicitWidth + 20
                             Layout.preferredHeight: 30
                             radius: 15
-                            color: vlcBtnMouse.containsMouse ? "#0842A0" : qsRoot.accentPrimary
+                            color: vlcBtnMouse.containsMouse ? Kromish.Theme.primaryHover : qsRoot.accentPrimary
                             Text {
                                 id: vlcBtnLbl
                                 anchors.centerIn: parent
                                 text: "Ouvrir VLC"
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: "#FFFFFF"
+                                color: Kromish.Theme.primaryText
                             }
                             MouseArea {
                                 id: vlcBtnMouse
@@ -1794,7 +1805,7 @@ Item {
                     visible: qsRoot.castDevices.length > 0 && qsRoot.selectedCastDevice === null
                     text: "Découverte mDNS (_googlecast._tcp) · Sélectionnez un appareil"
                     font.pixelSize: 11
-                    color: "#5F6368"
+                    color: Kromish.Theme.textMuted
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -1824,7 +1835,7 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: 18
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 12
@@ -1841,7 +1852,7 @@ Item {
                         width: ListView.view.width
                         height: 48
                         radius: 14
-                        color: modelData.active ? "#E8F0FE" : (vpnRowMouse.containsMouse ? "#E6EBF1" : "transparent")
+                        color: modelData.active ? Kromish.Theme.selection : (vpnRowMouse.containsMouse ? Kromish.Theme.control : "transparent")
 
                         RowLayout {
                             anchors.fill: parent
@@ -1852,7 +1863,7 @@ Item {
                             ChromeIcons {
                                 name: "lock"
                                 size: 18
-                                color: modelData.active ? qsRoot.accentPrimary : "#444746"
+                                color: modelData.active ? qsRoot.accentPrimary : Kromish.Theme.textSecondary
                             }
 
                             ColumnLayout {
@@ -1860,17 +1871,19 @@ Item {
                                 spacing: 1
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: modelData.name || "VPN"
                                     font.pixelSize: 13
                                     font.weight: Font.Medium
-                                    color: "#1F1F1F"
+                                    color: Kromish.Theme.text
                                     elide: Text.ElideRight
                                 }
                                 Text {
                                     Layout.fillWidth: true
+                                    textFormat: Text.PlainText
                                     text: (modelData.active ? "Connecté" : "Déconnecté") + " (" + (modelData.type || "vpn") + ")"
                                     font.pixelSize: 11
-                                    color: modelData.active ? qsRoot.accentPrimary : "#5F6368"
+                                    color: modelData.active ? qsRoot.accentPrimary : Kromish.Theme.textMuted
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1879,7 +1892,7 @@ Item {
                                 text: modelData.active ? "Déconnecter" : "Connecter"
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: modelData.active ? "#B3261E" : qsRoot.accentPrimary
+                                color: modelData.active ? Kromish.Theme.danger : qsRoot.accentPrimary
                             }
                         }
 

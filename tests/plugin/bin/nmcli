@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Fake nmcli: known networks at once, a full scan after more than three seconds.
+case "$*" in
+    *"wifi list --rescan no") echo "yes:80:WPA2:maison" ;;
+    *"wifi list --rescan auto") sleep 3.3; echo "yes:80:WPA2:maison"; echo "no:40::cafe: <b>gratuit</b>" ;;
+esac

@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Test the C++ plugin against fake desktop services, on the private bus of the test session."""
+
+import calendar
+import os
+import pathlib
+import shutil
+import sys
+
+import dbus
+import dbus.mainloop.glib
+import dbus.service
+from gi.repository import GLib
+
+HERE = pathlib.Path(__file__).resolve().parent
+QML = "/usr/lib/qt6/bin/qml"
+WATCHER = "org.kde.StatusNotifierWatcher"
+ITEM = "org.kde.StatusNotifierItem"
+PROPERTIES = "org.freedesktop.DBus.Properties"
+
+
+def check(ok, label, detail=""):
+    """Print one result."""
+    print(("PASS " if ok else "FAIL ") + label + ("" if ok else f" ({detail})"), flush=True)
+
+
+def run_probe(path):
+    """Run a QML file while serving D-Bus, and return the words of each line it logs."""
+    pid, _, _, stderr = GLib.spawn_async(
+        [QML, str(path)],
+        flags=GLib.SpawnFlags.DO_NOT_REAP_CHILD,
+        standard_error=True,
+    )
+    loop = GLib.MainLoop()
+    chunks = []
+
+    def on_output(channel, _condition):
+        data = os.read(channel, 65536)
+        chunks.append(data)
+        return bool(data)
+
+    GLib.io_add_watch(stderr, GLib.IO_IN | GLib.IO_HUP, on_output)
+    GLib.child_watch_add(pid, lambda *_: loop.quit())
+    timeout = GLib.timeout_add_seconds(15, loop.quit)
+    loop.run()
+    GLib.source_remove(timeout)
+    text = b"".join(chunks).decode()
+    print(text, file=sys.stderr)
+    return [line[5:].split(" ") for line in text.splitlines() if line.startswith("qml: ")]
+
+
+class Inhibitions(dbus.service.Object):
+    """Counts the inhibitions held, for one of the two services used."""
+
+    def __init__(self, bus, interface, path):
+        super().__init__(dbus.service.BusName(interface, bus), path)
+        self.held, self.last, self.most = set(), 0, 0
+
+    def hold(self):
+        """Give a cookie."""
+        self.last += 1
+        self.held.add(self.last)
+        self.most = max(self.most, len(self.held))
+        return dbus.UInt32(self.last)
+
+    @dbus.service.method("org.freedesktop.ScreenSaver", in_signature="ss", out_signature="u")
+    def Inhibit(self, _application, _reason):
+        """Screen saver inhibition."""
+        return self.hold()
+
+    @dbus.service.method("org.freedesktop.ScreenSaver", in_signature="u")
+    def UnInhibit(self, cookie):
+        """End of a screen saver inhibition."""
+        self.held.discard(int(cookie))
+
+
+class Watcher(dbus.service.Object):
+    """Registry of the tray items."""
+
+    def __init__(self, bus):
+        super().__init__(dbus.service.BusName(WATCHER, bus), "/StatusNotifierWatcher")
+        self.items = []
+
+    @dbus.service.method(
+        dbus.INTROSPECTABLE_IFACE, out_signature="s", path_keyword="object_path", connection_keyword="connection"
+    )
+    def Introspect(self, object_path, connection):
+        """Declare the property, which dbus-python cannot do by itself and Qt requires."""
+        xml = super().Introspect(object_path, connection)
+        interface = f'<interface name="{WATCHER}">'
+        declared = f'{interface}<property name="RegisteredStatusNotifierItems" type="as" access="read"/>'
+        return xml.replace(interface, declared)
+
+    @dbus.service.method(WATCHER, in_signature="s")
+    def RegisterStatusNotifierHost(self, _service):
+        """Accept any host."""
+
+    @dbus.service.signal(WATCHER, signature="s")
+    def StatusNotifierItemUnregistered(self, item):
+        """An application has quit."""
+
+    @dbus.service.method(PROPERTIES, in_signature="ss", out_signature="v")
+    def Get(self, _interface, _name):
+        """The only property read is the list of items."""
+        return dbus.Array(self.items, signature="s")
+
+
+class TrayItem(dbus.service.Object):
+    """Tray icon that can be slow to answer."""
+
+    def __init__(self, bus, path, delay=0):
+        super().__init__(bus, path)
+        self.title, self.delay, self.reads = path.strip("/"), delay, 0
+
+    @dbus.service.method(PROPERTIES, in_signature="s", out_signature="a{sv}", async_callbacks=("reply", "_error"))
+    def GetAll(self, _interface, reply, _error):
+        """Answer after the delay."""
+        self.reads += 1
+        values = {"Id": self.title, "Title": self.title, "Status": "Active"}
+        GLib.timeout_add(self.delay, lambda: reply(values))
+
+    @dbus.service.signal(ITEM)
+    def NewIcon(self):
+        """The icon has changed."""
+
+
+def test_lock(bus):
+    """Only one inhibition may be held, and any widget can release it."""
+    config = pathlib.Path(os.environ["XDG_CONFIG_HOME"], "kromish-statusarea.conf")
+    config.write_text("[General]\nScreenLockInhibited=true\n", encoding="utf-8")
+    service = Inhibitions(bus, "org.freedesktop.ScreenSaver", "/ScreenSaver")
+    seen = {}
+    original = service.held
+
+    class Recorder(set):
+        """Remembers how many inhibitions are held at each change."""
+
+        history = []
+
+        def add(self, item):
+            super().add(item)
+            self.history.append(len(self))
+
+        def discard(self, item):
+            super().discard(item)
+            self.history.append(len(self))
+
+    service.held = Recorder(original)
+    for words in run_probe(HERE / "probe_lock.qml"):
+        seen[words[1]] = words[2:]
+    check(service.most == 1, "several widgets hold a single screen lock inhibition", f"{service.most} held")
+    check(Recorder.history[:2] == [1, 0], "turning it off from one widget lets the screen lock", Recorder.history)
+    check(seen.get("start") == ["true"] * 3 and seen.get("off") == ["false"] * 3 and seen.get("on") == ["true"] * 3,
+          "every widget shows the same state", seen)  # fmt: skip
+    check(not service.held, "nothing is held once the shell has quit", service.held)
+    config.unlink()
+
+
+def test_tray(bus):
+    """A closed application must not come back, and a signal must not reload every item."""
+    watcher = Watcher(bus)
+    steady, other = TrayItem(bus, "/Steady"), TrayItem(bus, "/Other")
+    closing = TrayItem(bus, "/Closing", delay=900)
+    name = bus.get_unique_name()
+    watcher.items = [f"{name}/Steady", f"{name}/Other", f"{name}/Closing"]
+
+    def close_when_read():
+        if not closing.reads:
+            return True
+        GLib.timeout_add(300, lambda: watcher.StatusNotifierItemUnregistered(f"{name}/Closing"))
+        GLib.timeout_add(1500, steady.NewIcon)
+        return False
+
+    GLib.timeout_add(30, close_when_read)
+    lines = run_probe(HERE / "probe_tray.qml")
+    titles = next((words[1] for words in lines if words[0] == "TITLES"), None)
+    check(titles == "Other,Steady", "an application closed while loading leaves no ghost icon", titles)
+    check((steady.reads, other.reads) == (2, 1), "an icon change reloads that icon only", (steady.reads, other.reads))
+
+
+def test_wifi():
+    """A slow scan must neither freeze the interface nor lose the list."""
+    lines = run_probe(HERE / "probe_wifi.qml")
+    lists = [" ".join(words[1:]) for words in lines if words[0] == "NETWORKS"]
+    freeze = next((int(words[1]) for words in lines if words[0] == "FREEZE"), None)
+    check(lists[:1] == ["maison/true"], "known networks are listed at once", lists)
+    check(lists[-1:] == ["maison/true|cafe: <b>gratuit</b>/false"], "a scan of more than 3 s completes the list", lists)
+    check(freeze is not None and freeze < 300, "the interface stays responsive during the scan", f"{freeze} ms")
+
+
+def test_calendar():
+    """Every day of every month must be shown, in full weeks starting on Monday."""
+    folder = pathlib.Path(os.environ["KROMISH_SESSION"], "calendar")
+    folder.mkdir()
+    ui = pathlib.Path(os.environ["KROMISH_REPO"], "plasma/plasmoids/org.kromish.statusarea/contents/ui")
+    shutil.copy(ui / "calendar.js", folder)
+    shutil.copy(HERE / "probe_calendar.qml", folder)
+    months = [words[1:] for words in run_probe(folder / "probe_calendar.qml") if words[0] == "MONTH"]
+    wrong = []
+    for name, weeks, days, weekday, _today in months:
+        year, month = map(int, name.split("-"))
+        expected = (len(calendar.monthcalendar(year, month)), calendar.monthrange(year, month)[1], 1)
+        if (int(weeks), int(days), int(weekday)) != expected:
+            wrong.append(name)
+    check(len(months) == 120 and not wrong, "the calendar shows every day of 120 months", wrong or len(months))
+    today = [name for name, *_, count in months if count == "1"]
+    check("2027-8" in today, "the last day of a six-week month can be today", today)
+
+
+def test_theme():
+    """Every text colour must be readable on its backgrounds (WCAG AA), in both themes."""
+    ratios = [words[1:] for words in run_probe(HERE / "probe_theme.qml") if words[0] == "CONTRAST"]
+    poor = [" ".join(words) for words in ratios if float(words[3]) < 4.5]
+    check(len(ratios) > 40 and not poor, "texts are readable in the light and dark themes", poor or len(ratios))
+
+
+def main():
+    """Run every test."""
+    dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    test_lock(bus)
+    test_tray(bus)
+    test_wifi()
+    test_calendar()
+    test_theme()
+    print("DONE", flush=True)
+
+
+if __name__ == "__main__":
+    main()

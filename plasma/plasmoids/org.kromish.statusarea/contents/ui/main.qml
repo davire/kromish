@@ -5,7 +5,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import QtQuick.Window
 
-import org.kromish.tray as ChromeTray
+import org.kromish.tray as Kromish
 import org.kde.kirigami as Kirigami
 import org.kde.layershell 1.0 as LayerShell
 import org.kde.notificationmanager as NMNotifications
@@ -24,11 +24,16 @@ PlasmoidItem {
     property bool mediaPinned: false
     property date currentTime: new Date()
     readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
-    readonly property color pillBg: isDark ? "#333538" : "#DCE2E9"
-    readonly property color pillHoverBg: isDark ? "#44474B" : "#D0D7E0"
-    readonly property color pillActiveBg: isDark ? Qt.darker(trayModel.accentPrimaryColor, 1.35) : trayModel.accentColor
-    readonly property color pillFg: isDark ? "#E3E3E3" : "#1F1F1F"
-    readonly property color pillActiveFg: isDark ? trayModel.accentColor : trayModel.accentTextColor
+    readonly property color pillBg: Kromish.Theme.pill
+    readonly property color pillHoverBg: Kromish.Theme.pillHover
+    readonly property color pillActiveBg: Kromish.Theme.accent
+    readonly property color pillFg: Kromish.Theme.text
+    readonly property color pillActiveFg: Kromish.Theme.accentText
+
+    Binding { target: Kromish.Theme; property: "isDark"; value: root.isDark }
+    Binding { target: Kromish.Theme; property: "accentSoft"; value: trayModel.accentColor }
+    Binding { target: Kromish.Theme; property: "accentInk"; value: trayModel.accentTextColor }
+    Binding { target: Kromish.Theme; property: "accentStrong"; value: trayModel.accentPrimaryColor }
 
     property string hoverTitle: "Zone d'état Kromish"
     property string hoverSub: ""
@@ -38,6 +43,7 @@ PlasmoidItem {
     }
     toolTipMainText: hoverTitle
     toolTipSubText: hoverSub
+    toolTipTextFormat: Text.PlainText
 
     readonly property var shortMonths: [
         "janv.", "févr.", "mars", "avr.", "mai", "juin",
@@ -127,8 +133,9 @@ PlasmoidItem {
 
     PlasmaNM.EnabledConnections { id: nmEnabled }
 
-    ChromeTray.TrayModel {
+    Kromish.TrayModel {
         id: trayModel
+        darkIcons: root.isDark
         Component.onCompleted: enableClipboardShortcut()
         onClipboardShortcutTriggered: root.toggleView("clipboard")
     }
@@ -384,7 +391,7 @@ PlasmoidItem {
                     text: notificationsModel.notifCount > 9 ? "9+" : String(notificationsModel.notifCount)
                     font.pixelSize: 10
                     font.weight: Font.Bold
-                    color: "#FFFFFF"
+                    color: Kromish.Theme.textInverse
                 }
             }
 
@@ -502,6 +509,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 16
             visible: root.activeView === "calendar"
+            trayModel: trayModel
         }
 
         NotificationsView {
@@ -599,9 +607,9 @@ PlasmoidItem {
             id: toastContainer
             anchors.fill: parent
             radius: 22
-            color: "#F0F4F9"
+            color: Kromish.Theme.surface
             border.width: 1
-            border.color: "#FFFFFF"
+            border.color: Kromish.Theme.outline
 
             ColumnLayout {
                 id: toastCol
@@ -631,18 +639,20 @@ PlasmoidItem {
 
                             Text {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: (model.summary || model.applicationName || "Notification") + "  •  maintenant"
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
-                                color: "#1F1F1F"
+                                color: Kromish.Theme.text
                                 elide: Text.ElideRight
                             }
 
                             Text {
                                 Layout.fillWidth: true
                                 text: model.body || ""
+                                textFormat: Text.StyledText // markup cleaned by the notification service
                                 font.pixelSize: 12
-                                color: "#444746"
+                                color: Kromish.Theme.textSecondary
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: toastDialog.toastExpanded ? 8 : 1
                                 elide: Text.ElideRight
@@ -655,12 +665,12 @@ PlasmoidItem {
                             Layout.preferredHeight: 26
                             radius: 13
                             Layout.alignment: Qt.AlignTop
-                            color: tExpMouse.containsMouse ? "#DCE2E9" : "transparent"
+                            color: tExpMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                             ChromeIcons {
                                 anchors.centerIn: parent
                                 name: toastDialog.toastExpanded ? "up" : "down"
                                 size: 14
-                                color: "#444746"
+                                color: Kromish.Theme.textSecondary
                             }
                             MouseArea {
                                 id: tExpMouse
@@ -679,8 +689,8 @@ PlasmoidItem {
                             Layout.preferredHeight: 24
                             radius: 12
                             Layout.alignment: Qt.AlignTop
-                            color: tCloseMouse.containsMouse ? "#DCE2E9" : "transparent"
-                            Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: "#444746" }
+                            color: tCloseMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                            Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                             MouseArea {
                                 id: tCloseMouse
                                 anchors.fill: parent

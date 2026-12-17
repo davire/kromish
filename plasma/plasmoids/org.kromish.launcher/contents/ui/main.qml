@@ -271,6 +271,7 @@ PlasmoidItem {
                                     spacing: 1
                                     Text {
                                         Layout.fillWidth: true
+                                        textFormat: Text.PlainText
                                         text: model.display || ""
                                         font.pixelSize: 12
                                         font.weight: Font.Medium
@@ -339,6 +340,7 @@ PlasmoidItem {
                             anchors.leftMargin: 10
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: 4
+                            textFormat: Text.PlainText
                             text: section
                             font.pixelSize: 11
                             font.weight: Font.Medium
@@ -390,6 +392,7 @@ PlasmoidItem {
 
                                     Text {
                                         Layout.fillWidth: true
+                                        textFormat: Text.PlainText
                                         text: model.display || ""
                                         font.pixelSize: 13
                                         font.weight: Font.Medium
@@ -400,6 +403,7 @@ PlasmoidItem {
                                     Text {
                                         Layout.fillWidth: true
                                         visible: (model.subtext || "").length > 0
+                                        textFormat: Text.PlainText
                                         text: model.subtext || ""
                                         font.pixelSize: 11
                                         color: root.isDark ? "#9AA0A6" : "#5F6368"
@@ -473,6 +477,7 @@ PlasmoidItem {
                             Text {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
+                                textFormat: Text.PlainText
                                 text: model.display || ""
                                 font.pixelSize: 11
                                 color: root.isDark ? "#E3E3E3" : "#1F1F1F"
@@ -566,6 +571,7 @@ PlasmoidItem {
                     }
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: appContextMenu.targetName
                         font.pixelSize: 12
                         font.weight: Font.Medium
@@ -679,6 +685,7 @@ PlasmoidItem {
                             }
                             Text {
                                 Layout.fillWidth: true
+                                textFormat: Text.PlainText
                                 text: modelData.text || ""
                                 font.pixelSize: 12
                                 color: root.isDark ? "#E3E3E3" : "#1F1F1F"

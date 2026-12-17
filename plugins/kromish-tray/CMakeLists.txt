@@ -10,6 +10,8 @@ find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(DBUSMENU_QT6 REQUIRED IMPORTED_TARGET dbusmenu-qt6)
 
+set_source_files_properties(Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
 qt_add_qml_module(kromishtray
     URI org.kromish.tray
     VERSION 1.0
@@ -18,6 +20,10 @@ qt_add_qml_module(kromishtray
         traymodel.cpp
         shelfpins.h
         shelfpins.cpp
+        screenlockinhibitor.h
+        screenlockinhibitor.cpp
+    QML_FILES
+        Theme.qml
 )
 
 target_link_libraries(kromishtray PRIVATE
@@ -33,7 +39,7 @@ target_link_libraries(kromishtray PRIVATE
 install(TARGETS kromishtray kromishtrayplugin
     LIBRARY DESTINATION "${CMAKE_INSTALL_PREFIX}/org/kromish/tray"
 )
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/qmldir"
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/qmldir" Theme.qml
     DESTINATION "${CMAKE_INSTALL_PREFIX}/org/kromish/tray"
 )
 if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/kromishtray.qmltypes")

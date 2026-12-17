@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import org.kromish.tray as Kromish
+
 Item {
     id: sw
     property bool checked: false
@@ -15,9 +17,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: 12
-        color: sw.checked ? "#0B57D0" : "#E1E6EC"
+        color: sw.checked ? Kromish.Theme.primary : Kromish.Theme.hover
         border.width: sw.checked ? 0 : 1.5
-        border.color: "#747775"
+        border.color: Kromish.Theme.textDisabled
 
         Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -27,7 +29,7 @@ Item {
             radius: width / 2
             anchors.verticalCenter: parent.verticalCenter
             x: sw.checked ? parent.width - width - 4 : 6
-            color: sw.checked ? "#FFFFFF" : "#747775"
+            color: sw.checked ? Kromish.Theme.primaryText : Kromish.Theme.textDisabled
 
             Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             Behavior on width { NumberAnimation { duration: 150 } }

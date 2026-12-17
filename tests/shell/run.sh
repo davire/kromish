@@ -59,6 +59,42 @@ shot launcher_menu_pinned
 input move:185,410 click sleep:3
 check "The launcher menu unpins it" eval '! pinned'
 
+# --- Dark theme: every view of the status area must be a readable dark panel
+plasma-apply-colorscheme KromishDark >/dev/null 2>&1
+plasma-apply-desktoptheme Kromish-Dark >/dev/null 2>&1
+input move:800,300 click sleep:2
+for view in tote:1279 input:1317 clipboard:1357 phonehub:1397 calendar:1451 quicksettings:1533; do
+    input "move:${view#*:},868" click sleep:1.2 move:800,300 sleep:0.3
+    shot "dark_${view%:*}"
+    check "Dark theme: ${view%:*} is readable" \
+        python3 "$KROMISH_TESTS/lib/pixels.py" "$KROMISH_OUT/dark_${view%:*}.png" 1210,480,370,345
+done
+# Eight months ahead of December 2026 is August 2027, which needs six weeks
+input move:1451,868 click sleep:1
+for _ in 1 2 3 4 5 6 7 8; do input move:1550,446 click; done
+sleep 1
+shot dark_calendar_later
+input key:1 sleep:0.5
+
+# --- Text from other applications is never interpreted: an image in it must not be fetched
+mkdir "$KROMISH_SESSION/www"
+python3 -u -m http.server 0 --bind 127.0.0.1 --directory "$KROMISH_SESSION/www" > "$KROMISH_OUT/http.log" 2>&1 &
+sleep 1
+url="http://127.0.0.1:$(grep -oE 'port [0-9]+' "$KROMISH_OUT/http.log" | cut -d' ' -f2)"
+curl -s "$url/control.png" >/dev/null # proves that a request would be seen
+wl-copy "<b>copie</b> <img src='$url/clipboard.png'>"
+sleep 0.6
+input $META_V sleep:1.5
+shot html_clipboard
+input key:1 sleep:0.5
+gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+    --method org.freedesktop.Notifications.Notify kromish-test 0 dialog-information \
+    "<b>titre</b> <img src='$url/summary.png'>" "corps <img src='$url/body.png'>" '[]' '{}' 5000 >/dev/null
+sleep 2
+shot html_notification
+check "The test server sees requests" grep -q control.png "$KROMISH_OUT/http.log"
+check "Outside text triggers no request" eval '! grep -E "(clipboard|summary|body).png" "$KROMISH_OUT/http.log"'
+
 check "No QML error in the shell" eval '! grep -E "org\.kromish.*(TypeError|ReferenceError|is not|Cannot)" "$KROMISH_OUT/plasmashell.log"'
 
 echo "DONE"

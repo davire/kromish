@@ -5,6 +5,8 @@ import QtQuick.Layouts
 
 import org.kde.kdeconnect as KDEConnect
 
+import org.kromish.tray as Kromish
+
 Item {
     id: phoneRoot
 
@@ -33,8 +35,8 @@ Item {
                 Item { Layout.fillWidth: true }
                 Rectangle {
                     Layout.preferredWidth: 32; Layout.preferredHeight: 32; radius: 16
-                    color: phGearMouse.containsMouse ? "#DCE2E9" : "transparent"
-                    ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 18; color: "#444746" }
+                    color: phGearMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                    ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 18; color: Kromish.Theme.textSecondary }
                     MouseArea {
                         id: phGearMouse
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -83,14 +85,14 @@ Item {
                 text: "Activer Phone Hub"
                 font.pixelSize: 15
                 font.weight: Font.Medium
-                color: "#1F1F1F"
+                color: Kromish.Theme.text
             }
 
             Text {
                 Layout.fillWidth: true
                 text: "Connectez votre téléphone via KDE Connect pour partager vos fichiers, recevoir vos notifications et localiser votre appareil."
                 font.pixelSize: 12
-                color: "#444746"
+                color: Kromish.Theme.textSecondary
                 wrapMode: Text.WordWrap
             }
 
@@ -103,13 +105,13 @@ Item {
                     Layout.preferredWidth: 116
                     Layout.preferredHeight: 36
                     radius: 18
-                    color: "#0B57D0"
+                    color: Kromish.Theme.primary
                     Text {
                         anchors.centerIn: parent
                         text: "Commencer"
                         font.pixelSize: 13
                         font.weight: Font.Medium
-                        color: "#FFFFFF"
+                        color: Kromish.Theme.primaryText
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -144,10 +146,11 @@ Item {
                     spacing: 8
                     Text {
                         Layout.fillWidth: true
+                        textFormat: Text.PlainText
                         text: name || "Téléphone"
                         font.pixelSize: 15
                         font.weight: Font.Medium
-                        color: "#1F1F1F"
+                        color: Kromish.Theme.text
                         elide: Text.ElideRight
                     }
                     RowLayout {
@@ -160,19 +163,19 @@ Item {
                             size: 15
                             batteryPercent: parent.bat >= 0 ? parent.bat : 100
                             batteryCharging: parent.chg
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                         }
                         Text {
                             text: parent.bat + " %"
                             font.pixelSize: 12
                             font.weight: Font.Medium
-                            color: "#444746"
+                            color: Kromish.Theme.textSecondary
                         }
                     }
                     Rectangle {
                         Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
-                        color: devGearMouse.containsMouse ? "#DCE2E9" : "transparent"
-                        ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 17; color: "#444746" }
+                        color: devGearMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                        ChromeIcons { anchors.centerIn: parent; name: "settings"; size: 17; color: Kromish.Theme.textSecondary }
                         MouseArea {
                             id: devGearMouse
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -205,8 +208,8 @@ Item {
                                 Layout.preferredWidth: 44
                                 Layout.preferredHeight: 44
                                 radius: 22
-                                color: actBtnMouse.containsMouse ? "#A8C7FA" : "#E6EBF1"
-                                ChromeIcons { anchors.centerIn: parent; name: modelData.icon; size: 18; color: "#1F1F1F" }
+                                color: actBtnMouse.containsMouse ? Kromish.Theme.accent : Kromish.Theme.control
+                                ChromeIcons { anchors.centerIn: parent; name: modelData.icon; size: 18; color: Kromish.Theme.text }
                                 MouseArea {
                                     id: actBtnMouse
                                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -218,13 +221,13 @@ Item {
                                 text: modelData.label
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: "#1F1F1F"
+                                color: Kromish.Theme.text
                             }
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: modelData.sub
                                 font.pixelSize: 10
-                                color: "#5F6368"
+                                color: Kromish.Theme.textMuted
                             }
                         }
                     }
@@ -235,16 +238,16 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 50
                     radius: 16
-                    color: browseMouse.containsMouse ? "#E6EBF1" : "#F8FAFD"
+                    color: browseMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
-                        ChromeIcons { name: "tote"; size: 18; color: "#0B57D0" }
+                        ChromeIcons { name: "tote"; size: 18; color: Kromish.Theme.primary }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 1
-                            Text { text: "Parcourir les fichiers"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
-                            Text { text: "Ouvrir dans Dolphin (SFTP)"; font.pixelSize: 11; color: "#5F6368" }
+                            Text { text: "Parcourir les fichiers"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
+                            Text { text: "Ouvrir dans Dolphin (SFTP)"; font.pixelSize: 11; color: Kromish.Theme.textMuted }
                         }
-                        ChromeIcons { name: "forward"; size: 15; color: "#444746" }
+                        ChromeIcons { name: "forward"; size: 15; color: Kromish.Theme.textSecondary }
                     }
                     MouseArea {
                         id: browseMouse
@@ -260,16 +263,16 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 50
                     radius: 16
-                    color: clipSendMouse.containsMouse ? "#E6EBF1" : "#F8FAFD"
+                    color: clipSendMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
-                        ChromeIcons { name: "clipboard"; size: 18; color: "#0B57D0" }
+                        ChromeIcons { name: "clipboard"; size: 18; color: Kromish.Theme.primary }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 1
-                            Text { text: "Envoyer le presse-papiers"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
-                            Text { text: "Synchroniser vers le téléphone"; font.pixelSize: 11; color: "#5F6368" }
+                            Text { text: "Envoyer le presse-papiers"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
+                            Text { text: "Synchroniser vers le téléphone"; font.pixelSize: 11; color: Kromish.Theme.textMuted }
                         }
-                        ChromeIcons { name: "forward"; size: 15; color: "#444746" }
+                        ChromeIcons { name: "forward"; size: 15; color: Kromish.Theme.textSecondary }
                     }
                     MouseArea {
                         id: clipSendMouse
@@ -282,16 +285,16 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 50
                     radius: 16
-                    color: shareFileMouse.containsMouse ? "#E6EBF1" : "#F8FAFD"
+                    color: shareFileMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
-                        ChromeIcons { name: "quickshare"; size: 18; color: "#0B57D0" }
+                        ChromeIcons { name: "quickshare"; size: 18; color: Kromish.Theme.primary }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 1
-                            Text { text: "Partager un fichier"; font.pixelSize: 13; font.weight: Font.Medium; color: "#1F1F1F" }
-                            Text { text: "Envoyer vers " + (name || "l'appareil"); font.pixelSize: 11; color: "#5F6368" }
+                            Text { text: "Partager un fichier"; font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
+                            Text { textFormat: Text.PlainText; text: "Envoyer vers " + (name || "l'appareil"); font.pixelSize: 11; color: Kromish.Theme.textMuted }
                         }
-                        ChromeIcons { name: "forward"; size: 15; color: "#444746" }
+                        ChromeIcons { name: "forward"; size: 15; color: Kromish.Theme.textSecondary }
                     }
                     MouseArea {
                         id: shareFileMouse

@@ -3,6 +3,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
+import org.kromish.tray as Kromish
+
 RowLayout {
     id: hdr
     property string title: ""
@@ -18,12 +20,12 @@ RowLayout {
         Layout.preferredWidth: 32
         Layout.preferredHeight: 32
         radius: 16
-        color: backMouse.containsMouse ? "#DCE2E9" : "#E6EBF1"
+        color: backMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
         ChromeIcons {
             anchors.centerIn: parent
             name: "back"
             size: 18
-            color: "#1F1F1F"
+            color: Kromish.Theme.text
         }
         MouseArea {
             id: backMouse
@@ -40,7 +42,7 @@ RowLayout {
         text: hdr.title
         font.pixelSize: 15
         font.weight: Font.Medium
-        color: "#1F1F1F"
+        color: Kromish.Theme.text
     }
 
     Rectangle {
@@ -48,12 +50,12 @@ RowLayout {
         Layout.preferredHeight: 32
         radius: 16
         visible: hdr.showSettings
-        color: gearMouse.containsMouse ? "#DCE2E9" : "transparent"
+        color: gearMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
         ChromeIcons {
             anchors.centerIn: parent
             name: "settings"
             size: 18
-            color: "#444746"
+            color: Kromish.Theme.textSecondary
         }
         MouseArea {
             id: gearMouse

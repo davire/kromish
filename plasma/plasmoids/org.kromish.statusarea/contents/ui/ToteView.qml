@@ -7,6 +7,8 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.kicker as Kicker
 
+import org.kromish.tray as Kromish
+
 Item {
     id: toteRoot
 
@@ -57,7 +59,7 @@ Item {
             text: "Fichiers épinglés"
             font.pixelSize: 15
             font.weight: Font.Medium
-            color: "#1F1F1F"
+            color: Kromish.Theme.text
         }
 
         // Empty hint when no pinned files yet
@@ -66,7 +68,7 @@ Item {
             Layout.fillWidth: true
             text: "Vous pouvez épingler des fichiers importants depuis la liste des fichiers suggérés ci-dessous (cliquez ☆)."
             font.pixelSize: 12
-            color: "#444746"
+            color: Kromish.Theme.textSecondary
             wrapMode: Text.WordWrap
         }
 
@@ -85,9 +87,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 42
                     radius: 12
-                    color: pinFileMouse.containsMouse ? "#DCE2E9" : "#F8FAFD"
+                    color: pinFileMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.card
                     border.width: 1
-                    border.color: "#A8C7FA"
+                    border.color: Kromish.Theme.accent
 
                     RowLayout {
                         anchors.fill: parent
@@ -97,15 +99,16 @@ Item {
                         Kirigami.Icon { Layout.preferredWidth: 18; Layout.preferredHeight: 18; source: "text-x-generic" }
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: toteRoot.fileBaseName(modelData)
                             font.pixelSize: 12
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                             elide: Text.ElideRight
                         }
                         Rectangle {
                             Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 11
-                            color: unpinMouse.containsMouse ? "#C4C7C5" : "transparent"
-                            Text { anchors.centerIn: parent; text: "★"; font.pixelSize: 11; color: "#0B57D0" }
+                            color: unpinMouse.containsMouse ? Kromish.Theme.inactive : "transparent"
+                            Text { anchors.centerIn: parent; text: "★"; font.pixelSize: 11; color: Kromish.Theme.primary }
                             MouseArea {
                                 id: unpinMouse
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -138,12 +141,12 @@ Item {
                 text: "Fichiers suggérés"
                 font.pixelSize: 13
                 font.weight: Font.Medium
-                color: "#444746"
+                color: Kromish.Theme.textSecondary
             }
             Rectangle {
                 Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
-                color: sugToggleMouse.containsMouse ? "#DCE2E9" : "transparent"
-                ChromeIcons { anchors.centerIn: parent; name: toteRoot.suggestedExpanded ? "up" : "down"; size: 14; color: "#444746" }
+                color: sugToggleMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                ChromeIcons { anchors.centerIn: parent; name: toteRoot.suggestedExpanded ? "up" : "down"; size: 14; color: Kromish.Theme.textSecondary }
                 MouseArea {
                     id: sugToggleMouse
                     anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -170,7 +173,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 42
                     radius: 12
-                    color: sugMouse.containsMouse ? "#DCE2E9" : "#F8FAFD"
+                    color: sugMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.card
 
                     RowLayout {
                         anchors.fill: parent
@@ -184,20 +187,21 @@ Item {
                         }
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: docName
                             font.pixelSize: 12
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                             elide: Text.ElideRight
                         }
                         Rectangle {
                             Layout.preferredWidth: 22; Layout.preferredHeight: 22; radius: 11
-                            color: sugPinMouse.containsMouse ? "#DCE2E9" : "transparent"
+                            color: sugPinMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                             visible: docUrl !== ""
                             Text {
                                 anchors.centerIn: parent
                                 text: toteRoot.isPinned(docUrl) ? "★" : "☆"
                                 font.pixelSize: 11
-                                color: toteRoot.isPinned(docUrl) ? "#0B57D0" : "#5F6368"
+                                color: toteRoot.isPinned(docUrl) ? Kromish.Theme.primary : Kromish.Theme.textMuted
                             }
                             MouseArea {
                                 id: sugPinMouse

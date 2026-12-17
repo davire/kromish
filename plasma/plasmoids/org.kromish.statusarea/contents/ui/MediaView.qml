@@ -5,6 +5,8 @@ import QtQuick.Layouts
 
 import org.kde.plasma.private.mpris as Mpris
 
+import org.kromish.tray as Kromish
+
 Item {
     id: mediaRoot
 
@@ -45,7 +47,7 @@ Item {
                 text: "Contrôles multimédias"
                 font.pixelSize: 15
                 font.weight: Font.Medium
-                color: "#1F1F1F"
+                color: Kromish.Theme.text
             }
 
             // Switch between players if multiple are active
@@ -55,8 +57,8 @@ Item {
 
                 Rectangle {
                     Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
-                    color: prevPlMouse.containsMouse ? "#DCE2E9" : "#E6EBF1"
-                    ChromeIcons { anchors.centerIn: parent; name: "back"; size: 14; color: "#1F1F1F" }
+                    color: prevPlMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
+                    ChromeIcons { anchors.centerIn: parent; name: "back"; size: 14; color: Kromish.Theme.text }
                     MouseArea {
                         id: prevPlMouse
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -68,8 +70,8 @@ Item {
                 }
                 Rectangle {
                     Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
-                    color: nextPlMouse.containsMouse ? "#DCE2E9" : "#E6EBF1"
-                    ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 14; color: "#1F1F1F" }
+                    color: nextPlMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
+                    ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 14; color: Kromish.Theme.text }
                     MouseArea {
                         id: nextPlMouse
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -84,12 +86,12 @@ Item {
             // Pin button (matching PXL_20261216_115744794.jpg)
             Rectangle {
                 Layout.preferredWidth: 30; Layout.preferredHeight: 30; radius: 15
-                color: mediaRoot.mediaPinned ? "#A8C7FA" : (pinMedMouse.containsMouse ? "#DCE2E9" : "#E6EBF1")
+                color: mediaRoot.mediaPinned ? Kromish.Theme.accent : (pinMedMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
                 Text {
                     anchors.centerIn: parent
                     text: "📌"
                     font.pixelSize: 13
-                    color: mediaRoot.mediaPinned ? "#041E49" : "#444746"
+                    color: mediaRoot.mediaPinned ? Kromish.Theme.accentText : Kromish.Theme.textSecondary
                 }
                 MouseArea {
                     id: pinMedMouse
@@ -108,7 +110,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             text: "Aucun média en cours de lecture"
             font.pixelSize: 13
-            color: "#5F6368"
+            color: Kromish.Theme.textMuted
         }
 
         // ChromeOS Media Card
@@ -117,7 +119,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 164
             radius: 20
-            color: "#F8FAFD"
+            color: Kromish.Theme.card
 
             ColumnLayout {
                 anchors.fill: parent
@@ -133,7 +135,7 @@ Item {
                         Layout.preferredWidth: 64
                         Layout.preferredHeight: 64
                         radius: 14
-                        color: "#D3E3FD"
+                        color: Kromish.Theme.selection
                         clip: true
 
                         Image {
@@ -147,7 +149,7 @@ Item {
                             anchors.centerIn: parent
                             name: "music"
                             size: 26
-                            color: "#041E49"
+                            color: Kromish.Theme.accentText
                             visible: !mediaRoot.player || !mediaRoot.player.artUrl
                         }
                     }
@@ -159,28 +161,31 @@ Item {
 
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: mediaRoot.player ? (mediaRoot.player.track || mediaRoot.player.identity || "Média") : ""
                             font.pixelSize: 14
                             font.weight: Font.Medium
-                            color: "#1F1F1F"
+                            color: Kromish.Theme.text
                             elide: Text.ElideRight
                             maximumLineCount: 1
                         }
 
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: mediaRoot.player ? (mediaRoot.player.artist || mediaRoot.player.album || mediaRoot.player.identity || "") : ""
                             font.pixelSize: 12
-                            color: "#444746"
+                            color: Kromish.Theme.textSecondary
                             elide: Text.ElideRight
                             maximumLineCount: 1
                         }
 
                         Text {
                             Layout.fillWidth: true
+                            textFormat: Text.PlainText
                             text: mediaRoot.player ? (mediaRoot.player.identity || "") : ""
                             font.pixelSize: 11
-                            color: "#0B57D0"
+                            color: Kromish.Theme.primary
                             visible: text !== "" && text !== (mediaRoot.player ? mediaRoot.player.artist : "")
                             elide: Text.ElideRight
                         }
@@ -195,7 +200,7 @@ Item {
                             if (mediaRoot.player) mediaRoot.player.Raise()
                             mediaRoot.closeRequested()
                         }
-                        ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: "#444746" }
+                        ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: Kromish.Theme.textSecondary }
                     }
                 }
 
@@ -208,9 +213,9 @@ Item {
 
                     Rectangle {
                         Layout.preferredWidth: 38; Layout.preferredHeight: 38; radius: 19
-                        color: prevMouse.containsMouse ? "#DCE2E9" : "transparent"
+                        color: prevMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                         opacity: (mediaRoot.player && mediaRoot.player.canGoPrevious) ? 1.0 : 0.35
-                        ChromeIcons { anchors.centerIn: parent; name: "prev"; size: 18; color: "#1F1F1F" }
+                        ChromeIcons { anchors.centerIn: parent; name: "prev"; size: 18; color: Kromish.Theme.text }
                         MouseArea {
                             id: prevMouse
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -221,12 +226,12 @@ Item {
 
                     Rectangle {
                         Layout.preferredWidth: 48; Layout.preferredHeight: 48; radius: 24
-                        color: "#A8C7FA"
+                        color: Kromish.Theme.accent
                         ChromeIcons {
                             anchors.centerIn: parent
                             name: mediaRoot.isPlaying ? "pause" : "play"
                             size: 20
-                            color: "#041E49"
+                            color: Kromish.Theme.accentText
                         }
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -236,9 +241,9 @@ Item {
 
                     Rectangle {
                         Layout.preferredWidth: 38; Layout.preferredHeight: 38; radius: 19
-                        color: nextMouse.containsMouse ? "#DCE2E9" : "transparent"
+                        color: nextMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                         opacity: (mediaRoot.player && mediaRoot.player.canGoNext) ? 1.0 : 0.35
-                        ChromeIcons { anchors.centerIn: parent; name: "next"; size: 18; color: "#1F1F1F" }
+                        ChromeIcons { anchors.centerIn: parent; name: "next"; size: 18; color: Kromish.Theme.text }
                         MouseArea {
                             id: nextMouse
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -255,14 +260,14 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 4
                     radius: 2
-                    color: "#DCE2E9"
+                    color: Kromish.Theme.controlHover
                     visible: mediaRoot.lengthSec > 0
 
                     Rectangle {
                         height: parent.height
                         radius: 2
                         width: mediaRoot.lengthSec > 0 ? Math.min(parent.width, parent.width * (mediaRoot.positionSec / mediaRoot.lengthSec)) : 0
-                        color: "#0B57D0"
+                        color: Kromish.Theme.primary
                     }
 
                     MouseArea {
