@@ -41,7 +41,6 @@ Item {
     }
     readonly property bool vpnConnected: activeVpn !== null
     readonly property int desiredHeight: subpage === "main" ? Math.ceil(mainCol.implicitHeight + 32) : 410
-    property bool liveCaptions: false
     property int focusMinutes: 25
     property bool focusRunning: false
     property int focusSecondsLeft: 25 * 60
@@ -609,26 +608,6 @@ Item {
             }
 
             Rectangle {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                radius: 16
-                color: capToggleMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
-                ChromeIcons {
-                    anchors.centerIn: parent
-                    name: "captions"
-                    size: 18
-                    color: qsRoot.liveCaptions ? qsRoot.accentPrimary : Kromish.Theme.textSecondary
-                }
-                MouseArea {
-                    id: capToggleMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: qsRoot.liveCaptions = !qsRoot.liveCaptions
-                }
-            }
-
-            Rectangle {
                 Layout.preferredWidth: 28
                 Layout.preferredHeight: 32
                 radius: 14
@@ -873,30 +852,6 @@ Item {
             onSettingsClicked: {
                 qsRoot.closeRequested()
                 qsRoot.runCommand("systemsettings kcm_pulseaudio")
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 54
-            radius: 18
-            color: Kromish.Theme.card
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                spacing: 12
-                ChromeIcons { name: "captions"; size: 20; color: Kromish.Theme.text }
-                Text {
-                    Layout.fillWidth: true
-                    text: "Sous-titres instantanés"
-                    font.pixelSize: 13
-                    color: Kromish.Theme.text
-                }
-                PillSwitch {
-                    checked: qsRoot.liveCaptions
-                    onToggled: qsRoot.liveCaptions = !qsRoot.liveCaptions
-                }
             }
         }
 
