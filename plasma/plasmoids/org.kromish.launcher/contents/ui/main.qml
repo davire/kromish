@@ -182,14 +182,6 @@ PlasmoidItem {
                             onClicked: searchField.text = ""
                         }
                     }
-
-                    // Subtle Sparkle icon (like ChromeOS launcher)
-                    Text {
-                        visible: searchField.text.length === 0
-                        text: "✦"
-                        font.pixelSize: 15
-                        color: "#4285F4"
-                    }
                 }
             }
 
