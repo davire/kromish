@@ -9,6 +9,7 @@ if [ "${1:-}" != "--inside" ]; then
     mkdir -p "$SESSION"/{runtime,config,data,cache,state}
     chmod 700 "$SESSION/runtime"
     printf '[Layout]\nLayoutList=fr\nUse=true\n' > "$SESSION/config/kxkbrc"
+    printf '[General]\nColorScheme=BreezeLight\n' > "$SESSION/config/kdeglobals"
 
     # D-Bus starts helpers (portals, wallet…) that outlive the session: stop exactly those.
     cleanup() {
@@ -25,6 +26,7 @@ if [ "${1:-}" != "--inside" ]; then
 
     env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u QT_QPA_PLATFORM \
         XDG_RUNTIME_DIR="$SESSION/runtime" XDG_CONFIG_HOME="$SESSION/config" \
+        XDG_CONFIG_DIRS=/etc/xdg \
         XDG_DATA_HOME="$SESSION/data" XDG_CACHE_HOME="$SESSION/cache" XDG_STATE_HOME="$SESSION/state" \
         XDG_CURRENT_DESKTOP=KDE KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
         QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 \
@@ -35,9 +37,21 @@ fi
 
 # kactivitymanagerd aborts without a Qt platform, and starts before any compositor exists
 QT_QPA_PLATFORM=offscreen /usr/lib/x86_64-linux-gnu/libexec/kactivitymanagerd &
-kwin_wayland --virtual --width 1600 --height 900 --no-lockscreen --socket kromish-test &
-for _ in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/kromish-test" ] && break; sleep 0.2; done
+QT_QPA_PLATFORMTHEME=generic kwin_wayland --virtual --width 1600 --height 900 --no-lockscreen --socket kromish-test &
+kwin_pid=$!
+for _ in $(seq 50); do
+    [ -S "$XDG_RUNTIME_DIR/kromish-test" ] && break
+    kill -0 "$kwin_pid" 2>/dev/null || break
+    sleep 0.2
+done
+if [ ! -S "$XDG_RUNTIME_DIR/kromish-test" ]; then
+    echo "FAIL kwin_wayland did not start"
+    kill $(jobs -p) 2>/dev/null
+    exit 1
+fi
 export WAYLAND_DISPLAY=kromish-test QT_QPA_PLATFORM=wayland
+# D-Bus-activated services (e.g. xdg-desktop-portal-kde) otherwise start without a display and abort
+dbus-update-activation-environment WAYLAND_DISPLAY QT_QPA_PLATFORM >/dev/null 2>&1 || true
 sleep 1
 
 "$2"
