@@ -3,7 +3,7 @@ import QtTest
 import "app" as App
 
 // Pinned / unpinned separation, context menu and information popup of the task bar.
-// kcalc and kwrite are running; kcalc is the app being pinned, dragged and unpinned.
+// kcalc has one window, kwrite one on each desktop; kcalc is the app being pinned, dragged and unpinned.
 Rectangle {
     id: win
     width: 1000
@@ -84,6 +84,50 @@ Rectangle {
             win.check(entry !== null, "the menu of " + name + " offers « " + label + " »")
             if (entry) mouseClick(entry, 40, 15)
             wait(700)
+        }
+
+        function clickOn(name) {
+            var item = bar.items.itemAt(win.positionOf(name))
+            mouseClick(item, item.width / 2, item.height / 2)
+            wait(700)
+        }
+
+        function windowsOf(name) {
+            return bar.windowsOf(bar.items.itemAt(win.positionOf(name)).modelRow)
+        }
+
+        function test_clicks() {
+            win.check(windowsOf("kwrite").length === 2 && !windowsOf("kwrite")[0].onCurrentDesktop,
+                "the most recent of two windows is on the other desktop")
+            clickOn("kwrite")
+            var windows = windowsOf("kwrite")
+            win.check(windows[0].active && windows[0].onCurrentDesktop && windows[0].desktop !== "Deux",
+                "a click prefers the window of the current desktop")
+
+            clickOn("kwrite")
+            win.check(bar.list.visible && bar.listContent.count === 2, "a click on an app already in front lists its windows")
+            win.check(!windowsOf("kwrite").some(w => w.minimized), "it minimizes none of them")
+            win.check(bar.listContent.currentIndex === 1, "the previous window is selected")
+            grabImage(bar.listContent).save("windows.png")
+            clickOn("kwrite")
+            win.check(!bar.list.visible, "another click closes the list")
+
+            clickOn("kwrite")
+            mouseClick(bar.listContent.itemAtIndex(1), 60, 20)
+            wait(900)
+            windows = windowsOf("kwrite")
+            win.check(!bar.list.visible && windows[0].active && windows[0].desktop === "Deux" && windows[0].onCurrentDesktop,
+                "choosing a window shows it and changes desktop")
+
+            clickOn("kcalc")
+            windows = windowsOf("kcalc")
+            win.check(windows[0].active && windows[0].onCurrentDesktop && windows[0].desktop !== "Deux",
+                "a click on an app of another desktop changes desktop")
+            clickOn("kcalc")
+            win.check(windowsOf("kcalc")[0].minimized, "a click on a single window in front minimizes it")
+            clickOn("kcalc")
+            win.check(windowsOf("kcalc")[0].active, "the next click brings it back")
+            compare(win.failures, 0)
         }
 
         function test_pinning() {

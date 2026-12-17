@@ -1122,6 +1122,24 @@ void TrayModel::refreshAccentColor()
     }
 }
 
+// Registers and activates a global shortcut. A key chosen by the user in System Settings wins over ours.
+void TrayModel::registerShortcut(const QStringList &actionId, int key)
+{
+    const auto call = [](const QString &method, const QVariantList &arguments) {
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.kglobalaccel"), QStringLiteral("/kglobalaccel"), QStringLiteral("org.kde.KGlobalAccel"), method);
+        msg.setArguments(arguments);
+        QDBusConnection::sessionBus().asyncCall(msg);
+    };
+    // Flags of KGlobalAccelD::SetShortcutFlag. Without setPresent, the key is recorded but never grabbed.
+    constexpr uint setPresent = 2;
+    constexpr uint isDefault = 8;
+    const QVariant keys = QVariant::fromValue(QList<int>{key});
+    call(QStringLiteral("doRegister"), {actionId});
+    call(QStringLiteral("setShortcut"), {actionId, keys, isDefault});
+    call(QStringLiteral("setShortcut"), {actionId, keys, setPresent});
+}
+
 void TrayModel::enableTaskShortcuts()
 {
     if (m_taskShortcutsEnabled) return;
@@ -1152,23 +1170,7 @@ void TrayModel::enableTaskShortcuts()
             shortcutFriendly
         };
 
-        QDBusMessage regMsg = QDBusMessage::createMethodCall(
-            QStringLiteral("org.kde.kglobalaccel"),
-            QStringLiteral("/kglobalaccel"),
-            QStringLiteral("org.kde.KGlobalAccel"),
-            QStringLiteral("doRegister"));
-        regMsg << actionId;
-        bus.call(regMsg);
-
-        const int keyCode = QKeyCombination(Qt::MetaModifier, azertyKeys[i]).toCombined();
-        const QList<int> keys = { keyCode };
-        QDBusMessage setMsg = QDBusMessage::createMethodCall(
-            QStringLiteral("org.kde.kglobalaccel"),
-            QStringLiteral("/kglobalaccel"),
-            QStringLiteral("org.kde.KGlobalAccel"),
-            QStringLiteral("setShortcut"));
-        setMsg << actionId << QVariant::fromValue(keys) << uint(0x0);
-        bus.call(setMsg);
+        registerShortcut(actionId, QKeyCombination(Qt::MetaModifier, azertyKeys[i]).toCombined());
     }
 
     bus.connect(QStringLiteral("org.kde.kglobalaccel"),
@@ -1200,22 +1202,9 @@ void TrayModel::enableClipboardShortcut()
         QStringLiteral("plasmashell"),
         QStringLiteral("Show Clipboard Items at Mouse Position")
     };
-    const QList<int> keys = {QKeyCombination(Qt::MetaModifier, Qt::Key_V).toCombined()};
+    registerShortcut(actionId, QKeyCombination(Qt::MetaModifier, Qt::Key_V).toCombined());
 
     auto bus = QDBusConnection::sessionBus();
-    const auto call = [&bus](const QString &method, const QVariantList &arguments) {
-        QDBusMessage msg = QDBusMessage::createMethodCall(
-            QStringLiteral("org.kde.kglobalaccel"), QStringLiteral("/kglobalaccel"), QStringLiteral("org.kde.KGlobalAccel"), method);
-        msg.setArguments(arguments);
-        bus.asyncCall(msg);
-    };
-    // Flags of KGlobalAccelD::SetShortcutFlag
-    constexpr uint setPresent = 2; // activates the key; a key saved by the user wins over ours
-    constexpr uint isDefault = 8;
-    call(QStringLiteral("doRegister"), {actionId});
-    call(QStringLiteral("setShortcut"), {actionId, QVariant::fromValue(keys), isDefault});
-    call(QStringLiteral("setShortcut"), {actionId, QVariant::fromValue(keys), setPresent});
-
     bus.connect(QStringLiteral("org.kde.kglobalaccel"),
                 QStringLiteral("/component/plasmashell"),
                 QStringLiteral("org.kde.kglobalaccel.Component"),

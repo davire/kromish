@@ -1,1 +1,1 @@
-print("ACTIVE " + (workspace.activeWindow ? workspace.activeWindow.resourceClass : "none"));
+print("ACTIVE " + (workspace.activeWindow ? workspace.activeWindow.resourceClass + " " + workspace.activeWindow.internalId : "none"));

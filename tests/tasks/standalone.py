@@ -26,6 +26,8 @@ REPLACEMENTS = [
     property alias menu: ctxDialog
     property alias info: infoDialog
     property alias infoContent: infoView
+    property alias list: windowsDialog
+    property alias listContent: windowsView
 """,
     ),
     (

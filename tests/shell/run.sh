@@ -29,6 +29,20 @@ check() { # label, command...
 }
 clipboard_is() { local got; got="$(clipboard)"; [ "$got" = "$1" ] || { echo "  clipboard: '$got', expected '$1'"; false; }; }
 
+run_in_kwin() { # runs a KWin script, whose output goes to the session log
+    local id
+    id="$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript "$1" "test$RANDOM")"
+    qdbus6 org.kde.KWin "/Scripting/Script$id" org.kde.kwin.Script.run >/dev/null
+    sleep 0.5
+}
+windows_are() { # class, count
+    local got
+    run_in_kwin "$KROMISH_TESTS/shell/list-windows.js"
+    got="$(grep -oE 'WINDOWS .*' "$KROMISH_OUT/session.log" | tail -1 | grep -ow "$1" | wc -l)"
+    [ "$got" = "$2" ] || { echo "  active: $got windows of $1, expected $2"; false; }
+}
+close_windows() { run_in_kwin "$KROMISH_TESTS/shell/close-windows.js"; sleep 1; }
+
 META_V=key:125+47 UP=key:103 DOWN=key:108 LEFT=key:105 RIGHT=key:106 ENTER=key:28
 
 # --- Clipboard from the keyboard
@@ -55,6 +69,19 @@ input move:40,868 click sleep:1.5 move:90,320 rclick sleep:0.8
 shot launcher_menu
 input move:185,410 click sleep:3
 check "The launcher menu pins an app" pinned
+
+# It is now the fourth pinned app, after Dolphin, Konsole and System Settings
+input key:1 sleep:0.5 key:125+5 sleep:2
+check "Meta+' starts the fourth pinned app" test -e "$MARKER"
+rm -f "$MARKER"
+input key:125+2 sleep:3 key:125+2 sleep:3
+check "Meta+& starts a new instance each time" windows_are org.kde.dolphin 2
+shot two_dolphins
+input key:125+5 sleep:2
+check "Positions do not move when pinned apps open" test -e "$MARKER"
+rm -f "$MARKER"
+close_windows
+input move:40,868 click sleep:1.5
 input move:90,320 rclick sleep:0.8
 shot launcher_menu_pinned
 input move:185,410 click sleep:3
@@ -65,19 +92,18 @@ shot task_tooltip
 input move:800,300 sleep:0.5
 
 # --- A click on a notification leads to its application
-active_window() { # class of the active window, as told by a KWin script
-    local script="/Scripting" id
-    id="$(qdbus6 org.kde.KWin $script org.kde.kwin.Scripting.loadScript "$KROMISH_TESTS/shell/active-window.js" "active$RANDOM")"
-    qdbus6 org.kde.KWin "$script/Script$id" org.kde.kwin.Script.run >/dev/null
-    sleep 0.5
-    grep -oE 'ACTIVE .*' "$KROMISH_OUT/session.log" | tail -1 | cut -d' ' -f2
+active_window() { # class of the active window, or its identifier with "3", as told by a KWin script
+    run_in_kwin "$KROMISH_TESTS/shell/active-window.js"
+    grep -oE 'ACTIVE .*' "$KROMISH_OUT/session.log" | tail -1 | cut -d' ' -f"${1:-2}"
 }
 active_is() { local got; got="$(active_window)"; [ "$got" = "$1" ] || { echo "  active: '$got', expected '$1'"; false; }; }
 notify() { python3 "$KROMISH_TESTS/shell/notify.py" "$@" > "$KROMISH_OUT/notify.log" 2>&1 & sleep 1.2; }
 TOAST=1380,790
 
-kcalc & sleep 2.5
-kwrite & sleep 3
+kcalc & KCALC=$!
+sleep 2.5
+kwrite & KWRITE=$!
+sleep 3
 check "The last window opened is active" active_is org.kde.kwrite
 notify org.kde.kcalc
 shot toast
@@ -98,7 +124,29 @@ check "Clicking a notification in the list works too" active_is org.kde.kwrite
 notify aaa-kromish-test
 input move:$TOAST click sleep:2
 check "An application that is not running is started" test -e "$MARKER"
-kill %kcalc %kwrite 2>/dev/null
+
+# --- Several windows: a click on the icon of the app in front lists them
+kcalc & KCALC2=$!
+sleep 3
+ICON=710,868
+second="$(active_window 3)"
+input move:$ICON click sleep:1.2
+shot window_list
+input $ENTER sleep:1
+first="$(active_window 3)"
+check "Enter in the window list shows the previous window" test "$(active_window)" = org.kde.kcalc -a "$first" != "$second"
+still_first() { local got; got="$(active_window 3)"; [ "$got" = "$first" ] || { echo "  active: $(active_window) $got, expected $first"; false; }; }
+# The pointer moves a little between clicks, like a real one: KWin gives it back to the shelf on motion
+input move:712,866 click sleep:1 move:$ICON click sleep:1
+shot window_list_second_click
+input $ENTER sleep:1
+check "A second click on the icon closes the list" still_first
+input move:712,866 click sleep:1
+shot window_list_again
+input key:1 sleep:0.8
+check "Escape closes the list" still_first
+shot window_list_closed
+kill $KCALC $KWRITE $KCALC2 2>/dev/null
 sleep 4
 
 # --- Dark theme: every view of the status area must be a readable dark panel

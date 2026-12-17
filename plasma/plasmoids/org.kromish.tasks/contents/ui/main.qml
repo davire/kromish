@@ -62,14 +62,17 @@ PlasmoidItem {
         onPinRequested: function(launcherUrl, pinned) { root.setPinned(launcherUrl, pinned) }
     }
 
-    onLauncherRevisionChanged: {
+    onLauncherRevisionChanged: shelfPins.publish(pinnedHere())
+
+    // Launcher URLs pinned in the current activity, in shelf order
+    function pinnedHere() {
         var pins = []
         for (var i = 0; i < tasksModel.launcherList.length; i++) {
             // Entries look like "[activity,…]\napplications:app.desktop", or just the URL
             var url = String(tasksModel.launcherList[i]).split("\n").pop()
             if (isPinnedHere(false, url)) pins.push(url)
         }
-        shelfPins.publish(pins)
+        return pins
     }
 
     TaskManager.VirtualDesktopInfo {
@@ -87,11 +90,7 @@ PlasmoidItem {
     KromishTray.TrayModel {
         id: shortcutHelper
         Component.onCompleted: enableTaskShortcuts()
-        onTaskShortcutTriggered: function(idx) {
-            if (idx >= 0 && idx < visualModel.items.count) {
-                tasksModel.requestNewInstance(tasksModel.index(visualModel.items.get(idx).model.index, 0))
-            }
-        }
+        onTaskShortcutTriggered: function(idx) { root.newInstanceRequested(idx) }
     }
 
     TaskManager.TasksModel {
@@ -120,6 +119,7 @@ PlasmoidItem {
     }
 
     signal sortRequested()
+    signal newInstanceRequested(int position)
 
     function desktopNumberFor(virtualDesktops, isOnAll) {
         if (isOnAll) return 0
@@ -137,6 +137,51 @@ PlasmoidItem {
         return 0
     }
 
+    // Windows behind a task, most recent first
+    function windowsOf(row) {
+        var roles = TaskManager.AbstractTasksModel
+        var task = tasksModel.index(row, 0)
+        var count = tasksModel.rowCount(task)
+        var list = []
+        for (var i = 0; i < Math.max(1, count); i++) {
+            var index = count > 0 ? tasksModel.index(i, 0, task) : task
+            if (!tasksModel.data(index, roles.IsWindow)) continue
+            var onAll = Boolean(tasksModel.data(index, roles.IsOnAllVirtualDesktops))
+            var desktops = tasksModel.data(index, roles.VirtualDesktops) || []
+            var position = virtualDesktopInfo.desktopIds.indexOf(desktops[0])
+            list.push({
+                modelIndex: count > 0 ? tasksModel.makePersistentModelIndex(row, i) : tasksModel.makePersistentModelIndex(row),
+                title: tasksModel.data(index, Qt.DisplayRole) || "",
+                active: Boolean(tasksModel.data(index, roles.IsActive)),
+                minimized: Boolean(tasksModel.data(index, roles.IsMinimized)),
+                onCurrentDesktop: onAll || Array.from(desktops).indexOf(virtualDesktopInfo.currentDesktop) !== -1,
+                desktop: onAll ? "Tous les bureaux" : (virtualDesktopInfo.desktopNames[position] || ""),
+                lastActivated: Number(tasksModel.data(index, roles.LastActivated) || 0)
+            })
+        }
+        return list.sort(function(a, b) { return (b.active - a.active) || (b.lastActivated - a.lastActivated) })
+    }
+
+    // Click on an icon: start the app, show its window, or give the choice when it is already in front.
+    // KDE ignores activation requests on a group, so one of its windows must be named.
+    function clickTask(item) {
+        var task = tasksModel.index(item.modelRow, 0)
+        var windows = windowsOf(item.modelRow)
+        if (windows.length === 0) {
+            tasksModel.requestActivate(task)
+        } else if (!windows[0].active) {
+            var here = windows.find(function(w) { return w.onCurrentDesktop })
+            tasksModel.requestActivate((here || windows[0]).modelIndex)
+        } else if (windows.length === 1) {
+            tasksModel.requestToggleMinimized(task)
+        } else {
+            windowsDialog.visualParent = item
+            windowsView.load(windows)
+            windowsDialog.visible = true
+            windowsDialog.requestActivate()
+        }
+    }
+
     fullRepresentation: Item {
         id: tasksContainer
         Layout.fillWidth: true
@@ -148,6 +193,7 @@ PlasmoidItem {
         Connections {
             target: root
             function onSortRequested() { tasksContainer.sortPinnedFirst() }
+            function onNewInstanceRequested(position) { tasksContainer.launchAt(position) }
         }
 
         // Sort key of a visual item: its launcher rank when pinned here, otherwise after every pinned item
@@ -157,6 +203,23 @@ PlasmoidItem {
             if (!root.isPinnedHere(Boolean(item.IsLauncher), url)) return Infinity
             var position = url ? tasksModel.launcherPosition(url) : -1
             return position >= 0 ? position : Number.MAX_VALUE
+        }
+
+        // Starts a new instance of the app at a position, for the keyboard shortcuts. Positions of pinned
+        // apps come from the launcher list, not from the icons shown: they never move when apps open or close.
+        function launchAt(position) {
+            var pins = root.pinnedHere()
+            var visIndex = -1
+            if (position < pins.length) {
+                var rank = tasksModel.launcherPosition(pins[position])
+                for (var i = 0; i < visualModel.items.count && visIndex < 0; i++) {
+                    if (pinRank(i) === rank) visIndex = i
+                }
+            } else {
+                visIndex = pinnedSplitIndex() + position - pins.length
+            }
+            if (visIndex < 0 || visIndex >= visualModel.items.count) return
+            tasksModel.requestNewInstance(tasksModel.index(visualModel.items.get(visIndex).model.index, 0))
         }
 
         function pinnedSplitIndex() {
@@ -227,7 +290,7 @@ PlasmoidItem {
                     id: nameToolTip
                     anchors.fill: parent
                     location: PlasmaCore.Types.BottomEdge
-                    active: !dragState.active && !ctxDialog.visible && !infoDialog.visible
+                    active: !dragState.active && !ctxDialog.visible && !infoDialog.visible && !windowsDialog.visible
                     mainText: model.AppName || model.display || ""
                     textFormat: Text.PlainText
                 }
@@ -308,9 +371,13 @@ PlasmoidItem {
                     cursorShape: dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                     property real pressX: 0
                     property bool dragging: false
+                    property bool listWasOpen: false // the same click closes the list it opened
 
                     onPressed: function(mouse) {
                         if (mouse.button === Qt.LeftButton) {
+                            // The press itself may already have closed the list, as a click outside of it
+                            listWasOpen = windowsDialog.visualParent === taskItem
+                                && (windowsDialog.visible || Date.now() - windowsDialog.closedAt < 250)
                             pressX = mouse.x
                             dragging = false
                         }
@@ -362,12 +429,8 @@ PlasmoidItem {
                         }
                         if (mouse.button === Qt.LeftButton) {
                             ctxDialog.visible = false
-                            var idx = tasksModel.index(taskItem.modelRow, 0)
-                            if (taskItem.isActive) {
-                                tasksModel.requestToggleMinimized(idx)
-                            } else {
-                                tasksModel.requestActivate(idx)
-                            }
+                            if (listWasOpen) windowsDialog.visible = false
+                            else root.clickTask(taskItem)
                         }
                     }
 
@@ -405,7 +468,10 @@ PlasmoidItem {
         MouseArea {
             anchors.fill: parent
             z: -1
-            onPressed: ctxDialog.visible = false
+            onPressed: {
+                ctxDialog.visible = false
+                windowsDialog.visible = false
+            }
         }
 
         RowLayout {
@@ -559,7 +625,7 @@ PlasmoidItem {
 
     function openTaskInfo(targetItem, modelIndex, pinned) {
         infoDialog.visualParent = targetItem
-        infoView.load(modelIndex, pinned)
+        infoView.load(modelIndex, pinned, windowsOf(modelIndex.row))
         infoOpenTimer.restart()
     }
 
@@ -570,6 +636,25 @@ PlasmoidItem {
         onTriggered: {
             infoDialog.visible = true
             infoDialog.requestActivate()
+        }
+    }
+
+    PlasmaCore.Dialog {
+        id: windowsDialog
+        property double closedAt: 0
+        onVisibleChanged: if (!visible) closedAt = Date.now()
+        type: PlasmaCore.Dialog.PopupMenu
+        flags: Qt.Popup
+        hideOnWindowDeactivate: true
+        location: PlasmaCore.Types.BottomEdge
+
+        mainItem: TaskWindowsView {
+            id: windowsView
+            onChosen: function(modelIndex) {
+                windowsDialog.visible = false
+                tasksModel.requestActivate(modelIndex)
+            }
+            onDismissed: windowsDialog.visible = false
         }
     }
 
@@ -586,8 +671,6 @@ PlasmoidItem {
             processHelper: shortcutHelper
             isDark: root.isDark
             active: infoDialog.visible
-            desktopNames: virtualDesktopInfo.desktopNames
-            desktopIds: virtualDesktopInfo.desktopIds
         }
     }
 }

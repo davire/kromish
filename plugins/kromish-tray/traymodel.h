@@ -159,6 +159,7 @@ private slots:
 
 private:
     void registerHost();
+    void registerShortcut(const QStringList &actionId, int key);
     void fetchItems();
     void addItem(const QString &serviceAndPath);
     void setItemSignalsConnected(const QString &service, const QString &path, bool connected);

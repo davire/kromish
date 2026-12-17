@@ -8,6 +8,7 @@ if [ "${1:-}" != "--inside" ]; then
     export KROMISH_SESSION="$SESSION"
     mkdir -p "$SESSION"/{runtime,config,data,cache}
     chmod 700 "$SESSION/runtime"
+    printf '[Layout]\nLayoutList=fr\nUse=true\n' > "$SESSION/config/kxkbrc"
 
     # D-Bus starts helpers (portals, wallet…) that outlive the session: stop exactly those.
     cleanup() {

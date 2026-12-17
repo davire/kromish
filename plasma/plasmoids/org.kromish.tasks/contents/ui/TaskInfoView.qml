@@ -14,8 +14,6 @@ ColumnLayout {
     required property var processHelper // org.kromish.tray TrayModel, for processInfo()
     required property bool isDark
     required property bool active // refreshes only while shown
-    required property var desktopNames
-    required property var desktopIds
 
     property string appName: ""
     property string genericName: ""
@@ -71,17 +69,8 @@ ColumnLayout {
         return Math.floor(hours / 24) + " j " + (hours % 24) + " h"
     }
 
-    function desktopLabel(index) {
-        var roles = TaskManager.AbstractTasksModel
-        if (tasksModel.data(index, roles.IsOnAllVirtualDesktops)) return "Tous les bureaux"
-        var ids = tasksModel.data(index, roles.VirtualDesktops) || []
-        for (var i = 0; i < desktopIds.length; i++) {
-            if (ids.length > 0 && desktopIds[i] === ids[0]) return desktopNames[i] || ("Bureau " + (i + 1))
-        }
-        return ""
-    }
-
-    function load(index, isPinned) {
+    // windowList: as returned by windowsOf() in main.qml
+    function load(index, isPinned, windowList) {
         var roles = TaskManager.AbstractTasksModel
         appName = tasksModel.data(index, roles.AppName) || tasksModel.data(index, Qt.DisplayRole) || "Application"
         genericName = tasksModel.data(index, roles.GenericName) || ""
@@ -90,16 +79,7 @@ ColumnLayout {
         pinned = isPinned
         pid = tasksModel.data(index, roles.AppPid) || 0
 
-        var list = []
-        var children = tasksModel.rowCount(index)
-        for (var i = 0; i < children; i++) {
-            var child = tasksModel.index(i, 0, index)
-            list.push({ title: tasksModel.data(child, Qt.DisplayRole) || "", desktop: desktopLabel(child) })
-        }
-        if (children === 0 && tasksModel.data(index, roles.IsWindow)) {
-            list.push({ title: tasksModel.data(index, Qt.DisplayRole) || "", desktop: desktopLabel(index) })
-        }
-        windows = list
+        windows = windowList
 
         cpuPercent = -1
         lastSample = null
