@@ -27,7 +27,9 @@ Git records validated work only. `DEVLOG.md` records the path that led there, so
 1. Read the relevant parts of `DESIGN.md` and `DEVLOG.md`.
 2. Reproduce the problem before fixing it, with a test in `tests/` whenever possible. `tests/run.sh` runs them all in isolated sessions, without touching the user's desktop.
 3. Install with `./reinstall.sh`, which restarts the shell. `./install.sh --apply` also replaces the user's panels: ask first, and back up the Plasma configuration.
-4. Verify: `tests/run.sh` passes, no new error in the shell's journal, and a screenshot of every visual change, shown to the user. Say plainly what was not verified.
+4. Verify: `tests/run.sh` passes, no new error in the shell's journal
+5. Capture a screenshot of every visual change, cropped to the relevant part. Analyse the screenshots and work more if the issue isn't solved.
+6. If the visuals are ok, show them to the user. Say plainly what was not verified.
 5. Update the documents, then commit: one logical change per commit.
 
 ## After a Plasma or Qt update
