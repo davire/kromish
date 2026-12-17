@@ -27,14 +27,23 @@ Item {
 
     function toggle() {
         if (active) {
-            settings.notificationsInhibitedUntil = undefined
-            settings.revokeApplicationInhibitions()
+            clear()
         } else {
             // No end, the way Plasma writes it: a date far away
             var end = new Date()
             end.setFullYear(end.getFullYear() + 1)
-            settings.notificationsInhibitedUntil = end
+            setUntil(end)
         }
+    }
+
+    function setUntil(endDate) {
+        settings.notificationsInhibitedUntil = endDate
+        settings.save()
+    }
+
+    function clear() {
+        settings.notificationsInhibitedUntil = undefined
+        settings.revokeApplicationInhibitions()
         settings.save()
     }
 

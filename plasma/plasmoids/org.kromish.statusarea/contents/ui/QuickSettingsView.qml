@@ -43,6 +43,7 @@ Item {
     readonly property int desiredHeight: subpage === "main" ? Math.ceil(mainCol.implicitHeight + 32) : 410
     property int focusMinutes: 25
     property bool focusRunning: false
+    property bool focusSetDnd: false
     property int focusSecondsLeft: 25 * 60
     property string focusSelectedTask: ""
     property var focusTasks: ["Travail concentré", "Lecture", "Révisions"]
@@ -136,6 +137,14 @@ Item {
     readonly property real currentVolume: defaultSink ? Math.min(1.0, defaultSink.volume / 65536.0) : 0.5
     readonly property bool volumeMuted: defaultSink ? defaultSink.muted : false
 
+    function stopFocus() {
+        focusRunning = false
+        if (focusSetDnd) {
+            focusSetDnd = false
+            doNotDisturb.clear()
+        }
+    }
+
     Timer {
         id: focusTimer
         interval: 1000
@@ -145,7 +154,7 @@ Item {
             if (qsRoot.focusSecondsLeft > 0) {
                 qsRoot.focusSecondsLeft--
             } else {
-                qsRoot.focusRunning = false
+                qsRoot.stopFocus()
             }
         }
     }
@@ -1359,8 +1368,14 @@ Item {
                         onClicked: {
                             if (!qsRoot.focusRunning) {
                                 qsRoot.focusSecondsLeft = qsRoot.focusMinutes * 60
+                                qsRoot.focusRunning = true
+                                if (!qsRoot.doNotDisturb.active) {
+                                    qsRoot.focusSetDnd = true
+                                    qsRoot.doNotDisturb.setUntil(new Date(Date.now() + qsRoot.focusMinutes * 60000))
+                                }
+                            } else {
+                                qsRoot.stopFocus()
                             }
-                            qsRoot.focusRunning = !qsRoot.focusRunning
                         }
                     }
                 }
