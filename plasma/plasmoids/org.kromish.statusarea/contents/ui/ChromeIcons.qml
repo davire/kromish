@@ -62,6 +62,21 @@ Canvas {
             ctx.lineTo(20, 20)
             ctx.stroke()
             break
+        case "wired":
+            ctx.strokeRect(9.5, 3.5, 5, 4.5)
+            ctx.strokeRect(4.5, 16.5, 4.5, 4)
+            ctx.strokeRect(15, 16.5, 4.5, 4)
+            ctx.beginPath()
+            ctx.moveTo(12, 8)
+            ctx.lineTo(12, 12.5)
+            ctx.moveTo(6.75, 12.5)
+            ctx.lineTo(17.25, 12.5)
+            ctx.moveTo(6.75, 12.5)
+            ctx.lineTo(6.75, 16.5)
+            ctx.moveTo(17.25, 12.5)
+            ctx.lineTo(17.25, 16.5)
+            ctx.stroke()
+            break
         case "bluetooth":
             ctx.beginPath()
             ctx.moveTo(7, 7)

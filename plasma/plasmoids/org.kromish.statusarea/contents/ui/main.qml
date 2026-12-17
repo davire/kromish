@@ -76,6 +76,10 @@ PlasmoidItem {
         connectedSources: ["Battery", "AC Adapter"]
     }
 
+    readonly property bool hasBattery: {
+        var b = pmSource.data["Battery"]
+        return Boolean(b && b["Has Battery"] !== false)
+    }
     readonly property int batteryPercent: {
         var b = pmSource.data["Battery"]
         return (b && b["Percent"] !== undefined) ? b["Percent"] : 100
@@ -130,6 +134,15 @@ PlasmoidItem {
     }
 
     PlasmaNM.EnabledConnections { id: nmEnabled }
+    property var activeNetworks: ({ wired: "", wifi: "" })
+    function refreshNetworkState() {
+        if (trayModel) activeNetworks = trayModel.activeNetworks()
+    }
+    PlasmaNM.NetworkStatus {
+        id: nmStatus
+        onActiveConnectionsChanged: Qt.callLater(root.refreshNetworkState)
+    }
+    Component.onCompleted: Qt.callLater(root.refreshNetworkState)
 
     Kromish.TrayModel {
         id: trayModel
@@ -504,12 +517,13 @@ PlasmoidItem {
                 }
 
                 ChromeIcons {
-                    name: nmEnabled.wirelessEnabled ? "wifi" : "wifi-off"
+                    name: root.activeNetworks.wifi ? "wifi" : (root.activeNetworks.wired ? "wired" : "wifi-off")
                     size: 15
                     color: (root.expanded && root.activeView === "quicksettings") ? root.pillActiveFg : root.pillFg
                 }
 
                 ChromeIcons {
+                    visible: root.hasBattery
                     name: "battery"
                     size: 15
                     batteryPercent: root.batteryPercent
