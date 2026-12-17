@@ -183,12 +183,6 @@ PlasmoidItem {
     // ========================
     // SHELF STATUS AREA PILLS
     // ========================
-    Kromish.PanelClickWatcher {
-        target: compactRoot
-        active: root.expanded
-        onClickedOutside: root.expanded = false
-    }
-
     compactRepresentation: Item {
         id: compactRoot
         implicitWidth: shelfRow.implicitWidth
@@ -198,6 +192,12 @@ PlasmoidItem {
         Layout.preferredWidth: implicitWidth
         Layout.maximumWidth: implicitWidth
         Layout.minimumHeight: 36
+
+        Kromish.PanelClickWatcher {
+            target: compactRoot
+            active: root.expanded
+            onClickedOutside: root.expanded = false
+        }
 
         MouseArea {
             anchors.fill: parent

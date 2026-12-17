@@ -46,18 +46,18 @@ PlasmoidItem {
     }
 
     // Circular Kromish Launcher Button on the Shelf
-    KromishTray.PanelClickWatcher {
-        target: compactRoot
-        active: root.expanded
-        onClickedOutside: root.expanded = false
-    }
-
     compactRepresentation: Item {
         id: compactRoot
         implicitWidth: 40
         implicitHeight: 40
         Layout.minimumWidth: 40
         Layout.minimumHeight: 40
+
+        KromishTray.PanelClickWatcher {
+            target: compactRoot
+            active: root.expanded
+            onClickedOutside: root.expanded = false
+        }
 
         Rectangle {
             anchors.centerIn: parent
