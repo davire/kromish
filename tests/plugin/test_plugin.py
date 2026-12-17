@@ -6,6 +6,7 @@ import datetime
 import os
 import pathlib
 import shutil
+import subprocess
 import sys
 
 import dbus
@@ -230,6 +231,49 @@ def test_theme():
     check(len(ratios) > 40 and not poor, "texts are readable in the light and dark themes", poor or len(ratios))
 
 
+def test_task_icon():
+    """Generic fallback icons (such as xorg for XWayland) resolve to the running process's .desktop Icon."""
+    session = pathlib.Path(os.environ["KROMISH_SESSION"])
+    bindir = session / "bin"
+    bindir.mkdir(exist_ok=True)
+    link = bindir / "kromish-fake-app"
+    link.symlink_to(shutil.which("sleep"))
+
+    apps = pathlib.Path(os.environ["XDG_DATA_HOME"]) / "applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    desktop = apps / "kromish-fake-app.desktop"
+    desktop.write_text(
+        "[Desktop Entry]\nType=Application\nName=Fake\nExec=kromish-fake-app %U\nIcon=proton-mail\n"
+    )
+
+    proc = subprocess.Popen([str(link), "30"])
+    try:
+        old_path = os.environ["PATH"]
+        os.environ["PATH"] = f"{bindir}:{old_path}"
+        pid, _, _, stderr = GLib.spawn_async(
+            [QML, str(HERE / "probe_task_icon.qml"), "--", str(proc.pid)],
+            flags=GLib.SpawnFlags.DO_NOT_REAP_CHILD,
+            standard_error=True,
+        )
+        loop = GLib.MainLoop()
+        chunks = []
+        GLib.io_add_watch(stderr, GLib.IO_IN | GLib.IO_HUP, lambda ch, _: (chunks.append(os.read(ch, 65536)), bool(chunks[-1]))[1])
+        GLib.child_watch_add(pid, lambda *_: loop.quit())
+        timeout = GLib.timeout_add_seconds(15, loop.quit)
+        loop.run()
+        GLib.source_remove(timeout)
+        os.environ["PATH"] = old_path
+        lines = [line[5:].split(" ") for line in b"".join(chunks).decode().splitlines() if line.startswith("qml: ")]
+        got = {words[0]: " ".join(words[1:]) for words in lines}
+        check(got.get("FALLBACK") == "proton-mail", "a generic xorg icon resolves via the process desktop file", got)
+        check(got.get("REAL") == "firefox", "a real icon is kept as-is", got)
+        check(got.get("EMPTY") == "application-x-executable", "an empty icon with no process falls back to executable", got)
+    finally:
+        proc.terminate()
+        proc.wait()
+        desktop.unlink(missing_ok=True)
+
+
 def main():
     """Run every test."""
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
@@ -239,6 +283,7 @@ def main():
     test_wifi()
     test_calendar()
     test_theme()
+    test_task_icon()
     print("DONE", flush=True)
 
 

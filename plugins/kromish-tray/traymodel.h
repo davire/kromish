@@ -124,6 +124,7 @@ public:
     Q_INVOKABLE bool castDiscoveryAvailable() const;
     Q_INVOKABLE QVariantMap activeNetworks() const;
     Q_INVOKABLE QVariantMap processInfo(int pid) const;
+    Q_INVOKABLE QVariant resolveTaskIcon(const QVariant &decoration, int pid, const QString &launcherUrl = QString()) const;
     Q_INVOKABLE bool isApplication(const QString &desktopEntry) const;
     Q_INVOKABLE void setKeyboardLayout(int index);
     Q_INVOKABLE int phoneBattery(const QString &deviceId) const;
@@ -206,4 +207,6 @@ private:
     QFileSystemWatcher m_configWatcher;
     bool m_taskShortcutsEnabled = false;
     bool m_clipboardShortcutEnabled = false;
+    mutable QHash<QString, QString> m_exeIconCache;
+    mutable qint64 m_exeIconCacheMs = 0;
 };

@@ -879,6 +879,150 @@ qint64 privateMemoryKiB(int pid)
     return status.mid(at + 8, end - at - 8).trimmed().toLongLong();
 }
 
+bool isXorgPixmap(const QIcon &icon)
+{
+    if (icon.isNull() || !icon.name().isEmpty()) return false;
+    const QImage got = icon.pixmap(48, 48).toImage().scaled(16, 16, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32);
+    const QImage xorgImg = QIcon::fromTheme(QStringLiteral("xorg")).pixmap(48, 48).toImage().scaled(16, 16, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32);
+    if (got.isNull() || xorgImg.isNull() || got.size() != xorgImg.size()) return false;
+
+    qint64 diff = 0;
+    const int pixels = got.width() * got.height();
+    for (int y = 0; y < got.height(); ++y) {
+        const QRgb *p1 = reinterpret_cast<const QRgb *>(got.constScanLine(y));
+        const QRgb *p2 = reinterpret_cast<const QRgb *>(xorgImg.constScanLine(y));
+        for (int x = 0; x < got.width(); ++x) {
+            diff += qAbs(qRed(p1[x]) - qRed(p2[x]))
+                  + qAbs(qGreen(p1[x]) - qGreen(p2[x]))
+                  + qAbs(qBlue(p1[x]) - qBlue(p2[x]))
+                  + qAbs(qAlpha(p1[x]) - qAlpha(p2[x]));
+        }
+    }
+    return diff / (pixels * 4) < 8;
+}
+
+QString iconFromDesktopFile(const QString &desktopName)
+{
+    const QString path = QStandardPaths::locate(QStandardPaths::ApplicationsLocation, desktopName);
+    if (path.isEmpty()) return {};
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    bool mainGroup = false;
+    while (!file.atEnd()) {
+        const QByteArray raw = file.readLine().trimmed();
+        if (raw.startsWith('[')) {
+            if (mainGroup) break;
+            mainGroup = (raw == "[Desktop Entry]");
+            continue;
+        }
+        if (mainGroup && raw.startsWith("Icon=")) return QString::fromUtf8(raw.mid(5));
+    }
+    return {};
+}
+
+bool isFallbackIconName(const QString &name)
+{
+    return name == QLatin1String("xorg")
+        || name == QLatin1String("xwayland")
+        || name == QLatin1String("wayland")
+        || name == QLatin1String("application-x-executable");
+}
+
+// Extracts and resolves the canonical executable path from a .desktop Exec= value.
+QString execBinaryFromLine(const QString &execLine)
+{
+    int i = 0;
+    const int n = execLine.size();
+    while (i < n) {
+        while (i < n && execLine[i].isSpace()) ++i;
+        if (i >= n) break;
+
+        QString token;
+        QChar quote;
+        while (i < n) {
+            const QChar c = execLine[i++];
+            if (!quote.isNull()) {
+                if (c == QLatin1Char('\\') && i < n) token += execLine[i++];
+                else if (c == quote) quote = QChar();
+                else token += c;
+            } else if (c.isSpace()) {
+                break;
+            } else if (c == QLatin1Char('"') || c == QLatin1Char('\'')) {
+                quote = c;
+            } else if (c == QLatin1Char('\\') && i < n) {
+                token += execLine[i++];
+            } else {
+                token += c;
+            }
+        }
+        if (token.isEmpty()) break;
+        if (token == QLatin1String("env") || token == QLatin1String("/usr/bin/env")) continue;
+        if (!token.startsWith(QLatin1Char('/')) && token.contains(QLatin1Char('='))) continue;
+
+        const QString resolved = token.startsWith(QLatin1Char('/')) ? token : QStandardPaths::findExecutable(token);
+        return resolved.isEmpty() ? QString() : QFileInfo(resolved).canonicalFilePath();
+    }
+    return {};
+}
+
+// Maps canonical executable paths to desktop Icon= names, skipping ambiguous runners.
+QHash<QString, QString> buildExeIconMap()
+{
+    struct Entry {
+        QString icon;
+        bool noDisplay = false;
+    };
+    QHash<QString, Entry> entries;
+
+    const QStringList appDirs = QStandardPaths::standardLocations(QStandardPaths::ApplicationsLocation);
+    for (const QString &dir : appDirs) {
+        QDirIterator it(dir, {QStringLiteral("*.desktop")}, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            QFile file(it.next());
+            if (!file.open(QIODevice::ReadOnly)) continue;
+
+            bool mainGroup = false;
+            bool skip = false;
+            bool noDisplay = false;
+            QString execLine;
+            QString icon;
+            while (!file.atEnd()) {
+                const QByteArray raw = file.readLine().trimmed();
+                if (raw.startsWith('[')) {
+                    if (mainGroup) break;
+                    mainGroup = (raw == "[Desktop Entry]");
+                    continue;
+                }
+                if (!mainGroup || raw.startsWith('#')) continue;
+                if (raw.startsWith("Type=") && raw != "Type=Application") { skip = true; break; }
+                if (raw == "Hidden=true") { skip = true; break; }
+                if (raw == "NoDisplay=true") noDisplay = true;
+                else if (raw.startsWith("Exec=")) execLine = QString::fromUtf8(raw.mid(5));
+                else if (raw.startsWith("Icon=")) icon = QString::fromUtf8(raw.mid(5));
+            }
+            if (skip || execLine.isEmpty() || icon.isEmpty()) continue;
+
+            const QString exe = execBinaryFromLine(execLine);
+            if (exe.isEmpty()) continue;
+
+            auto existing = entries.find(exe);
+            if (existing == entries.end()) {
+                entries.insert(exe, {icon, noDisplay});
+            } else if (existing->noDisplay && !noDisplay) {
+                *existing = {icon, false};
+            } else if (existing->noDisplay == noDisplay && existing->icon != icon) {
+                existing->icon.clear();
+            }
+        }
+    }
+
+    QHash<QString, QString> result;
+    for (auto it = entries.cbegin(); it != entries.cend(); ++it) {
+        if (!it->icon.isEmpty()) result.insert(it.key(), it->icon);
+    }
+    return result;
+}
+
 } // namespace
 
 // Usage of a process and all its descendants. cpuSeconds is cumulative: callers derive a load from two samples.
@@ -923,6 +1067,43 @@ QVariantMap TrayModel::processInfo(int pid) const
         {QStringLiteral("executable"), QFile::symLinkTarget(QStringLiteral("/proc/%1/exe").arg(pid))},
         {QStringLiteral("command"), QString::fromLocal8Bit(cmdline).replace(QChar(u'\0'), QLatin1Char(' ')).trimmed()},
     };
+}
+
+// Falls back to the .desktop icon of the running process when KWin only gives a generic or pixmap-only icon without a matched .desktop file.
+QVariant TrayModel::resolveTaskIcon(const QVariant &decoration, int pid, const QString &launcherUrl) const
+{
+    if (decoration.typeId() == QMetaType::QString) {
+        const QString s = decoration.toString();
+        if (!s.isEmpty() && !isFallbackIconName(s)) return decoration;
+    } else {
+        const QIcon icon = decoration.value<QIcon>();
+        const bool isFallback = icon.isNull() || isFallbackIconName(icon.name()) || isXorgPixmap(icon);
+        if (!isFallback) return decoration;
+    }
+
+    if (launcherUrl.startsWith(QLatin1String("applications:"))) {
+        const QString iconName = iconFromDesktopFile(launcherUrl.mid(13));
+        if (!iconName.isEmpty()) return iconName;
+    }
+
+    if (pid > 0) {
+        QString exe = QFileInfo(QStringLiteral("/proc/%1/exe").arg(pid)).symLinkTarget();
+        if (exe.endsWith(QLatin1String(" (deleted)"))) exe.chop(10);
+        if (!exe.isEmpty()) {
+            const qint64 now = QDateTime::currentMSecsSinceEpoch();
+            if (m_exeIconCache.isEmpty() || (!m_exeIconCache.contains(exe) && now - m_exeIconCacheMs > 30000)) {
+                m_exeIconCache = buildExeIconMap();
+                m_exeIconCacheMs = now;
+            }
+            const QString iconName = m_exeIconCache.value(exe);
+            if (!iconName.isEmpty()) return iconName;
+            const QString base = QFileInfo(exe).baseName();
+            if (QIcon::hasThemeIcon(base)) return base;
+            if (base == QLatin1String("tastenbrett")) return QStringLiteral("input-keyboard");
+        }
+    }
+
+    return QStringLiteral("application-x-executable");
 }
 
 // Whether a desktop entry is an application the user can open, as opposed to a background service.

@@ -69,10 +69,10 @@ ColumnLayout {
         var roles = TaskManager.AbstractTasksModel
         appName = tasksModel.data(index, roles.AppName) || tasksModel.data(index, Qt.DisplayRole) || "Application"
         genericName = tasksModel.data(index, roles.GenericName) || ""
-        appIcon = tasksModel.data(index, Qt.DecorationRole) || "application-x-executable"
-        launcherUrl = String(tasksModel.data(index, roles.LauncherUrlWithoutIcon) || "")
-        pinned = isPinned
         pid = tasksModel.data(index, roles.AppPid) || 0
+        launcherUrl = String(tasksModel.data(index, roles.LauncherUrlWithoutIcon) || "")
+        appIcon = processHelper.resolveTaskIcon(tasksModel.data(index, Qt.DecorationRole), pid, launcherUrl)
+        pinned = isPinned
 
         windows = windowList
 

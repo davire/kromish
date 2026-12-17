@@ -156,6 +156,13 @@ PlasmoidItem {
         return active.valid && isSignaled(tasksModel.data(active, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon))
     }
 
+    function taskPid(row, modelPid) {
+        if (modelPid > 0) return modelPid
+        var task = tasksModel.index(row, 0)
+        if (!task.valid || tasksModel.rowCount(task) <= 0) return 0
+        return Number(tasksModel.data(tasksModel.index(0, 0, task), TaskManager.AbstractTasksModel.AppPid) || 0)
+    }
+
     // Windows behind a task, most recent first
     function windowsOf(row) {
         var roles = TaskManager.AbstractTasksModel
@@ -365,7 +372,7 @@ PlasmoidItem {
                         anchors.centerIn: parent
                         width: 22
                         height: 22
-                        source: model.decoration || "application-x-executable"
+                        source: shortcutHelper.resolveTaskIcon(model.decoration, root.taskPid(taskItem.modelRow, model.AppPid || 0), String(taskItem.itemUrl))
                     }
                 }
 
@@ -445,7 +452,7 @@ PlasmoidItem {
                             dragState.active = true
                             dragState.fromIndex = taskItem.visIndex
                             dragState.fromPinned = taskItem.isPinned
-                            dragState.iconSource = model.decoration || "application-x-executable"
+                            dragState.iconSource = shortcutHelper.resolveTaskIcon(model.decoration, root.taskPid(taskItem.modelRow, model.AppPid || 0), String(taskItem.itemUrl))
                             var split = tasksContainer.pinnedSplitIndex()
                             if (taskItem.isPinned) {
                                 dragState.minSlot = 0
