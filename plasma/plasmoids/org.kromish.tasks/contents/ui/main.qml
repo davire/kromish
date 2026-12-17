@@ -28,12 +28,32 @@ PlasmoidItem {
         return out
     }
 
+    // Bumped whenever the answer of isPinnedHere() may change: QML cannot track function calls by itself.
+    property int launcherRevision: 0
+
+    // Pinned *in the current activity*. launcherPosition() alone is not enough: it also finds
+    // launchers that are only pinned in other activities.
+    function isPinnedHere(isLauncher, url) {
+        if (isLauncher) return true
+        if (!url || tasksModel.launcherPosition(url) < 0) return false
+        var activities = tasksModel.launcherActivities(url)
+        for (var i = 0; i < activities.length; i++) {
+            var id = String(activities[i])
+            if (id === "00000000-0000-0000-0000-000000000000" || id === activityInfo.currentActivity) return true
+        }
+        return false
+    }
+
     TaskManager.VirtualDesktopInfo {
         id: virtualDesktopInfo
     }
 
     TaskManager.ActivityInfo {
         id: activityInfo
+        onCurrentActivityChanged: {
+            root.launcherRevision++
+            Qt.callLater(root.sortRequested)
+        }
     }
 
     KromishTray.TrayModel {
@@ -41,8 +61,7 @@ PlasmoidItem {
         Component.onCompleted: enableTaskShortcuts()
         onTaskShortcutTriggered: function(idx) {
             if (idx >= 0 && idx < visualModel.items.count) {
-                var srcRow = visualModel.modelIndex(idx).row
-                tasksModel.requestNewInstance(tasksModel.index(srcRow, 0))
+                tasksModel.requestNewInstance(tasksModel.index(visualModel.items.get(idx).model.index, 0))
             }
         }
     }
@@ -63,11 +82,13 @@ PlasmoidItem {
                 arr.push(String(launcherList[i]))
             }
             Plasmoid.configuration.launchers = arr
+            root.launcherRevision++
             Qt.callLater(root.sortRequested)
         }
         onRowsInserted: Qt.callLater(root.sortRequested)
         onRowsRemoved: Qt.callLater(root.sortRequested)
         onModelReset: Qt.callLater(root.sortRequested)
+        onLayoutChanged: Qt.callLater(root.sortRequested)
     }
 
     signal sortRequested()
@@ -101,42 +122,49 @@ PlasmoidItem {
             function onSortRequested() { tasksContainer.sortPinnedFirst() }
         }
 
-        function pinnedSplitIndex() {
-            for (var i = 0; i < visualModel.items.count; i++) {
-                var child = taskRepeater.itemAt(i)
-                if (child && !child.isPinned) return i
-            }
-            return visualModel.items.count
+        // Sort key of a visual item: its launcher rank when pinned here, otherwise after every pinned item
+        function pinRank(visIndex) {
+            var item = visualModel.items.get(visIndex).model
+            var url = item.LauncherUrlWithoutIcon || item.LauncherUrl || ""
+            if (!root.isPinnedHere(Boolean(item.IsLauncher), url)) return Infinity
+            var position = url ? tasksModel.launcherPosition(url) : -1
+            return position >= 0 ? position : Number.MAX_VALUE
         }
 
-        function sortPinnedFirst() {
+        function pinnedSplitIndex() {
             var n = visualModel.items.count
-            if (n <= 1) return
-            // Stable insertion sort: pinned items (ordered by launcherPosition) before unpinned items
-            for (var i = 1; i < n; i++) {
-                var cur = visualModel.items.get(i)
-                var curUrl = cur.model.LauncherUrlWithoutIcon || cur.model.LauncherUrl || ""
-                var curPos = curUrl ? tasksModel.launcherPosition(curUrl) : -1
-                var curPinned = Boolean(cur.model.IsLauncher || curPos >= 0)
-                if (!curPinned) continue
-                var curKey = curPos >= 0 ? curPos : 999
-                var target = i
-                for (var j = i - 1; j >= 0; j--) {
-                    var prev = visualModel.items.get(j)
-                    var prevUrl = prev.model.LauncherUrlWithoutIcon || prev.model.LauncherUrl || ""
-                    var prevPos = prevUrl ? tasksModel.launcherPosition(prevUrl) : -1
-                    var prevPinned = Boolean(prev.model.IsLauncher || prevPos >= 0)
-                    var prevKey = prevPinned ? (prevPos >= 0 ? prevPos : 999) : 10000
-                    if (curKey < prevKey) {
-                        target = j
-                    } else {
-                        break
-                    }
-                }
-                if (target !== i) {
-                    visualModel.items.move(i, target)
-                }
+            for (var i = 0; i < n; i++) {
+                if (pinRank(i) === Infinity) return i
             }
+            return n
+        }
+
+        // Stable insertion sort: pinned items in launcher order, then unpinned items in their current order
+        function sortPinnedFirst() {
+            if (dragState.active) return // would shift the indexes held by the drag; sorted again on release
+            for (var i = 1; i < visualModel.items.count; i++) {
+                var rank = pinRank(i)
+                var target = i
+                while (target > 0 && rank < pinRank(target - 1)) target--
+                if (target !== i) visualModel.items.move(i, target)
+            }
+        }
+
+        // Writes the visual order of the pinned items back to the launcher list. Only the slots of the
+        // items shown here are permuted: launchers pinned in other activities, and the activities each
+        // launcher belongs to, are kept.
+        function saveLauncherOrder() {
+            var order = []
+            for (var i = 0; i < pinnedSplitIndex(); i++) {
+                var position = pinRank(i)
+                if (position !== Number.MAX_VALUE && order.indexOf(position) === -1) order.push(position)
+            }
+            var slots = order.slice().sort(function(a, b) { return a - b })
+            var current = []
+            for (var j = 0; j < tasksModel.launcherList.length; j++) current.push(String(tasksModel.launcherList[j]))
+            var updated = current.slice()
+            for (var k = 0; k < slots.length; k++) updated[slots[k]] = current[order[k]]
+            tasksModel.launcherList = updated
         }
 
         DelegateModel {
@@ -147,13 +175,18 @@ PlasmoidItem {
                 required property int index
                 required property var model
                 readonly property int visIndex: DelegateModel.itemsIndex
-                readonly property int modelRow: visualModel.modelIndex(visIndex).row
+                // Source row: differs from visIndex as soon as the items have been reordered
+                readonly property int modelRow: index
 
                 readonly property bool isWindow: Boolean(model.IsWindow)
                 readonly property bool isActive: Boolean(model.IsActive)
                 readonly property bool isLauncher: Boolean(model.IsLauncher)
                 readonly property var itemUrl: model.LauncherUrlWithoutIcon || model.LauncherUrl || ""
-                readonly property bool isPinned: Boolean(isLauncher || (itemUrl && tasksModel.launcherPosition(itemUrl) !== -1))
+                readonly property bool isPinned: {
+                    root.launcherRevision // re-evaluate when the launchers change
+                    return root.isPinnedHere(isLauncher, itemUrl)
+                }
+                onIsPinnedChanged: Qt.callLater(root.sortRequested)
                 readonly property int otherVd: isWindow ? root.desktopNumberFor(model.VirtualDesktops, Boolean(model.IsOnAllVirtualDesktops)) : 0
 
                 Layout.preferredWidth: 42
@@ -280,20 +313,10 @@ PlasmoidItem {
                             to = Math.max(minIdx, Math.min(maxIdx, to))
                             dragging = false
                             dragState.active = false
+                            Qt.callLater(root.sortRequested)
                             if (from >= 0 && to !== from) {
                                 visualModel.items.move(from, to)
-                                if (wasPinned) {
-                                    var newLaunchers = []
-                                    var split = tasksContainer.pinnedSplitIndex()
-                                    for (var i = 0; i < split; i++) {
-                                        var it = visualModel.items.get(i)
-                                        var u = it.model.LauncherUrlWithoutIcon || it.model.LauncherUrl || ""
-                                        if (u) newLaunchers.push(String(u))
-                                    }
-                                    if (newLaunchers.length > 0) {
-                                        tasksModel.launcherList = newLaunchers
-                                    }
-                                }
+                                if (wasPinned) tasksContainer.saveLauncherOrder()
                             }
                             return
                         }
@@ -311,6 +334,7 @@ PlasmoidItem {
                     onCanceled: {
                         dragging = false
                         dragState.active = false
+                        Qt.callLater(root.sortRequested)
                     }
 
                     onClicked: function(mouse) {
@@ -399,7 +423,7 @@ PlasmoidItem {
         }
         ctxDialog.visible = false
         ctxDialog.visualParent = targetItem
-        ctxDialog.taskIndex = idx
+        ctxDialog.taskIndex = tasksModel.makePersistentModelIndex(idx)
         ctxDialog.isWindow = isWin
         ctxDialog.isLauncher = isPinnedFlag
         ctxDialog.launcherUrl = url
@@ -423,7 +447,8 @@ PlasmoidItem {
         hideOnWindowDeactivate: true
         location: PlasmaCore.Types.BottomEdge
 
-        property int taskIndex: -1
+        // Persistent: rows may shift while the menu is open
+        property var taskIndex
         property bool isWindow: false
         property bool isLauncher: false
         property var launcherUrl: ""
@@ -436,6 +461,7 @@ PlasmoidItem {
                 model: [
                     { id: "new", label: "Nouvelle fenêtre", icon: "window-new", enabled: true },
                     { id: "pin", label: ctxDialog.isLauncher ? "Retirer de l'étagère" : "Épingler à l'étagère", icon: ctxDialog.isLauncher ? "window-unpin" : "window-pin", enabled: true },
+                    { id: "info", label: "Informations", icon: "documentinfo", enabled: true },
                     { id: "close", label: "Fermer", icon: "window-close", enabled: ctxDialog.isWindow }
                 ]
 
@@ -474,7 +500,7 @@ PlasmoidItem {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             ctxDialog.visible = false
-                            var idx = tasksModel.index(ctxDialog.taskIndex, 0)
+                            var idx = ctxDialog.taskIndex
                             if (modelData.id === "new") {
                                 tasksModel.requestNewInstance(idx)
                             } else if (modelData.id === "pin") {
@@ -489,6 +515,8 @@ PlasmoidItem {
                                         }
                                     }
                                 }
+                            } else if (modelData.id === "info") {
+                                root.openTaskInfo(ctxDialog.visualParent, idx, ctxDialog.isLauncher)
                             } else if (modelData.id === "close") {
                                 tasksModel.requestClose(idx)
                             }
@@ -496,6 +524,40 @@ PlasmoidItem {
                     }
                 }
             }
+        }
+    }
+
+    function openTaskInfo(targetItem, modelIndex, pinned) {
+        infoDialog.visualParent = targetItem
+        infoView.load(modelIndex, pinned)
+        infoOpenTimer.restart()
+    }
+
+    // Same deferral as the context menu: one popup must be gone before the next one grabs the input
+    Timer {
+        id: infoOpenTimer
+        interval: 40
+        onTriggered: {
+            infoDialog.visible = true
+            infoDialog.requestActivate()
+        }
+    }
+
+    PlasmaCore.Dialog {
+        id: infoDialog
+        type: PlasmaCore.Dialog.PopupMenu
+        flags: Qt.Popup
+        hideOnWindowDeactivate: true
+        location: PlasmaCore.Types.BottomEdge
+
+        mainItem: TaskInfoView {
+            id: infoView
+            tasksModel: tasksModel
+            processHelper: shortcutHelper
+            isDark: root.isDark
+            active: infoDialog.visible
+            desktopNames: virtualDesktopInfo.desktopNames
+            desktopIds: virtualDesktopInfo.desktopIds
         }
     }
 }

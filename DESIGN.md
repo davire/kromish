@@ -54,14 +54,17 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Pinned vs Unpinned Ordering**:
   - **Pinned tasks always come first** (in their exact pinned order, even when running), persisted across `reinstall.sh` and `plasmashell` restarts via `DelegateModel` + `tasksModel.launcherList`.
   - **Unpinned running tasks always stay to the right** of pinned tasks.
+  - The separation holds **at all times**: pinning moves the icon to the end of the pinned zone at once, unpinning moves it out.
+  - *Pinned* means **pinned in the current KDE Activity**. An app pinned only in another activity counts as unpinned here, and reordering never alters the pins of other activities.
 - **Drag & Drop Reordering**:
   - Dragging an icon shows a floating ghost icon following the cursor and a vertical **`|`** drop marker at the target slot.
   - Clamped by zone: unpinned tasks **cannot** be dropped into the pinned zone (and vice versa).
 - **Keyboard Shortcuts (`Meta+&` / `Meta+1`..`9`)**:
   - Top-row shortcuts starting from the leftmost task (`Meta+&`, `Meta+é`, `Meta+"`, … on AZERTY; `Meta+1`..`Meta+9` on QWERTY) **launch a new instance** (`requestNewInstance`), rather than raising an existing window.
 - **Right-Click Context Menu**:
-  - Single shared ChromeOS-styled `PlasmaCore.Dialog` popup (*Nouvelle fenêtre*, *Épingler / Retirer de l'étagère*, *Fermer*), with deferred reopen (`40ms` timer) when switching between icons.
+  - Single shared ChromeOS-styled `PlasmaCore.Dialog` popup (*Nouvelle fenêtre*, *Épingler / Retirer de l'étagère*, *Informations*, *Fermer*), with deferred reopen (`40ms` timer) when switching between icons.
   - Clicking outside the popup **or anywhere on the bottom panel** closes the menu.
+- **Task Information Popup (*Informations*)**: windows with their virtual desktop, then CPU and private memory of the whole process tree (refreshed while open), uptime, PID, pin state, executable and launcher.
 - **No Window Thumbnails/Tooltips**: Hover window preview thumbnails removed.
 
 ---
@@ -70,7 +73,7 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Per-Pill Tooltips**: Every pill on the Shelf has its own informative tooltip (never the generic *"Kromish Status Area"* text).
 - **System Tray (`^` Pill & Pinned Pills — `org.kromish.tray`)**:
   - Native C++/Qt6 `StatusNotifierWatcher` + `dbusmenu-qt6` implementation (native KDE `systemtray` removed).
-  - `^` pill opens a 3-column ChromeOS card grid with cleaned app names and icons converted to monochrome `#1F1F1F`.
+  - `^` pill opens a 3-column ChromeOS card grid with cleaned app names and monochrome icons: plain `#1F1F1F` for single-tone glyphs, **shades of grey** for multi-tone icons so that their inner drawing stays readable (never a solid black shape).
   - Users can pin/unpin (`☆`/`★`) specific tray icons onto the Shelf.
   - Listens to `NewIcon` / `NewTitle` / `NewStatus` / `NewToolTip` in real time.
 - **Tote Pill**: Shows *Pinned Files* (`Plasmoid.configuration.pinnedFiles`) + KDE *Suggested Recent Files* (`Kicker.RecentUsageModel.OnlyDocs`) with pin/unpin toggle.
@@ -97,4 +100,5 @@ Review this document at each development cycle to catch regressions, broken beha
   - **Sans distractions (Focus)**: Timer with calculated end time (*« Jusqu'à HH:MM »*) and quick task chips.
   - **Quick Share**: *« Visible par tous (Pendant 10 min) »* toggle.
   - **VPN (Optional)**: Shown only when a NetworkManager/AnyConnect VPN (`nmcli`) is present.
-  - **Caster l'écran**: mDNS discovery (`avahi-browse -t -r -p _googlecast._tcp`); selecting a device highlights it inline and offers **Ouvrir VLC** (avoiding broken Chromium).
+  - **Network tile**: single-line title (`Filaire + Wi-Fi` with the Wi-Fi name below when both are connected).
+  - **Caster l'écran** (tile hidden when `avahi-browse` is not installed): mDNS discovery (`avahi-browse -t -r -p _googlecast._tcp`); selecting a device highlights it inline and offers **Ouvrir VLC** (avoiding broken Chromium).
