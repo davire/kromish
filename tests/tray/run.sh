@@ -16,6 +16,16 @@ DRAWER=1200,470,390,100 # first row of cards
 
 shot start
 check "Icons are grey by default" color_is start $PILLS none
+
+# Each pill has its own tooltip, centred on it
+for pill in drawer:1241 clipboard:1357 calendar:1451; do
+    input "move:${pill#*:},868" sleep:1.5
+    shot "tooltip_${pill%:*}"
+    check "The tooltip of the ${pill%:*} pill is centred on it" \
+        python3 "$KROMISH_TESTS/lib/centered.py" "$KROMISH_OUT/start.png" "$KROMISH_OUT/tooltip_${pill%:*}.png" "${pill#*:}"
+    input move:800,300 sleep:0.8
+done
+
 input move:1241,868 click sleep:1.5 move:1260,520 sleep:0.5
 shot drawer
 check "They are grey in the drawer too" color_is drawer $DRAWER none

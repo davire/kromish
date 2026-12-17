@@ -35,15 +35,9 @@ PlasmoidItem {
     Binding { target: Kromish.Theme; property: "accentInk"; value: trayModel.accentTextColor }
     Binding { target: Kromish.Theme; property: "accentStrong"; value: trayModel.accentPrimaryColor }
 
-    property string hoverTitle: "Zone d'état Kromish"
-    property string hoverSub: ""
-    function setTooltip(main, sub) {
-        hoverTitle = main || ""
-        hoverSub = sub || ""
-    }
-    toolTipMainText: hoverTitle
-    toolTipSubText: hoverSub
-    toolTipTextFormat: Text.PlainText
+    // Each pill has its own tooltip (PillArea)
+    toolTipMainText: ""
+    toolTipSubText: ""
 
     readonly property var shortMonths: [
         "janv.", "févr.", "mars", "avr.", "mai", "juin",
@@ -191,13 +185,12 @@ PlasmoidItem {
                     alerting: parent.alerting
                 }
 
-                MouseArea {
+                PillArea {
                     id: pinTrayMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
+                    active: !root.expanded
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: root.setTooltip(title || "Application", tooltip || "")
+                    mainText: title || "Application"
+                    subText: tooltip || ""
                     onClicked: function(mouse) {
                         if (mouse.button === Qt.RightButton) trayModel.contextMenu(index)
                         else trayModel.activate(index)
@@ -223,12 +216,11 @@ PlasmoidItem {
                 color: (root.expanded && root.activeView === "tray") ? root.pillActiveFg : root.pillFg
             }
 
-            MouseArea {
+            PillArea {
                 id: trayPillMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: root.setTooltip("Icônes de la barre d'état", trayModel.count + " application(s) en arrière-plan")
+                active: !root.expanded
+                mainText: "Icônes de la barre d'état"
+                subText: trayModel.count + " application(s) en arrière-plan"
                 onClicked: root.toggleView("tray")
             }
         }
@@ -249,12 +241,11 @@ PlasmoidItem {
                 color: (root.expanded && root.activeView === "tote") ? root.pillActiveFg : root.pillFg
             }
 
-            MouseArea {
+            PillArea {
                 id: totePillMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: root.setTooltip("Tote", "Fichiers récents et épinglés")
+                active: !root.expanded
+                mainText: "Tote"
+                subText: "Fichiers récents et épinglés"
                 onClicked: root.toggleView("tote")
             }
         }
@@ -278,12 +269,11 @@ PlasmoidItem {
                 color: (root.expanded && root.activeView === "input") ? root.pillActiveFg : root.pillFg
             }
 
-            MouseArea {
+            PillArea {
                 id: kbdPillMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: root.setTooltip("Modes de saisie", "Disposition active : " + (trayModel.currentLayoutCode || "FR"))
+                active: !root.expanded
+                mainText: "Modes de saisie"
+                subText: "Disposition active : " + (trayModel.currentLayoutCode || "FR")
                 onClicked: root.toggleView("input")
             }
         }
@@ -305,15 +295,12 @@ PlasmoidItem {
                 color: (root.expanded && root.activeView === "media") ? root.pillActiveFg : root.pillFg
             }
 
-            MouseArea {
+            PillArea {
                 id: mediaPillMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: {
-                    var p = mprisModel.currentPlayer
-                    root.setTooltip(p && p.track ? p.track : "Lecteur multimédia", p && p.artist ? p.artist : "Contrôles de lecture")
-                }
+                active: !root.expanded
+                readonly property var player: mprisModel.currentPlayer
+                mainText: player && player.track ? player.track : "Lecteur multimédia"
+                subText: player && player.artist ? player.artist : "Contrôles de lecture"
                 onClicked: root.toggleView("media")
             }
         }
@@ -334,12 +321,11 @@ PlasmoidItem {
                 color: (root.expanded && root.activeView === "clipboard") ? root.pillActiveFg : root.pillFg
             }
 
-            MouseArea {
+            PillArea {
                 id: clipPillMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: root.setTooltip("Presse-papiers", "Historique et favoris")
+                active: !root.expanded
+                mainText: "Presse-papiers"
+                subText: "Historique et favoris"
                 onClicked: root.toggleView("clipboard")
             }
         }
@@ -360,12 +346,11 @@ PlasmoidItem {
                 color: (root.expanded && root.activeView === "phonehub") ? root.pillActiveFg : root.pillFg
             }
 
-            MouseArea {
+            PillArea {
                 id: phMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: root.setTooltip("Phone Hub", "Appareils KDE Connect")
+                active: !root.expanded
+                mainText: "Phone Hub"
+                subText: "Appareils KDE Connect"
                 onClicked: root.toggleView("phonehub")
             }
         }
@@ -396,12 +381,11 @@ PlasmoidItem {
                 }
             }
 
-            MouseArea {
+            PillArea {
                 id: notifPillMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: root.setTooltip("Notifications", notificationsModel.notifCount + " notification(s)")
+                active: !root.expanded
+                mainText: "Notifications"
+                subText: notificationsModel.notifCount + " notification(s)"
                 onClicked: root.toggleView("notifications")
             }
         }
@@ -424,12 +408,11 @@ PlasmoidItem {
                 color: (root.expanded && root.activeView === "calendar") ? root.pillActiveFg : root.pillFg
             }
 
-            MouseArea {
+            PillArea {
                 id: dateMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: root.setTooltip("Calendrier", Qt.formatDate(root.currentTime, "dddd d MMMM yyyy"))
+                active: !root.expanded
+                mainText: "Calendrier"
+                subText: Qt.formatDate(root.currentTime, "dddd d MMMM yyyy")
                 onClicked: root.toggleView("calendar")
             }
         }
@@ -470,12 +453,11 @@ PlasmoidItem {
                 }
             }
 
-            MouseArea {
+            PillArea {
                 id: sysMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: root.setTooltip("Paramètres rapides", root.batteryLabel)
+                active: !root.expanded
+                mainText: "Paramètres rapides"
+                subText: root.batteryLabel
                 onClicked: root.toggleView("quicksettings")
             }
         }

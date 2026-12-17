@@ -76,7 +76,7 @@ Review this document at each development cycle to catch regressions, broken beha
 ---
 
 ## 6. Status Area (`org.kromish.statusarea`) & Pills
-- **Per-Pill Tooltips**: Every pill on the Shelf has its own informative tooltip (never the generic *"Kromish Status Area"* text).
+- **Per-Pill Tooltips**: Every pill on the Shelf has its own informative tooltip, centred on the pill (never the generic *"Kromish Status Area"* text).
 - **System Tray (`^` Pill & Pinned Pills — `org.kromish.tray`)**:
   - Native C++/Qt6 `StatusNotifierWatcher` + `dbusmenu-qt6` implementation (native KDE `systemtray` removed).
   - `^` pill opens a 3-column ChromeOS card grid with cleaned app names and monochrome icons: plain `#1F1F1F` for single-tone glyphs, **shades of grey** for multi-tone icons so that their inner drawing stays readable (never a solid black shape).
