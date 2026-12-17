@@ -22,7 +22,7 @@ PlasmoidItem {
     preferredRepresentation: compactRepresentation
 
     property string activeView: "quicksettings" // quicksettings, calendar, notifications, phonehub, clipboard, tray, media, input, tote
-    property bool mediaPinned: false
+    readonly property bool mediaPinned: Boolean(Plasmoid.configuration.mediaPinned)
     property date currentTime: new Date()
     readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
     readonly property color pillBg: Kromish.Theme.pill
@@ -607,7 +607,7 @@ PlasmoidItem {
             shown: root.expanded && visible
             mprisModel: mprisModel
             mediaPinned: root.mediaPinned
-            onTogglePin: root.mediaPinned = !root.mediaPinned
+            onTogglePin: Plasmoid.configuration.mediaPinned = !root.mediaPinned
             onCloseRequested: root.expanded = false
         }
 

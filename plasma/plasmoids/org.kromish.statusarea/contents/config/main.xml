@@ -17,5 +17,8 @@
     <entry name="pinnedFiles" type="StringList">
       <default></default>
     </entry>
+    <entry name="mediaPinned" type="Bool">
+      <default>false</default>
+    </entry>
   </group>
 </kcfg>
