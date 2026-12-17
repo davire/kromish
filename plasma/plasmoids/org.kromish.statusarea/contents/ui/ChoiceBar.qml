@@ -20,7 +20,7 @@ Rectangle {
     RowLayout {
         anchors.fill: parent
         anchors.margins: 6
-        spacing: 6
+        spacing: 4
 
         Repeater {
             model: bar.choices
@@ -29,12 +29,17 @@ Rectangle {
                 id: choice
                 required property var modelData
                 Layout.fillWidth: true
+                Layout.preferredWidth: choiceLbl.implicitWidth + 10
                 Layout.fillHeight: true
                 radius: 10
                 color: mouse.containsMouse ? Kromish.Theme.hover : "transparent"
 
                 Text {
+                    id: choiceLbl
                     anchors.centerIn: parent
+                    width: Math.min(implicitWidth, parent.width - 4)
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
                     text: choice.modelData.label
                     font.pixelSize: 11
                     font.weight: Font.Medium

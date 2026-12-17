@@ -145,6 +145,13 @@ Item {
         }
     }
 
+    Connections {
+        target: qsRoot.doNotDisturb
+        function onActiveChanged() {
+            if (!qsRoot.doNotDisturb.active) qsRoot.focusSetDnd = false
+        }
+    }
+
     Timer {
         id: focusTimer
         interval: 1000
