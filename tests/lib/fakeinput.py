@@ -2,7 +2,7 @@
 """Send real key presses and clicks to the virtual KWin of a test session.
 
 Usage: fakeinput.py STEP...
-Steps: key:125+47   move:40,870   click   rclick   sleep:0.5
+Steps: key:125+47   move:40,870   click   rclick   wheel:2 (notches, positive upwards)   sleep:0.5
 Key codes are Linux evdev codes: 125 Meta, 47 V, 28 Enter, 103 Up, 108 Down, 105 Left, 106 Right.
 
 Minimal client of the org_kde_kwin_fake_input Wayland protocol, without any dependency.
@@ -71,6 +71,11 @@ class FakeInput:
         self.send(FAKE_INPUT, 9, struct.pack("=ii", int(x * 256), int(y * 256)))
         time.sleep(0.15)
 
+    def wheel(self, distance):
+        """Turn the vertical wheel: one notch is 10 units."""
+        self.send(FAKE_INPUT, 3, struct.pack("=Ii", 0, distance * 256))
+        time.sleep(0.15)
+
     def press(self, opcode, codes):
         """Press codes in order, then release them in reverse order."""
         for code, state in [(c, 1) for c in codes] + [(c, 0) for c in reversed(codes)]:
@@ -89,6 +94,9 @@ def main():
             fake.move(*(float(v) for v in value.split(",")))
         elif kind == "key":
             fake.press(10, [int(code) for code in value.split("+")])
+        elif kind == "wheel":
+            for _ in range(abs(int(value))):
+                fake.wheel(-10 if int(value) > 0 else 10)
         elif kind in BUTTONS:
             fake.press(2, [BUTTONS[kind]])
         else:

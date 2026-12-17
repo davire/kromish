@@ -20,6 +20,7 @@ Item {
     required property var trayModel
     property string subpage: "main" // main, network, bluetooth, audio, display, cast, focus, quickshare, vpn
     property bool powerMenuOpen: false
+    property bool awakeMenuOpen: false
     property var vpnConnections: []
     readonly property bool hasVpn: vpnConnections.length > 0
     readonly property var activeVpn: {
@@ -123,7 +124,7 @@ Item {
 
     readonly property bool wifiEnabled: nmEnabled.wirelessEnabled
     readonly property bool btPowered: BluezQt.Manager.bluetoothOperational
-    readonly property var defaultSink: sinkModel.defaultSink
+    readonly property var defaultSink: PulseAudio.Server.defaultSink
     readonly property real currentVolume: defaultSink ? Math.min(1.0, defaultSink.volume / 65536.0) : 0.5
     readonly property bool volumeMuted: defaultSink ? defaultSink.muted : false
     readonly property real currentBrightness: {
@@ -737,54 +738,31 @@ Item {
 
         Item { Layout.fillHeight: true }
 
-        // Power Menu Inline Popover (when open)
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 44
-            radius: 14
-            color: Kromish.Theme.field
+        ChoiceBar {
             visible: qsRoot.powerMenuOpen
+            choices: [
+                { label: "Verrouiller", run: () => sessionMgmt.lock() },
+                { label: "Déconnecter", run: () => sessionMgmt.requestLogout() },
+                { label: "Redémarrer", run: () => sessionMgmt.requestReboot() },
+                { label: "Éteindre", run: () => sessionMgmt.requestShutdown() }
+            ]
+            onChosen: function(choice) {
+                qsRoot.powerMenuOpen = false
+                choice.run()
+            }
+        }
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.margins: 6
-                spacing: 6
-
-                Repeater {
-                    model: [
-                        { label: "Verrouiller", action: "lock" },
-                        { label: "Déconnecter", action: "logout" },
-                        { label: "Redémarrer", action: "reboot" },
-                        { label: "Éteindre", action: "shutdown" }
-                    ]
-                    delegate: Rectangle {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        radius: 10
-                        color: pwrItemMouse.containsMouse ? Kromish.Theme.hover : "transparent"
-                        Text {
-                            anchors.centerIn: parent
-                            text: modelData.label
-                            font.pixelSize: 11
-                            font.weight: Font.Medium
-                            color: Kromish.Theme.text
-                        }
-                        MouseArea {
-                            id: pwrItemMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                qsRoot.powerMenuOpen = false
-                                if (modelData.action === "lock") sessionMgmt.lock()
-                                else if (modelData.action === "logout") sessionMgmt.requestLogout()
-                                else if (modelData.action === "reboot") sessionMgmt.requestReboot()
-                                else if (modelData.action === "shutdown") sessionMgmt.requestShutdown()
-                            }
-                        }
-                    }
-                }
+        ChoiceBar {
+            visible: qsRoot.awakeMenuOpen
+            choices: [
+                { label: "1 h", minutes: 60 },
+                { label: "2 h", minutes: 120 },
+                { label: "4 h", minutes: 240 },
+                { label: "Sans limite", minutes: 0 }
+            ]
+            onChosen: function(choice) {
+                qsRoot.awakeMenuOpen = false
+                qsRoot.trayModel.keepAwake(choice.minutes)
             }
         }
 
@@ -810,7 +788,10 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: qsRoot.powerMenuOpen = !qsRoot.powerMenuOpen
+                    onClicked: {
+                        qsRoot.awakeMenuOpen = false
+                        qsRoot.powerMenuOpen = !qsRoot.powerMenuOpen
+                    }
                 }
             }
 
@@ -831,7 +812,7 @@ Item {
                     }
                     Text {
                         id: caffLbl
-                        text: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? "Écran débloqué" : "Garder allumé"
+                        text: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? (isNaN(qsRoot.trayModel.screenLockUntil) ? "Écran débloqué" : "Jusqu'à " + Qt.formatTime(qsRoot.trayModel.screenLockUntil, "HH:mm")) : "Garder allumé"
                         font.pixelSize: 11
                         font.weight: Font.Medium
                         color: (qsRoot.trayModel && qsRoot.trayModel.screenLockInhibited) ? qsRoot.accentFg : Kromish.Theme.textSecondary
@@ -844,9 +825,9 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (qsRoot.trayModel) {
-                            qsRoot.trayModel.screenLockInhibited = !qsRoot.trayModel.screenLockInhibited
-                        }
+                        qsRoot.powerMenuOpen = false
+                        if (qsRoot.trayModel.screenLockInhibited) qsRoot.trayModel.screenLockInhibited = false
+                        else qsRoot.awakeMenuOpen = !qsRoot.awakeMenuOpen
                     }
                 }
             }
@@ -997,7 +978,7 @@ Item {
                     model: sourceModel
                     delegate: Rectangle {
                         required property var model
-                        readonly property bool isDefault: Boolean(sourceModel.defaultSource && model.PulseObject === sourceModel.defaultSource)
+                        readonly property bool isDefault: Boolean(PulseAudio.Server.defaultSource && model.PulseObject === PulseAudio.Server.defaultSource)
                         readonly property real volRatio: model.PulseObject ? Math.min(1.0, model.PulseObject.volume / 65536.0) : 0.4
                         width: ListView.view.width
                         height: 36

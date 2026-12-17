@@ -2,6 +2,7 @@
 """Test the C++ plugin against fake desktop services, on the private bus of the test session."""
 
 import calendar
+import datetime
 import os
 import pathlib
 import shutil
@@ -153,6 +154,16 @@ def test_lock(bus):
     check(seen.get("start") == ["true"] * 3 and seen.get("off") == ["false"] * 3 and seen.get("on") == ["true"] * 3,
           "every widget shows the same state", seen)  # fmt: skip
     check(not service.held, "nothing is held once the shell has quit", service.held)
+
+    def lines_with_end(seconds):
+        end = datetime.datetime.now() + datetime.timedelta(seconds=seconds)
+        text = f"[General]\nScreenLockInhibited=true\nScreenLockInhibitedUntil={end:%Y-%m-%dT%H:%M:%S}\n"
+        config.write_text(text, encoding="utf-8")
+        return [" ".join(words) for words in run_probe(HERE / "probe_until.qml")]
+
+    late, soon = lines_with_end(-60), lines_with_end(3)
+    check(late == ["START false"], "an end time passed while the computer was off is respected", late)
+    check(soon == ["START true", "ENDED"], "the inhibition stops by itself at its end", soon)
     config.unlink()
 
 

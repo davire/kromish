@@ -649,6 +649,25 @@ bool TrayModel::screenLockInhibited() const
     return m_screenLock->isActive();
 }
 
+QDateTime TrayModel::screenLockUntil() const
+{
+    return m_screenLock->until();
+}
+
+void TrayModel::keepAwake(int minutes)
+{
+    m_screenLock->setActive(true, minutes > 0 ? QDateTime::currentDateTime().addSecs(minutes * 60) : QDateTime());
+}
+
+// Plasma's own on-screen volume indicator
+void TrayModel::showVolume(int percent) const
+{
+    QDBusMessage msg = QDBusMessage::createMethodCall(QStringLiteral("org.kde.plasmashell"), QStringLiteral("/org/kde/osdService"),
+                                                      QStringLiteral("org.kde.osdService"), QStringLiteral("volumeChanged"));
+    msg << percent;
+    QDBusConnection::sessionBus().asyncCall(msg);
+}
+
 void TrayModel::setScreenLockInhibited(bool inhibited)
 {
     m_screenLock->setActive(inhibited);

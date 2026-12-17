@@ -3,6 +3,7 @@
 #include <QAbstractListModel>
 #include <QColor>
 #include <QDBusArgument>
+#include <QDateTime>
 #include <QFileSystemWatcher>
 #include <QImage>
 #include <QList>
@@ -75,6 +76,8 @@ class TrayModel : public QAbstractListModel
     QML_ELEMENT
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
     Q_PROPERTY(bool screenLockInhibited READ screenLockInhibited WRITE setScreenLockInhibited NOTIFY screenLockInhibitedChanged)
+    // End of the inhibition, invalid when it has none
+    Q_PROPERTY(QDateTime screenLockUntil READ screenLockUntil NOTIFY screenLockInhibitedChanged)
     // Draws the tray icons for a dark background
     Q_PROPERTY(bool darkIcons READ darkIcons WRITE setDarkIcons NOTIFY darkIconsChanged)
     Q_PROPERTY(QVariantList wifiNetworks READ wifiNetworks NOTIFY wifiNetworksChanged)
@@ -129,6 +132,8 @@ public:
     Q_INVOKABLE void refreshAccentColor();
     Q_INVOKABLE void enableTaskShortcuts();
     Q_INVOKABLE void enableClipboardShortcut();
+    Q_INVOKABLE void keepAwake(int minutes); // 0: no limit
+    Q_INVOKABLE void showVolume(int percent) const;
 
     QColor accentColor() const { return m_accentColor; }
     QColor accentTextColor() const { return m_accentTextColor; }
@@ -148,6 +153,7 @@ public:
     bool wifiScanning() const { return m_wifiScanning; }
 
     bool screenLockInhibited() const;
+    QDateTime screenLockUntil() const;
     void setScreenLockInhibited(bool inhibited);
 
 signals:

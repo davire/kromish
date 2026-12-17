@@ -41,5 +41,6 @@ QtObject {
     readonly property color primaryText: isDark ? accentInk : "#FFFFFF"
 
     readonly property color success: isDark ? "#81C995" : "#137333"
+    readonly property color attention: isDark ? "#FDBA4D" : "#E8710A" // something is waiting for the user
     readonly property color danger: isDark ? "#F2B8B5" : "#B3261E"
 }

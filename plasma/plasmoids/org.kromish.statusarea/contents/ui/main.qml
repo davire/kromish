@@ -14,6 +14,7 @@ import org.kde.plasma.networkmanagement as PlasmaNM
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.mpris as Mpris
+import org.kde.plasma.private.volume as PulseAudio
 
 PlasmoidItem {
     id: root
@@ -135,6 +136,17 @@ PlasmoidItem {
     }
 
     Mpris.Mpris2Model { id: mprisModel }
+
+    function changeVolume(steps) {
+        var sink = PulseAudio.Server.defaultSink
+        if (!sink) return
+        var percent = Math.round(sink.volume / 65536 * 100)
+        // Never beyond 100 %, but a higher volume set elsewhere is only lowered on request
+        var wanted = steps > 0 ? Math.max(percent, Math.min(100, percent + 5 * steps)) : Math.max(0, percent + 5 * steps)
+        sink.volume = Math.round(wanted / 100 * 65536)
+        if (steps > 0) sink.muted = false
+        trayModel.showVolume(sink.muted ? 0 : wanted)
+    }
 
     NotificationOpener {
         id: notificationOpener
@@ -355,6 +367,31 @@ PlasmoidItem {
             }
         }
 
+        // The screen is kept on: a reminder, and the way to stop it
+        Rectangle {
+            Layout.preferredWidth: 34
+            Layout.preferredHeight: 32
+            radius: 16
+            visible: trayModel.screenLockInhibited
+            color: root.pillActiveBg
+            opacity: awakeMouse.containsMouse ? 0.8 : 1
+
+            ChromeIcons {
+                anchors.centerIn: parent
+                name: "caffeine"
+                size: 17
+                color: root.pillActiveFg
+            }
+
+            PillArea {
+                id: awakeMouse
+                active: !root.expanded
+                mainText: isNaN(trayModel.screenLockUntil) ? "Écran gardé allumé" : "Écran gardé allumé jusqu'à " + Qt.formatTime(trayModel.screenLockUntil, "HH:mm")
+                subText: "Il ne se verrouille plus. Clic : arrêter"
+                onClicked: trayModel.screenLockInhibited = false
+            }
+        }
+
         // 2. Notification Counter Pill
         Rectangle {
             id: notifPill
@@ -459,6 +496,7 @@ PlasmoidItem {
                 mainText: "Paramètres rapides"
                 subText: root.batteryLabel
                 onClicked: root.toggleView("quicksettings")
+                onScrolled: function(steps) { root.changeVolume(steps) }
             }
         }
     }
@@ -517,6 +555,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 14
             visible: root.activeView === "clipboard"
+            shown: root.expanded && visible
             onCloseRequested: root.expanded = false
         }
 

@@ -6,7 +6,7 @@ set -u
 if [ "${1:-}" != "--inside" ]; then
     SESSION="$(mktemp -d "${TMPDIR:-/tmp}/kromish-test.XXXXXX")"
     export KROMISH_SESSION="$SESSION"
-    mkdir -p "$SESSION"/{runtime,config,data,cache}
+    mkdir -p "$SESSION"/{runtime,config,data,cache,state}
     chmod 700 "$SESSION/runtime"
     printf '[Layout]\nLayoutList=fr\nUse=true\n' > "$SESSION/config/kxkbrc"
 
@@ -25,7 +25,7 @@ if [ "${1:-}" != "--inside" ]; then
 
     env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u QT_QPA_PLATFORM \
         XDG_RUNTIME_DIR="$SESSION/runtime" XDG_CONFIG_HOME="$SESSION/config" \
-        XDG_DATA_HOME="$SESSION/data" XDG_CACHE_HOME="$SESSION/cache" \
+        XDG_DATA_HOME="$SESSION/data" XDG_CACHE_HOME="$SESSION/cache" XDG_STATE_HOME="$SESSION/state" \
         XDG_CURRENT_DESKTOP=KDE KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
         QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 \
         QT_LOGGING_RULES='kwin_scripting.debug=true;js.debug=true' QML_IMPORT_PATH="$KROMISH_QML" \

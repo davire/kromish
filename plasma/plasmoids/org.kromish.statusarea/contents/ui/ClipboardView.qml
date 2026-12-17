@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
+import org.kde.kitemmodels as KItemModels
 import org.kde.plasma.private.clipboard as Clipboard
 
 import org.kromish.tray as Kromish
@@ -10,10 +11,32 @@ import org.kromish.tray as Kromish
 Item {
     id: clipRoot
 
+    // Whether the user sees this view; "visible" stays true when the panel closes
+    property bool shown: false
     signal closeRequested()
 
     Clipboard.HistoryModel {
         id: historyModel
+    }
+
+    // What has been typed since the view opened. Letters go here, arrows keep moving in the list.
+    property string search: ""
+    onSearchChanged: Qt.callLater(selectFirst)
+
+    // Without case nor accents
+    function folded(text) {
+        return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    }
+
+    KItemModels.KSortFilterProxyModel {
+        id: foundModel
+        sourceModel: historyModel
+        filterRowCallback: {
+            var wanted = clipRoot.folded(clipRoot.search) // a new function, so a new filtering, for each search
+            return function(row, parent) {
+                return wanted === "" || clipRoot.folded(String(historyModel.data(historyModel.index(row, 0, parent), Qt.DisplayRole) || "")).indexOf(wanted) !== -1
+            }
+        }
     }
 
     // Copies the entry back to the clipboard by moving it to the top of the history
@@ -34,12 +57,25 @@ Item {
 
     // Ready for the keyboard as soon as the view opens. The view itself takes the keys, not the list:
     // an empty list is hidden and would lose the focus.
-    onVisibleChanged: {
-        if (!visible) return
+    onShownChanged: {
+        if (!shown) return
+        search = ""
         forceActiveFocus()
         Qt.callLater(selectFirst)
     }
 
+    Keys.onPressed: function(event) {
+        if (event.key === Qt.Key_Backspace) {
+            search = search.slice(0, -1)
+        } else if (event.key === Qt.Key_Escape && search !== "") {
+            search = ""
+        } else if (/^[^\u0000-\u001f\u007f]+$/.test(event.text) && !(event.modifiers & (Qt.ControlModifier | Qt.MetaModifier))) {
+            search += event.text
+        } else {
+            return
+        }
+        event.accepted = true
+    }
     Keys.onUpPressed: clipList.decrementCurrentIndex()
     Keys.onDownPressed: clipList.incrementCurrentIndex()
     Keys.onLeftPressed: showFavorites(false)
@@ -62,7 +98,9 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: "Presse-papiers"
+                text: clipRoot.search === "" ? "Presse-papiers" : "Recherche : " + clipRoot.search
+                textFormat: Text.PlainText
+                elide: Text.ElideLeft
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 color: Kromish.Theme.text
@@ -142,12 +180,12 @@ Item {
 
         // Empty State
         Text {
-            visible: historyModel.count === 0
+            visible: clipList.count === 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            text: historyModel.starredOnly
+            text: clipRoot.search !== "" ? "Aucun résultat" : historyModel.starredOnly
                   ? "Aucun favori enregistré (cliquez ☆ sur un élément)"
                   : "Aucun élément dans le presse-papiers"
             font.pixelSize: 13
@@ -160,10 +198,10 @@ Item {
             id: clipList
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: historyModel.count > 0
+            visible: count > 0
             clip: true
             spacing: 8
-            model: historyModel
+            model: foundModel
             highlightMoveDuration: 80
 
             delegate: Rectangle {

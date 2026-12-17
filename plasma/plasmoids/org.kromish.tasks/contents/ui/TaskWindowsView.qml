@@ -59,7 +59,7 @@ ListView {
                 Layout.preferredWidth: 6
                 Layout.preferredHeight: 6
                 radius: 3
-                color: row.modelData.active ? Kromish.Theme.primary : "transparent"
+                color: row.modelData.calling ? Kromish.Theme.attention : (row.modelData.active ? Kromish.Theme.primary : "transparent")
             }
 
             Text {

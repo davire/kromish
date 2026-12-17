@@ -1,6 +1,8 @@
 #pragma once
 
+#include <QDateTime>
 #include <QObject>
+#include <QTimer>
 #include <memory>
 
 // Keeps the screen on and unlocked while active, and remembers the choice across restarts.
@@ -15,7 +17,9 @@ public:
     ~ScreenLockInhibitor() override;
 
     bool isActive() const { return m_active; }
-    void setActive(bool active);
+    // End of the inhibition; invalid when it has none
+    QDateTime until() const { return m_until; }
+    void setActive(bool active, const QDateTime &until = {});
 
 signals:
     void activeChanged();
@@ -23,8 +27,11 @@ signals:
 private:
     ScreenLockInhibitor();
     void apply(bool active);
+    void checkEnd();
 
     bool m_active = false;
+    QDateTime m_until;
+    QTimer m_endTimer;
     uint m_screenSaverCookie = 0;
     uint m_powerCookie = 0;
 };

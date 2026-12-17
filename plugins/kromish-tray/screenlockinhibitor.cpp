@@ -43,6 +43,7 @@ QString settingsPath()
 }
 
 const QString activeKey = QStringLiteral("ScreenLockInhibited");
+const QString untilKey = QStringLiteral("ScreenLockInhibitedUntil");
 
 } // namespace
 
@@ -59,8 +60,16 @@ std::shared_ptr<ScreenLockInhibitor> ScreenLockInhibitor::shared()
 
 ScreenLockInhibitor::ScreenLockInhibitor()
 {
+    // Checked regularly rather than once at the end: a single timer would not count the time spent in sleep
+    m_endTimer.setInterval(5000);
+    connect(&m_endTimer, &QTimer::timeout, this, &ScreenLockInhibitor::checkEnd);
+
     const QSettings settings(settingsPath(), QSettings::IniFormat);
-    if (settings.value(activeKey, false).toBool()) apply(true);
+    if (!settings.value(activeKey, false).toBool()) return;
+    m_until = QDateTime::fromString(settings.value(untilKey).toString(), Qt::ISODate);
+    apply(true);
+    if (m_until.isValid()) m_endTimer.start();
+    checkEnd();
 }
 
 ScreenLockInhibitor::~ScreenLockInhibitor()
@@ -68,13 +77,21 @@ ScreenLockInhibitor::~ScreenLockInhibitor()
     apply(false);
 }
 
-void ScreenLockInhibitor::setActive(bool active)
+void ScreenLockInhibitor::setActive(bool active, const QDateTime &until)
 {
+    m_until = active ? until : QDateTime();
     QSettings settings(settingsPath(), QSettings::IniFormat);
     settings.setValue(activeKey, active);
-    if (m_active == active) return;
+    settings.setValue(untilKey, m_until.toString(Qt::ISODate));
+    if (m_until.isValid()) m_endTimer.start();
+    else m_endTimer.stop();
     apply(active);
     emit activeChanged();
+}
+
+void ScreenLockInhibitor::checkEnd()
+{
+    if (m_until.isValid() && QDateTime::currentDateTime() >= m_until) setActive(false);
 }
 
 void ScreenLockInhibitor::apply(bool active)

@@ -49,11 +49,6 @@ ColumnLayout {
 
     width: 320
     spacing: 10
-    // The dialog follows these hints; without them it keeps the height of the previously shown task
-    Layout.minimumWidth: 320
-    Layout.maximumWidth: 320
-    Layout.minimumHeight: implicitHeight
-    Layout.maximumHeight: implicitHeight
 
     function formatMemory(kib) {
         var mib = kib / 1024

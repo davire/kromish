@@ -137,6 +137,25 @@ PlasmoidItem {
         return 0
     }
 
+    // Apps the user wants to notice: the shelf is outlined in red while one of them is in front
+    function isSignaled(url) {
+        return (Plasmoid.configuration.signaledApps || []).indexOf(String(url)) !== -1
+    }
+
+    function toggleSignaled(url) {
+        var rest = []
+        var apps = Plasmoid.configuration.signaledApps || []
+        for (var i = 0; i < apps.length; i++) {
+            if (apps[i] !== String(url)) rest.push(apps[i])
+        }
+        Plasmoid.configuration.signaledApps = isSignaled(url) ? rest : rest.concat(String(url))
+    }
+
+    readonly property bool signaledAppInFront: {
+        var active = tasksModel.activeTask
+        return active.valid && isSignaled(tasksModel.data(active, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon))
+    }
+
     // Windows behind a task, most recent first
     function windowsOf(row) {
         var roles = TaskManager.AbstractTasksModel
@@ -153,6 +172,7 @@ PlasmoidItem {
                 modelIndex: count > 0 ? tasksModel.makePersistentModelIndex(row, i) : tasksModel.makePersistentModelIndex(row),
                 title: tasksModel.data(index, Qt.DisplayRole) || "",
                 active: Boolean(tasksModel.data(index, roles.IsActive)),
+                calling: Boolean(tasksModel.data(index, roles.IsDemandingAttention)),
                 minimized: Boolean(tasksModel.data(index, roles.IsMinimized)),
                 onCurrentDesktop: onAll || Array.from(desktops).indexOf(virtualDesktopInfo.currentDesktop) !== -1,
                 desktop: onAll ? "Tous les bureaux" : (virtualDesktopInfo.desktopNames[position] || ""),
@@ -162,13 +182,16 @@ PlasmoidItem {
         return list.sort(function(a, b) { return (b.active - a.active) || (b.lastActivated - a.lastActivated) })
     }
 
-    // Click on an icon: start the app, show its window, or give the choice when it is already in front.
+    // Click on an icon: start the app, show its window (the one asking for attention first), or give the choice when it is already in front.
     // KDE ignores activation requests on a group, so one of its windows must be named.
     function clickTask(item) {
         var task = tasksModel.index(item.modelRow, 0)
         var windows = windowsOf(item.modelRow)
+        var calling = windows.find(function(w) { return w.calling && !w.active })
         if (windows.length === 0) {
             tasksModel.requestActivate(task)
+        } else if (calling) {
+            tasksModel.requestActivate(calling.modelIndex)
         } else if (!windows[0].active) {
             var here = windows.find(function(w) { return w.onCurrentDesktop })
             tasksModel.requestActivate((here || windows[0]).modelIndex)
@@ -190,6 +213,25 @@ PlasmoidItem {
         Layout.preferredHeight: 44
 
         Component.onCompleted: Qt.callLater(sortPinnedFirst)
+
+        // The whole shelf, beyond this widget: its outermost ancestor smaller than the panel window
+        function shelfItem() {
+            var item = tasksContainer
+            while (item.parent && item.parent.width < tasksContainer.Window.width) item = item.parent
+            return item
+        }
+
+        Rectangle {
+            parent: tasksContainer.Window.window ? tasksContainer.shelfItem() : tasksContainer
+            anchors.fill: parent
+            z: 1000
+            visible: root.signaledAppInFront
+            color: "transparent"
+            radius: 16
+            border.width: 3
+            border.color: "#D93025"
+        }
+
         Connections {
             target: root
             function onSortRequested() { tasksContainer.sortPinnedFirst() }
@@ -272,6 +314,7 @@ PlasmoidItem {
                 readonly property bool isWindow: Boolean(model.IsWindow)
                 readonly property bool isActive: Boolean(model.IsActive)
                 readonly property bool isLauncher: Boolean(model.IsLauncher)
+                readonly property bool isCalling: Boolean(model.IsDemandingAttention) && !isActive
                 readonly property var itemUrl: model.LauncherUrlWithoutIcon || model.LauncherUrl || ""
                 readonly property bool isPinned: {
                     root.launcherRevision // re-evaluate when the launchers change
@@ -324,6 +367,18 @@ PlasmoidItem {
                         height: 22
                         source: model.decoration || "application-x-executable"
                     }
+                }
+
+                // A window of this app asks for attention
+                Rectangle {
+                    anchors.centerIn: iconCircle
+                    width: 38
+                    height: 38
+                    radius: 19
+                    visible: taskItem.isCalling
+                    color: "transparent"
+                    border.width: 2.5
+                    border.color: KromishTray.Theme.attention
                 }
 
                 // Bottom Status Indicator:
@@ -559,62 +614,85 @@ PlasmoidItem {
         property bool isLauncher: false
         property var launcherUrl: ""
 
-        mainItem: ColumnLayout {
+        // The entries never change, only their text and visibility: the dialog asks for its size at any
+        // moment, and Qt crashes when a layout is measured while its items are being replaced.
+        function labelOf(entry) {
+            if (entry === "new") return "Nouvelle fenêtre"
+            if (entry === "pin") return isLauncher ? "Retirer de l'étagère" : "Épingler à l'étagère"
+            if (entry === "signal") return root.isSignaled(launcherUrl) ? "Ne plus signaler" : "Signaler en rouge"
+            return entry === "info" ? "Informations" : "Fermer"
+        }
+
+        function iconOf(entry) {
+            if (entry === "pin") return isLauncher ? "window-unpin" : "window-pin"
+            return { new: "window-new", signal: "flag-red", info: "documentinfo", close: "window-close" }[entry]
+        }
+
+        mainItem: Item {
+            id: menuContent
+            readonly property int entryHeight: 40
+            readonly property int hiddenEntries: (ctxDialog.isWindow ? 0 : 1) + (String(ctxDialog.launcherUrl).length > 0 ? 0 : 1)
             width: 210
-            spacing: 2
+            height: (5 - hiddenEntries) * entryHeight
+            Layout.minimumWidth: width
+            Layout.maximumWidth: width
+            Layout.minimumHeight: height
+            Layout.maximumHeight: height
 
-            Repeater {
-                model: [
-                    { id: "new", label: "Nouvelle fenêtre", icon: "window-new", enabled: true },
-                    { id: "pin", label: ctxDialog.isLauncher ? "Retirer de l'étagère" : "Épingler à l'étagère", icon: ctxDialog.isLauncher ? "window-unpin" : "window-pin", enabled: true },
-                    { id: "info", label: "Informations", icon: "documentinfo", enabled: true },
-                    { id: "close", label: "Fermer", icon: "window-close", enabled: ctxDialog.isWindow }
-                ]
+            Column {
+                width: parent.width
 
-                delegate: Rectangle {
-                    required property var modelData
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 38
-                    radius: 12
-                    visible: modelData.enabled
-                    color: rowMouse.containsMouse ? KromishTray.Theme.hover : "transparent"
+                Repeater {
+                    model: ["new", "pin", "signal", "info", "close"]
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
-                        spacing: 10
+                    delegate: Rectangle {
+                        required property string modelData
+                        readonly property string label: ctxDialog.labelOf(modelData)
+                        width: parent ? parent.width : 0
+                        height: menuContent.entryHeight
+                        radius: 12
+                        visible: (modelData !== "close" || ctxDialog.isWindow) && (modelData !== "signal" || String(ctxDialog.launcherUrl).length > 0)
+                        color: rowMouse.containsMouse ? KromishTray.Theme.hover : "transparent"
 
-                        Kirigami.Icon {
-                            Layout.preferredWidth: 18
-                            Layout.preferredHeight: 18
-                            source: modelData.icon
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 10
+
+                            Kirigami.Icon {
+                                Layout.preferredWidth: 18
+                                Layout.preferredHeight: 18
+                                source: ctxDialog.iconOf(modelData)
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: label
+                                font.pixelSize: 13
+                                color: KromishTray.Theme.text
+                            }
                         }
 
-                        Text {
-                            Layout.fillWidth: true
-                            text: modelData.label
-                            font.pixelSize: 13
-                            color: KromishTray.Theme.text
-                        }
-                    }
-
-                    MouseArea {
-                        id: rowMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            ctxDialog.visible = false
-                            var idx = ctxDialog.taskIndex
-                            if (modelData.id === "new") {
-                                tasksModel.requestNewInstance(idx)
-                            } else if (modelData.id === "pin") {
-                                root.setPinned(ctxDialog.launcherUrl, !ctxDialog.isLauncher)
-                            } else if (modelData.id === "info") {
-                                root.openTaskInfo(ctxDialog.visualParent, idx, ctxDialog.isLauncher)
-                            } else if (modelData.id === "close") {
-                                tasksModel.requestClose(idx)
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                ctxDialog.visible = false
+                                var idx = ctxDialog.taskIndex
+                                if (modelData === "new") {
+                                    tasksModel.requestNewInstance(idx)
+                                } else if (modelData === "pin") {
+                                    root.setPinned(ctxDialog.launcherUrl, !ctxDialog.isLauncher)
+                                } else if (modelData === "signal") {
+                                    root.toggleSignaled(ctxDialog.launcherUrl)
+                                } else if (modelData === "info") {
+                                    root.openTaskInfo(ctxDialog.visualParent, idx, ctxDialog.isLauncher)
+                                } else if (modelData === "close") {
+                                    tasksModel.requestClose(idx)
+                                }
                             }
                         }
                     }
@@ -665,12 +743,22 @@ PlasmoidItem {
         hideOnWindowDeactivate: true
         location: PlasmaCore.Types.BottomEdge
 
-        mainItem: TaskInfoView {
-            id: infoView
-            tasksModel: tasksModel
-            processHelper: shortcutHelper
-            isDark: root.isDark
-            active: infoDialog.visible
+        // A plain item around the layout, for the reason given in ctxDialog
+        mainItem: Item {
+            width: infoView.width
+            height: infoView.implicitHeight
+            Layout.minimumWidth: width
+            Layout.maximumWidth: width
+            Layout.minimumHeight: height
+            Layout.maximumHeight: height
+
+            TaskInfoView {
+                id: infoView
+                tasksModel: tasksModel
+                processHelper: shortcutHelper
+                isDark: root.isDark
+                active: infoDialog.visible
+            }
         }
     }
 }

@@ -11,6 +11,9 @@ Item {
     property bool muted: false
     property color accentColor: Kromish.Theme.accent
     property color accentIconColor: Kromish.Theme.accentText
+    // Follows the pointer while dragging, then the real value again: assigning value would break its binding
+    property real dragged: 0
+    readonly property real shownValue: mouseArea.pressed && mouseArea.adjusting ? dragged : value
     signal moved(real newValue)
     signal iconClicked()
 
@@ -26,7 +29,7 @@ Item {
         Rectangle {
             id: fillPill
             height: parent.height
-            width: Math.max(36, Math.min(parent.width, parent.width * slider.value))
+            width: Math.max(36, Math.min(parent.width, parent.width * slider.shownValue))
             radius: 18
             color: slider.muted ? Kromish.Theme.inactive : slider.accentColor
 
@@ -45,22 +48,25 @@ Item {
     }
 
     MouseArea {
+        id: mouseArea
+        property bool adjusting: false
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         function updateFromX(mx) {
             var ratio = Math.max(0.0, Math.min(1.0, mx / width))
-            slider.value = ratio
+            slider.dragged = ratio
             slider.moved(ratio)
         }
         onPressed: function(mouse) {
-            if (mouse.x <= 36) {
+            adjusting = mouse.x > 36
+            if (!adjusting) {
                 slider.iconClicked()
             } else {
                 updateFromX(mouse.x)
             }
         }
         onPositionChanged: function(mouse) {
-            if (pressed && mouse.x > 36) {
+            if (pressed && adjusting) {
                 updateFromX(mouse.x)
             }
         }

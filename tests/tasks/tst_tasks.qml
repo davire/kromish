@@ -68,7 +68,7 @@ Rectangle {
         when: windowShown
 
         function findEntry(node, label) {
-            if (node.modelData && node.modelData.label === label) return node
+            if (node.label === label) return node
             for (var i = 0; i < node.children.length; i++) {
                 var found = findEntry(node.children[i], label)
                 if (found) return found

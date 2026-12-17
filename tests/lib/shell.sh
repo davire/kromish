@@ -37,3 +37,9 @@ windows_are() { # class, count
 close_windows() { run_in_kwin "$KROMISH_TESTS/lib/close-windows.js"; sleep 1; }
 
 META_V=key:125+47 UP=key:103 DOWN=key:108 LEFT=key:105 RIGHT=key:106 ENTER=key:28
+
+active_window() { # class of the active window, or its identifier with "3", as told by a KWin script
+    run_in_kwin "$KROMISH_TESTS/lib/active-window.js"
+    grep -oE 'ACTIVE .*' "$KROMISH_OUT/session.log" | tail -1 | cut -d' ' -f"${1:-2}"
+}
+active_is() { local got; got="$(active_window)"; [ "$got" = "$1" ] || { echo "  active: '$got', expected '$1'"; false; }; }

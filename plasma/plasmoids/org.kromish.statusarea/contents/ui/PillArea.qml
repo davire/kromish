@@ -9,6 +9,7 @@ PlasmaCore.ToolTipArea {
 
     property alias acceptedButtons: mouseArea.acceptedButtons
     signal clicked(var mouse)
+    signal scrolled(int steps) // wheel notches, positive upwards
 
     anchors.fill: parent
     location: PlasmaCore.Types.BottomEdge
@@ -21,5 +22,14 @@ PlasmaCore.ToolTipArea {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: function(mouse) { pillArea.clicked(mouse) }
+
+        // Touchpads send fractions of a notch
+        property int pending: 0
+        onWheel: function(wheel) {
+            pending += wheel.angleDelta.y
+            var steps = Math.trunc(pending / 120)
+            pending -= steps * 120
+            if (steps !== 0) pillArea.scrolled(steps)
+        }
     }
 }
