@@ -28,6 +28,8 @@ qt_add_qml_module(kromishtray
         thumbnailprovider.cpp
         phonehelper.h
         phonehelper.cpp
+        inputhelper.h
+        inputhelper.cpp
     QML_FILES
         Theme.qml
 )

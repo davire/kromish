@@ -662,6 +662,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 14
             visible: root.activeView === "input"
+            shown: root.expanded && visible
             trayModel: trayModel
             onCloseRequested: root.expanded = false
             onRunCommand: function(cmd) { executable.connectSource(cmd) }
