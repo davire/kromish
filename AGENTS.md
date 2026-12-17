@@ -30,5 +30,8 @@ Git records validated work only. `DEVLOG.md` records the path that led there, so
 4. Verify: `tests/run.sh` passes, no new error in the shell's journal, and a screenshot of every visual change, shown to the user. Say plainly what was not verified.
 5. Update the documents, then commit: one logical change per commit.
 
+## After a Plasma or Qt update
+Kromish relies on private KDE modules, which may change without notice. Run `tests/run.sh` first: it rebuilds the plugin and tests it against the new version, without touching the desktop. Then run `./reinstall.sh`.
+
 ## Git
 Personal project of the GitHub account `davire`. Never push with another account, and push only when the user asks.
