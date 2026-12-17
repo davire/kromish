@@ -12,13 +12,32 @@ Item {
     id: phoneRoot
 
     required property var trayModel
+    property bool shown: false
     signal closeRequested()
     signal runCommand(string cmd)
     property int connRev: 0
+    property int filesRev: 0
+
+    function iconForFile(name) {
+        var ext = String(name || "").split(".").pop().toLowerCase()
+        var map = {
+            "pdf": "application-pdf",
+            "zip": "package-x-generic", "tar": "package-x-generic", "gz": "package-x-generic", "7z": "package-x-generic",
+            "odt": "application-vnd.oasis.opendocument.text", "doc": "application-vnd.oasis.opendocument.text", "docx": "application-vnd.oasis.opendocument.text",
+            "ods": "application-vnd.oasis.opendocument.spreadsheet", "xls": "application-vnd.oasis.opendocument.spreadsheet", "xlsx": "application-vnd.oasis.opendocument.spreadsheet",
+            "txt": "text-plain", "md": "text-plain", "csv": "text-plain", "json": "text-plain",
+            "mp3": "audio-x-generic", "ogg": "audio-x-generic", "flac": "audio-x-generic", "wav": "audio-x-generic",
+            "mp4": "video-x-generic", "mkv": "video-x-generic", "webm": "video-x-generic"
+        }
+        return map[ext] || "text-x-generic"
+    }
+
+    Kromish.ThumbnailRegistrar { id: thumbRegistrar }
 
     Kromish.PhoneHelper {
         id: phoneHelper
         onConnectivityUpdated: phoneRoot.connRev++
+        onRecentFilesUpdated: phoneRoot.filesRev++
     }
 
     KDEConnect.DevicesModel {
@@ -142,11 +161,24 @@ Item {
             model: devicesModel
 
             delegate: ColumnLayout {
+                id: devCol
                 required property string name
                 required property string deviceId
                 width: ListView.view.width
-                spacing: 10
-                Component.onCompleted: phoneHelper.refreshConnectivity(deviceId)
+                spacing: 12
+                Component.onCompleted: {
+                    phoneHelper.refreshConnectivity(deviceId)
+                    if (phoneRoot.shown) phoneHelper.refreshRecentFiles(deviceId)
+                }
+                Connections {
+                    target: phoneRoot
+                    function onShownChanged() {
+                        if (phoneRoot.shown) {
+                            phoneHelper.refreshConnectivity(devCol.deviceId)
+                            phoneHelper.refreshRecentFiles(devCol.deviceId)
+                        }
+                    }
+                }
 
                 // Header: Device Name + Network + Battery % + Settings
                 RowLayout {
@@ -215,16 +247,19 @@ Item {
                     }
                 }
 
-                // 3 Circular Quick Actions (Localiser, SMS, Ping)
+                // 6 Round Quick Actions (Locate, SMS, Ping, Clipboard, Files, Share)
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: 4
 
                     Repeater {
                         model: [
-                            { label: i18n("Locate"), sub: i18n("Ring device"), icon: "phone", cmd: "kdeconnect-cli -d " + deviceId + " --ring" },
-                            { label: i18n("Messages"), sub: i18n("SMS"), icon: "captions", cmd: "kdeconnect-sms &" },
-                            { label: i18n("Ping"), sub: i18n("Test"), icon: "quickshare", cmd: "kdeconnect-cli -d " + deviceId + " --ping" }
+                            { label: i18n("Locate"), icon: "phone", kind: "cmd", cmd: "kdeconnect-cli -d " + devCol.deviceId + " --ring" },
+                            { label: i18n("SMS"), icon: "captions", kind: "cmd", cmd: "kdeconnect-sms &" },
+                            { label: i18n("Ping"), icon: "quickshare", kind: "cmd", cmd: "kdeconnect-cli -d " + devCol.deviceId + " --ping" },
+                            { label: i18n("Clipboard"), icon: "clipboard", kind: "clipboard", cmd: "" },
+                            { label: i18n("Files"), icon: "tote", kind: "browse", cmd: "dolphin kdeconnect://" + devCol.deviceId + "/ &" },
+                            { label: i18n("Share"), icon: "up", kind: "share", cmd: "kdeconnect-handler &" }
                         ]
                         delegate: ColumnLayout {
                             required property var modelData
@@ -233,99 +268,222 @@ Item {
 
                             Rectangle {
                                 Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: 44
-                                Layout.preferredHeight: 44
-                                radius: 22
+                                Layout.preferredWidth: 38
+                                Layout.preferredHeight: 38
+                                radius: 19
                                 color: actBtnMouse.containsMouse ? Kromish.Theme.accent : Kromish.Theme.control
-                                ChromeIcons { anchors.centerIn: parent; name: modelData.icon; size: 18; color: actBtnMouse.containsMouse ? Kromish.Theme.accentText : Kromish.Theme.text }
+                                ChromeIcons {
+                                    anchors.centerIn: parent
+                                    name: modelData.icon
+                                    size: 16
+                                    color: actBtnMouse.containsMouse ? Kromish.Theme.accentText : Kromish.Theme.text
+                                }
                                 MouseArea {
                                     id: actBtnMouse
-                                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                    onClicked: phoneRoot.runCommand(modelData.cmd)
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (modelData.kind === "clipboard") {
+                                            phoneHelper.sendClipboard(devCol.deviceId)
+                                        } else {
+                                            if (modelData.kind === "browse" || modelData.kind === "share") {
+                                                phoneRoot.closeRequested()
+                                            }
+                                            phoneRoot.runCommand(modelData.cmd)
+                                        }
+                                    }
                                 }
                             }
                             Text {
-                                Layout.alignment: Qt.AlignHCenter
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
                                 text: modelData.label
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                color: Kromish.Theme.text
-                            }
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: modelData.sub
                                 font.pixelSize: 10
-                                color: Kromish.Theme.textMuted
+                                font.weight: Font.Medium
+                                color: Kromish.Theme.textSecondary
                             }
                         }
                     }
                 }
 
-                // KDE Connect ChromeOS Action Cards
-                Rectangle {
+                // Recent photos & downloads via SFTP (auto-mounted, failure-aware)
+                ColumnLayout {
+                    id: recentCol
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 50
-                    radius: 16
-                    color: browseMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
-                    RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
-                        ChromeIcons { name: "tote"; size: 18; color: Kromish.Theme.primary }
-                        ColumnLayout {
-                            Layout.fillWidth: true; spacing: 1
-                            Text { text: i18n("Browse files"); font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
-                            Text { text: i18n("Open in Dolphin (SFTP)"); font.pixelSize: 11; color: Kromish.Theme.textMuted }
-                        }
-                        ChromeIcons { name: "forward"; size: 15; color: Kromish.Theme.textSecondary }
-                    }
-                    MouseArea {
-                        id: browseMouse
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            phoneRoot.closeRequested()
-                            phoneRoot.runCommand("dolphin kdeconnect://" + deviceId + "/ &")
-                        }
-                    }
-                }
+                    spacing: 8
+                    readonly property string sftpSt: { void phoneRoot.filesRev; return phoneHelper.sftpState(devCol.deviceId) }
+                    readonly property string sftpErr: { void phoneRoot.filesRev; return phoneHelper.sftpError(devCol.deviceId) }
+                    readonly property var files: { void phoneRoot.filesRev; return phoneHelper.recentFiles(devCol.deviceId) }
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 36
-                    radius: 18
-                    color: clipSendMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
                     RowLayout {
-                        anchors.centerIn: parent
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: i18n("Recent on phone")
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: Kromish.Theme.textSecondary
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 24
+                            Layout.preferredHeight: 24
+                            radius: 12
+                            color: refreshMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                width: 14
+                                height: 14
+                                source: "view-refresh"
+                                isMask: true
+                                color: Kromish.Theme.textSecondary
+                            }
+                            MouseArea {
+                                id: refreshMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: phoneHelper.refreshRecentFiles(devCol.deviceId, true)
+                            }
+                        }
+                    }
+
+                    // Mounting / Unavailable / Empty fallback card
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 56
+                        radius: 14
+                        visible: parent.sftpSt !== "ready" || parent.files.length === 0
+                        color: Kromish.Theme.card
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 8
+
+                            Kirigami.Icon {
+                                Layout.preferredWidth: 18
+                                Layout.preferredHeight: 18
+                                source: recentCol.sftpSt === "unavailable" ? "dialog-warning" : "folder-pictures"
+                                isMask: true
+                                color: recentCol.sftpSt === "unavailable" ? Kromish.Theme.attention : Kromish.Theme.textMuted
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                font.pixelSize: 12
+                                color: Kromish.Theme.textMuted
+                                text: {
+                                    var st = recentCol.sftpSt
+                                    if (st === "mounting") return i18n("Mounting phone storage…")
+                                    if (st === "unavailable") return recentCol.sftpErr || i18n("Phone storage unavailable")
+                                    if (st === "ready") return i18n("No recent photos or downloads")
+                                    return i18n("Checking phone storage…")
+                                }
+                            }
+
+                            Rectangle {
+                                visible: recentCol.sftpSt === "unavailable"
+                                Layout.preferredWidth: retryText.implicitWidth + 16
+                                Layout.preferredHeight: 26
+                                radius: 13
+                                color: retryMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
+                                Text {
+                                    id: retryText
+                                    anchors.centerIn: parent
+                                    text: i18n("Retry")
+                                    font.pixelSize: 11
+                                    font.weight: Font.Medium
+                                    color: Kromish.Theme.text
+                                }
+                                MouseArea {
+                                    id: retryMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: phoneHelper.refreshRecentFiles(devCol.deviceId, true)
+                                }
+                            }
+                        }
+                    }
+
+                    // Horizontal preview strip
+                    ListView {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 94
+                        visible: parent.sftpSt === "ready" && parent.files.length > 0
+                        orientation: ListView.Horizontal
                         spacing: 8
-                        ChromeIcons { name: "clipboard"; size: 15; color: Kromish.Theme.primary }
-                        Text { text: i18n("Send clipboard"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.text }
-                    }
-                    MouseArea {
-                        id: clipSendMouse
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: phoneHelper.sendClipboard(deviceId)
-                    }
-                }
+                        clip: true
+                        model: parent.files
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 50
-                    radius: 16
-                    color: shareFileMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
-                    RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 10
-                        ChromeIcons { name: "quickshare"; size: 18; color: Kromish.Theme.primary }
-                        ColumnLayout {
-                            Layout.fillWidth: true; spacing: 1
-                            Text { text: i18n("Share a file"); font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
-                            Text { textFormat: Text.PlainText; text: i18n("Send to %1", name || i18n("device")); font.pixelSize: 11; color: Kromish.Theme.textMuted }
-                        }
-                        ChromeIcons { name: "forward"; size: 15; color: Kromish.Theme.textSecondary }
-                    }
-                    MouseArea {
-                        id: shareFileMouse
-                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            phoneRoot.closeRequested()
-                            phoneRoot.runCommand("kdeconnect-handler &")
+                        delegate: Rectangle {
+                            id: fileCard
+                            required property var modelData
+                            width: 78
+                            height: 92
+                            radius: 12
+                            color: fileMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.card
+
+                            MouseArea {
+                                id: fileMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    Qt.openUrlExternally(fileCard.modelData.url)
+                                    phoneRoot.closeRequested()
+                                }
+                            }
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 5
+                                spacing: 4
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 60
+                                    radius: 8
+                                    clip: true
+                                    color: Kromish.Theme.control
+
+                                    Image {
+                                        anchors.fill: parent
+                                        visible: Boolean(fileCard.modelData.isImage)
+                                        source: fileCard.modelData.isImage
+                                                ? ("image://kromishthumb/" + encodeURIComponent(fileCard.modelData.url))
+                                                : ""
+                                        asynchronous: true
+                                        fillMode: Image.PreserveAspectCrop
+                                        sourceSize: Qt.size(156, 120)
+                                    }
+
+                                    Kirigami.Icon {
+                                        anchors.centerIn: parent
+                                        width: 24
+                                        height: 24
+                                        visible: !fileCard.modelData.isImage
+                                        source: phoneRoot.iconForFile(fileCard.modelData.name)
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    textFormat: Text.PlainText
+                                    text: fileCard.modelData.name || ""
+                                    elide: Text.ElideMiddle
+                                    horizontalAlignment: Text.AlignHCenter
+                                    font.pixelSize: 10
+                                    color: Kromish.Theme.text
+                                }
+                            }
                         }
                     }
                 }

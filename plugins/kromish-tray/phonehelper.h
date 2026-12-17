@@ -1,10 +1,13 @@
 #pragma once
 
+#include <QHash>
 #include <QObject>
+#include <QSet>
+#include <QVariantList>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
-// Asynchronous D-Bus helper for KDE Connect (phone connectivity status & sending text/clipboard).
+// Asynchronous D-Bus helper for KDE Connect (connectivity, clipboard, SFTP recent files).
 class PhoneHelper : public QObject
 {
     Q_OBJECT
@@ -23,8 +26,15 @@ public:
     Q_INVOKABLE void sendTextToDefaultPhone(const QString &text);
     Q_INVOKABLE void sendClipboard(const QString &deviceId);
 
+    // Auto-mounts SFTP if needed (failure-aware) and scans latest photos/downloads off the UI thread.
+    Q_INVOKABLE void refreshRecentFiles(const QString &deviceId, bool force = false);
+    Q_INVOKABLE QString sftpState(const QString &deviceId) const; // "idle", "mounting", "ready", "unavailable"
+    Q_INVOKABLE QString sftpError(const QString &deviceId) const;
+    Q_INVOKABLE QVariantList recentFiles(const QString &deviceId) const;
+
 signals:
     void connectivityUpdated(const QString &deviceId);
+    void recentFilesUpdated(const QString &deviceId);
 
 private:
     struct ConnectivityInfo {
@@ -32,11 +42,26 @@ private:
         int strength = -1;
         QString icon;
     };
+    struct SftpInfo {
+        QString state = QStringLiteral("idle");
+        QString error;
+        QVariantList files;
+        bool scanning = false;
+        qint64 lastScanMs = 0;
+    };
     QHash<QString, ConnectivityInfo> m_connectivity;
+    QHash<QString, SftpInfo> m_sftp;
     QSet<QString> m_subscribed;
+    QSet<QString> m_sftpSubscribed;
 
     void ensureSubscribed(const QString &deviceId);
+    void ensureSftpSubscribed(const QString &deviceId);
+    void fetchMountPointAndScan(const QString &deviceId);
+    void scanMountPointAsync(const QString &deviceId, const QString &mountPoint, const QStringList &extraDirs);
+    void queryMountError(const QString &deviceId);
 
 private slots:
     void onConnectivityRefreshed(const QString &type, int strength);
+    void onSftpMounted();
+    void onSftpUnmounted();
 };

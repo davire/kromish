@@ -626,6 +626,7 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: 16
             visible: root.activeView === "phonehub"
+            shown: root.expanded && visible
             trayModel: trayModel
             onCloseRequested: root.expanded = false
             onRunCommand: function(cmd) { executable.connectSource(cmd) }
