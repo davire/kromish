@@ -55,10 +55,15 @@ PlasmoidItem {
     }
 
     Timer {
-        interval: 1000
+        id: clockTimer
+        interval: Math.max(1000, (60 - new Date().getSeconds()) * 1000 - new Date().getMilliseconds() + 50)
         running: true
-        repeat: true
-        onTriggered: root.currentTime = new Date()
+        repeat: false
+        onTriggered: {
+            root.currentTime = new Date()
+            interval = Math.max(1000, (60 - root.currentTime.getSeconds()) * 1000 - root.currentTime.getMilliseconds() + 50)
+            start()
+        }
     }
 
     P5Support.DataSource {
