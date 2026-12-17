@@ -20,6 +20,7 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Material You Light & Dark Themes**:
   - `KromishLight` / `Kromish-Light` and `KromishDark` / `Kromish-Dark` (toggled via Quick Settings *Écran → Thème sombre*).
   - Dynamic **Material You / Monet** accent color extracted from the active desktop wallpaper (or KDE `AccentColor` in `kdeglobals`), updating pills, tiles, sliders, and calendar highlights live.
+  - Colours are named by role in the plugin's `Theme`; texts keep a contrast of at least 4.5:1 in both themes.
 - **Icon Pack (`Kromish-Icons`)**:
   - Rounded Material/ChromeOS SVG icons (`scripts/generate_kromish_icons.py`) inheriting `breeze,hicolor`.
 - **KWin / Window Borders**:
