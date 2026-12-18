@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 18:00+0100\n"
+"POT-Creation-Date: 2026-12-18 20:34+0100\n"
 "Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -481,6 +481,12 @@ msgid "Connected"
 msgstr "Connecté"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
+#, no-javascript-format
+msgid "Connecting…"
+msgstr "Connexion…"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
 msgid "Contacts"
 msgstr "Contacts"
@@ -509,6 +515,12 @@ msgstr "Déconnecter"
 #, no-javascript-format
 msgid "Disconnected"
 msgstr "Déconnecté"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
+#, no-javascript-format
+msgid "Disconnecting…"
+msgstr "Déconnexion…"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
@@ -875,16 +887,6 @@ msgstr ""
 #, no-javascript-format
 msgid "No background apps"
 msgstr "Aucune application en arrière-plan"
-
-#: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
-#, no-javascript-format
-msgid "Connecting…"
-msgstr "Connexion…"
-
-#: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
-#, no-javascript-format
-msgid "Disconnecting…"
-msgstr "Déconnexion…"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
 #, no-javascript-format

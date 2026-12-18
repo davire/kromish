@@ -684,6 +684,8 @@ QVariantList TrayModel::listVpnConnections() const
         const QString name = parts[0].trimmed();
         const QString type = parts[1].trimmed();
         const QString state = parts[2].trimmed();
+        // Cisco's tunnel has its own row, from CiscoVpn
+        if (type == QLatin1String("tun") && name.startsWith(QLatin1String("cscotun"))) continue;
         if (type == QLatin1String("vpn") || type == QLatin1String("wireguard") || type == QLatin1String("tun")) {
             QVariantMap entry;
             entry.insert(QStringLiteral("name"), name);
@@ -699,11 +701,8 @@ void TrayModel::toggleVpn(const QString &name, bool activate, const QString &typ
 {
     if (name.isEmpty()) return;
     if (type == QLatin1String("tun") && activate) {
-        // Tunnels outside NetworkManager (Cisco Secure Client / AnyConnect) are started from their own client
-        const QString client = QStandardPaths::findExecutable(QStringLiteral("vpnui"),
-            {QStringLiteral("/opt/cisco/secureclient/bin"), QStringLiteral("/opt/cisco/anyconnect/bin")});
-        if (!client.isEmpty()) QProcess::startDetached(client, {});
-        else QProcess::startDetached(QStringLiteral("systemsettings"), {QStringLiteral("kcm_networkmanagement")});
+        // A tunnel outside NetworkManager is started from its own client
+        QProcess::startDetached(QStringLiteral("systemsettings"), {QStringLiteral("kcm_networkmanagement")});
         return;
     }
     QProcess::startDetached(QStringLiteral("nmcli"),

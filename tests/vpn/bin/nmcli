@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake nmcli: no connection of NetworkManager, so that only Cisco's client is listed.
+exit 0

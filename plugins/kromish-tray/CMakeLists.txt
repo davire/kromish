@@ -32,6 +32,8 @@ qt_add_qml_module(kromishtray
         phonehelper.cpp
         inputhelper.h
         inputhelper.cpp
+        ciscovpn.h
+        ciscovpn.cpp
     QML_FILES
         Theme.qml
 )

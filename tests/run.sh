@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Kromish tests in isolated virtual sessions: the user's desktop is never touched.
-# Usage: tests/run.sh [-j JOBS] [lint] [plugin] [tasks] [attention] [status] [tray] [shell] [popups] [keys] [rescue] [uninstall] [screenshots]
+# Usage: tests/run.sh [-j JOBS] [lint] [plugin] [tasks] [attention] [status] [vpn] [tray] [shell] [popups] [keys] [rescue] [uninstall] [screenshots]
 #   No test named: all but screenshots. Each test has its own session, so several run at once:
 #   JOBS of them (4 by default, at most half the processors; -j 1 runs one after the other).
 # Screenshots and logs are kept in tests/.out/<test>/.
@@ -31,7 +31,7 @@ fi
 failed=0
 all=0
 # The longest first, so that the others fill the time they take
-[ $# -gt 0 ] || { all=1; set -- shell status tray rescue popups attention keys tasks plugin lint uninstall; }
+[ $# -gt 0 ] || { all=1; set -- shell status tray rescue popups attention keys tasks vpn plugin lint uninstall; }
 for test in "$@"; do
     if [ ! -x "$TESTS/$test/run.sh" ]; then
         echo "Unknown test: $test. Available: $(cd "$TESTS" && ls -d */run.sh | sed 's#/run.sh##' | tr '\n' ' ')" >&2

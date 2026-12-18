@@ -34,7 +34,21 @@ Item {
     property bool powerMenuOpen: false
     property bool awakeMenuOpen: false
     property bool dndMenuOpen: false
-    property var vpnConnections: []
+    // NetworkManager's connections, then Cisco's client, which runs its own tunnel
+    property var nmVpnConnections: []
+    readonly property var vpnConnections: {
+        var list = nmVpnConnections.slice()
+        if (cisco.available) {
+            list.push({
+                name: cisco.product,
+                type: "cisco",
+                host: cisco.host,
+                state: cisco.state,
+                active: cisco.state === "connected"
+            })
+        }
+        return list
+    }
     readonly property bool hasVpn: vpnConnections.length > 0
     readonly property var activeVpn: {
         for (var i = 0; i < vpnConnections.length; i++) {
@@ -75,8 +89,30 @@ Item {
 
     function refreshVpn() {
         if (trayModel && trayModel.listVpnConnections) {
-            vpnConnections = trayModel.listVpnConnections()
+            nmVpnConnections = trayModel.listVpnConnections()
         }
+        cisco.refresh()
+    }
+
+    Kromish.CiscoVpn { id: cisco }
+    // Cisco's window connects on its own, after the password: follow it while the panel is open
+    Timer {
+        interval: 3000
+        repeat: true
+        running: qsRoot.shown && cisco.available
+        onTriggered: cisco.refresh()
+    }
+
+    function ciscoSubtitle(entry) {
+        var words = {
+            connected: i18n("Connected"),
+            disconnected: i18n("Disconnected"),
+            connecting: i18n("Connecting…"),
+            disconnecting: i18n("Disconnecting…")
+        }
+        var text = words[entry.state] || ""
+        if (entry.host) text = text ? text + " · " + entry.host : entry.host
+        return text
     }
 
     function refreshCastDevices() {
@@ -1359,12 +1395,27 @@ Item {
                         icon: "lock"
                         iconColor: modelData.active ? Kromish.Theme.primary : Kromish.Theme.textSecondary
                         title: modelData.name || "VPN"
-                        subtitle: (modelData.active ? i18n("Connected") : i18n("Disconnected")) + " (" + (modelData.type || "vpn") + ")"
+                        readonly property bool isCisco: modelData.type === "cisco"
+                        // Cisco's tunnel can be stopped while it is still being set up
+                        readonly property bool stoppable: modelData.active || (isCisco && modelData.state === "connecting")
+                        subtitle: isCisco ? qsRoot.ciscoSubtitle(modelData)
+                                          : (modelData.active ? i18n("Connected") : i18n("Disconnected")) + " (" + (modelData.type || "vpn") + ")"
                         subtitleColor: modelData.active ? Kromish.Theme.primary : Kromish.Theme.textMuted
-                        trailing: modelData.active ? i18n("Disconnect") : i18n("Connect")
-                        trailingColor: modelData.active ? Kromish.Theme.danger : Kromish.Theme.primary
+                        trailing: isCisco && modelData.state === "disconnecting" ? "" : (stoppable ? i18n("Disconnect") : i18n("Connect"))
+                        trailingColor: stoppable ? Kromish.Theme.danger : Kromish.Theme.primary
                         selected: modelData.active
                         onClicked: {
+                            if (isCisco) {
+                                if (modelData.state === "disconnecting") return
+                                if (stoppable) {
+                                    cisco.disconnectTunnel()
+                                } else {
+                                    // Cisco's own window asks for the password
+                                    cisco.openClient()
+                                    qsRoot.closeRequested()
+                                }
+                                return
+                            }
                             if (qsRoot.trayModel && qsRoot.trayModel.toggleVpn) {
                                 qsRoot.trayModel.toggleVpn(modelData.name, !modelData.active, modelData.type)
                                 vpnRefreshTimer.restart()

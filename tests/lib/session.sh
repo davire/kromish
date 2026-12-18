@@ -30,6 +30,7 @@ if [ "${1:-}" != "--inside" ]; then
         XDG_RUNTIME_DIR="$SESSION/runtime" XDG_CONFIG_HOME="$SESSION/config" \
         XDG_CONFIG_DIRS=/etc/xdg \
         XDG_DATA_HOME="$SESSION/data" XDG_CACHE_HOME="$SESSION/cache" XDG_STATE_HOME="$SESSION/state" \
+        KROMISH_CISCO_DIR="$SESSION/cisco" \
         XDG_CURRENT_DESKTOP=KDE KWIN_WAYLAND_NO_PERMISSION_CHECKS=1 \
         QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 \
         QT_LOGGING_RULES='kwin_scripting.debug=true;js.debug=true' QML_IMPORT_PATH="$KROMISH_QML" \

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Fake command-line client of Cisco AnyConnect. Its state is the file "state" beside bin/,
+# and every call is written to "calls".
+dir="$(dirname "$0")/.."
+echo "$*" >> "$dir/calls"
+state="$(cat "$dir/state" 2>/dev/null || echo Disconnected)"
+case "${1:-}" in
+    state)
+        # As the real one: the state several times, a notice, then its prompt
+        printf 'Cisco AnyConnect Secure Mobility Client (version 4.10).\n\n'
+        printf '  >> state: %s\n  >> state: %s\n  >> notice: Ready to connect.\nVPN> ' "$state" "$state"
+        ;;
+    disconnect)
+        sleep 0.5
+        echo Disconnected > "$dir/state"
+        printf '  >> state: Disconnecting\n  >> state: Disconnected\nVPN> '
+        ;;
+esac

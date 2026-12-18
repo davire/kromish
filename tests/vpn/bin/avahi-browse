@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake avahi-browse: finds nothing, but shows the cast tile on every machine, so the tiles stay in place.
+exit 0

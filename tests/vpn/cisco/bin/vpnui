@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Fake window of Cisco AnyConnect: only says it was opened.
+echo "window" >> "$(dirname "$0")/../calls"
