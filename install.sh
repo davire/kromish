@@ -2,42 +2,50 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$REPO_DIR/scripts/paths.sh"
 
-echo "==> Building & installing ChromeOS Tray QML plugin..."
-mkdir -p "$HOME/.local/lib/qml"
-cmake -S "$REPO_DIR/plugins/kromish-tray" -B "$REPO_DIR/plugins/kromish-tray/build" -G Ninja -DCMAKE_INSTALL_PREFIX="$HOME/.local/lib/qml" >/dev/null
+echo "==> Building & installing the Kromish QML plugin..."
+mkdir -p "$QML_DIR"
+cmake -S "$REPO_DIR/plugins/kromish-tray" -B "$REPO_DIR/plugins/kromish-tray/build" -G Ninja -DCMAKE_INSTALL_PREFIX="$QML_DIR" -Wno-dev >/dev/null
 cmake --build "$REPO_DIR/plugins/kromish-tray/build" >/dev/null
 cmake --install "$REPO_DIR/plugins/kromish-tray/build" >/dev/null
 
-mkdir -p "$HOME/.config/environment.d"
-echo "QML_IMPORT_PATH=$HOME/.local/lib/qml" > "$HOME/.config/environment.d/chromeos-qml.conf"
-systemctl --user set-environment QML_IMPORT_PATH="$HOME/.local/lib/qml" || true
+# Plasma finds the plugin through QML_IMPORT_PATH, completed rather than replaced
+mkdir -p "$(dirname "$ENVIRONMENT_FILE")"
+rm -f "$OLD_ENVIRONMENT_FILE"
+echo "QML_IMPORT_PATH=$QML_DIR\${QML_IMPORT_PATH:+:\$QML_IMPORT_PATH}" > "$ENVIRONMENT_FILE"
+current="$(systemctl --user show-environment 2>/dev/null | sed -n 's/^QML_IMPORT_PATH=//p' || true)"
+case ":$current:" in
+    *":$QML_DIR:"*) ;;
+    *) systemctl --user set-environment QML_IMPORT_PATH="$QML_DIR${current:+:$current}" 2>/dev/null || true ;;
+esac
 
 echo "==> Installing Kromish Light & Dark Color Schemes..."
-mkdir -p "$HOME/.local/share/color-schemes"
-cp -f "$REPO_DIR/color-schemes/KromishLight.colors" "$HOME/.local/share/color-schemes/"
-cp -f "$REPO_DIR/color-schemes/KromishDark.colors" "$HOME/.local/share/color-schemes/"
+mkdir -p "$DATA/color-schemes"
+for scheme in "${COLOR_SCHEMES[@]}"; do cp -f "$REPO_DIR/color-schemes/$scheme.colors" "$DATA/color-schemes/"; done
 
 echo "==> Installing Kromish-Light & Kromish-Dark Plasma Desktop Themes..."
-mkdir -p "$HOME/.local/share/plasma/desktoptheme"
-rm -rf "$HOME/.local/share/plasma/desktoptheme/Kromish-Light" "$HOME/.local/share/plasma/desktoptheme/Kromish-Dark"
-cp -r "$REPO_DIR/plasma/desktoptheme/Kromish-Light" "$HOME/.local/share/plasma/desktoptheme/"
-cp -r "$REPO_DIR/plasma/desktoptheme/Kromish-Dark" "$HOME/.local/share/plasma/desktoptheme/"
-rm -f "$HOME/.cache/plasma_theme_Kromish-Light.kcache" "$HOME/.cache/plasma_theme_Kromish-Dark.kcache" "$HOME/.cache/ksvg-elements"
+mkdir -p "$DATA/plasma/desktoptheme"
+for theme in "${DESKTOP_THEMES[@]}"; do
+    rm -rf "$DATA/plasma/desktoptheme/$theme"
+    cp -r "$REPO_DIR/plasma/desktoptheme/$theme" "$DATA/plasma/desktoptheme/"
+    rm -f "$CACHE/plasma_theme_$theme.kcache"
+done
+rm -f "$CACHE/ksvg-elements"
 
-echo "==> Installing ChromeOS Look and Feel..."
-mkdir -p "$HOME/.local/share/plasma/look-and-feel"
-rm -rf "$HOME/.local/share/plasma/look-and-feel/org.kromish.light"
-cp -r "$REPO_DIR/plasma/look-and-feel/org.kromish.light" "$HOME/.local/share/plasma/look-and-feel/"
+echo "==> Installing the Kromish Look and Feel..."
+mkdir -p "$DATA/plasma/look-and-feel"
+rm -rf "$DATA/plasma/look-and-feel/$LOOK_AND_FEEL"
+cp -r "$REPO_DIR/plasma/look-and-feel/$LOOK_AND_FEEL" "$DATA/plasma/look-and-feel/"
 
-echo "==> Installing Kromish-Icons Material You Icon Pack..."
-mkdir -p "$HOME/.local/share/icons"
-rm -rf "$HOME/.local/share/icons/Kromish-Icons"
-cp -r "$REPO_DIR/icons/Kromish-Icons" "$HOME/.local/share/icons/"
+echo "==> Installing the Kromish icons..."
+mkdir -p "$DATA/icons"
+rm -rf "$DATA/icons/$ICON_THEME"
+cp -r "$REPO_DIR/icons/$ICON_THEME" "$DATA/icons/"
 
 echo "==> Installing the check for Plasma updates..."
-mkdir -p "$HOME/.config/autostart"
-cat > "$HOME/.config/autostart/kromish-check-versions.desktop" <<EOF
+mkdir -p "$(dirname "$AUTOSTART_FILE")"
+cat > "$AUTOSTART_FILE" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Kromish: check for Plasma updates
@@ -58,14 +66,11 @@ install_applet() {
     fi
 }
 
-install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.launcher" "org.kromish.launcher"
-install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.activities" "org.kromish.activities"
-install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.statusarea" "org.kromish.statusarea"
-install_applet "$REPO_DIR/plasma/plasmoids/org.kromish.tasks" "org.kromish.tasks"
+for plasmoid in "${PLASMOIDS[@]}"; do install_applet "$REPO_DIR/plasma/plasmoids/$plasmoid" "$plasmoid"; done
 
 if [ -d "$REPO_DIR/po" ]; then
     echo "==> Installing translations..."
-    LOCALE_BASE="${XDG_DATA_HOME:-$HOME/.local/share}/locale"
+    LOCALE_BASE="$DATA/locale"
     for lang_dir in "$REPO_DIR/po"/*; do
         [ -d "$lang_dir" ] || continue
         lang="$(basename "$lang_dir")"
@@ -83,6 +88,12 @@ if [ -d "$REPO_DIR/po" ]; then
 fi
 
 if [[ "${1:-}" == "--apply" ]]; then
+    backup="$STATE/kromish/before-apply-$(date +%Y%m%d-%H%M%S)"
+    echo "==> Saving your Plasma configuration in $backup..."
+    mkdir -p "$backup"
+    for file in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc kdeglobals plasmarc breezerc kwinrc; do
+        [ -e "$CONFIG/$file" ] && cp -a "$CONFIG/$file" "$backup/"
+    done
     echo "==> Applying Kromish Light theme & layout..."
     plasma-apply-colorscheme KromishLight || true
     plasma-apply-desktoptheme Kromish-Light || true
@@ -98,7 +109,7 @@ if [[ "${1:-}" == "--apply" ]]; then
 else
     echo ""
     echo "Installation complete!"
-    echo "To apply the full ChromeOS look & feel (including the Kromish Shelf layout), run:"
+    echo "To apply the full Kromish look & feel (including the Kromish Shelf layout), run:"
     echo "  $0 --apply"
     echo "Or apply individually in KDE System Settings (Appearance & Colors -> Kromish Light)."
 fi

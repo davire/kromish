@@ -7,7 +7,7 @@
             }
         ],
         "Category": "",
-        "Description": "ChromeOS Material You Light Look and Feel",
+        "Description": "Kromish shelf and themes, inspired by ChromeOS",
         "EnabledByDefault": true,
         "Id": "org.kromish.light",
         "License": "GPL-3.0+",

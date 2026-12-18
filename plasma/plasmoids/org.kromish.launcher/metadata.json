@@ -7,7 +7,7 @@
             }
         ],
         "Category": "Application Launchers",
-        "Description": "ChromeOS Material You Application Launcher",
+        "Description": "Application launcher of the Kromish shelf",
         "EnabledByDefault": true,
         "FormFactors": [
             "desktop"

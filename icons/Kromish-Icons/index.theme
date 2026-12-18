@@ -1,6 +1,6 @@
 [Icon Theme]
 Name=Kromish-Icons
-Comment=ChromeOS Material You Rounded Icons for KDE Plasma 6
+Comment=Rounded icons of Kromish for KDE Plasma 6
 Inherits=breeze,hicolor
 Directories=scalable/places,scalable/apps,scalable/mimetypes
 

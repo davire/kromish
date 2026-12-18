@@ -1,13 +1,13 @@
 # Kromish
 
-A ChromeOS **Material You** look-and-feel, floating Shelf, launcher, taskbar, and status area for **KDE Plasma 6** (Wayland).
+A look and feel **inspired by ChromeOS** for **KDE Plasma 6** (Wayland): Material-style themes, a floating shelf, a launcher, a taskbar and a status area.
 
 ![Kromish Desktop and Quick Settings](docs/screenshots/desktop-light.png)
 
 ## Features
 
-- **Material You Light & Dark Themes** (`KromishLight` / `KromishDark`) with live **Monet** dynamic accent color extracted from your wallpaper (or KDE `AccentColor`), plus flat ChromeOS-style Breeze window borders.
-- **Floating ChromeOS Shelf** (`org.kromish.light`) with a centered custom taskbar, launcher on the left, and status pills on the right.
+- **Material-style Light & Dark Themes** (`KromishLight` / `KromishDark`) with live **Monet** dynamic accent color extracted from your wallpaper (or KDE `AccentColor`), plus flat ChromeOS-style Breeze window borders.
+- **Floating Shelf** (`org.kromish.light`) with a centered custom taskbar, launcher on the left, and status pills on the right.
 - **Launcher (`org.kromish.launcher`)**:
   - Local **KRunner** search (`Milou`), recent documents (*Continue where you left off*), and a 5-column app grid with right-click pinning.
 - **Taskbar (`org.kromish.tasks`)**:
@@ -34,7 +34,7 @@ A ChromeOS **Material You** look-and-feel, floating Shelf, launcher, taskbar, an
 
 ### Prerequisites
 - KDE Plasma 6 (Wayland), Qt 6 (`Core`, `Gui`, `Widgets`, `DBus`, `Qml`, `Quick`)
-- `cmake`, `ninja-build`, `pkg-config`, `libdbusmenu-qt6-dev`
+- `cmake`, `ninja-build`, `pkg-config`, `libdbusmenu-qt6-dev`, `qt6-declarative-dev` (Debian and Ubuntu package names)
 - Optional: `pdftoppm` (PDF thumbnails in Tote), `tastenbrett` (keyboard map), `kdeconnect` (Phone Hub), `avahi-browse` (Cast discovery)
 
 ### Install
@@ -43,7 +43,8 @@ A ChromeOS **Material You** look-and-feel, floating Shelf, launcher, taskbar, an
 # Build the C++ QML plugin and install themes, icons, and plasmoids:
 ./install.sh
 
-# Apply the full Kromish Look & Feel and Shelf layout (backs up your Plasma panel config):
+# Apply the full Kromish Look & Feel and Shelf layout. Your Plasma configuration is saved first
+# in ~/.local/state/kromish/before-apply-<date>:
 ./install.sh --apply
 ```
 
@@ -60,6 +61,29 @@ If a Plasma update breaks the Shelf, restore the standard KDE panel anytime with
 ./rescue.sh --restore # return to Kromish
 ```
 
+### Uninstall
+
+```bash
+./uninstall.sh
+```
+
+It puts the standard KDE panel back, switches to Breeze where Kromish themes are in use, and removes
+every installed file. Your Plasma settings are kept.
+
+## Compatibility
+
+Kromish uses some private modules of Plasma, which may change from one version to the next.
+
+| Tested with | Version |
+| --- | --- |
+| KDE Plasma | 6.8.4 |
+| Qt | 6.12 |
+| KDE Frameworks | 6.32 |
+| Distribution | KDE neon (Ubuntu 24.04 base) |
+
+After a Plasma or Qt update, run `./tests/run.sh` first: it rebuilds the plugin and tests it against the
+new version without touching your desktop. A check at login offers to do it when it notices an update.
+
 ## Testing
 
 The test suite runs in isolated virtual Wayland sessions (`kwin_wayland --virtual`) without touching your desktop:
@@ -71,3 +95,9 @@ The test suite runs in isolated virtual Wayland sessions (`kwin_wayland --virtua
 ## License
 
 Kromish is licensed under the **GNU General Public License v3.0 or later** — see [LICENSE](LICENSE) for details.
+
+## Trademarks
+
+Kromish is an independent project. It is not affiliated with, endorsed by or sponsored by Google.
+ChromeOS, Chromebook, Material You and Google Cast are trademarks of Google LLC, used here only to
+describe what Kromish is inspired by or works with.

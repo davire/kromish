@@ -7,7 +7,7 @@
             }
         ],
         "Category": "Windows and Tasks",
-        "Description": "ChromeOS Material You Activity Switcher",
+        "Description": "Activity switcher of the Kromish shelf",
         "EnabledByDefault": true,
         "FormFactors": [
             "desktop"

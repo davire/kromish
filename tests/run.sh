@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Kromish tests in isolated virtual sessions: the user's desktop is never touched.
-# Usage: tests/run.sh [lint] [plugin] [tasks] [attention] [status] [tray] [shell] [keys] [rescue] [screenshots]   (no argument: all but screenshots)
+# Usage: tests/run.sh [lint] [plugin] [tasks] [attention] [status] [tray] [shell] [keys] [rescue] [uninstall] [screenshots]   (no argument: all but screenshots)
 # Screenshots and logs are kept in tests/.out/<test>/.
 set -euo pipefail
 
@@ -20,7 +20,7 @@ cmake --install "$TESTS/.build/plugin" >/dev/null
 
 failed=0
 all=0
-[ $# -gt 0 ] || { all=1; set -- lint plugin tasks attention status tray shell keys rescue; }
+[ $# -gt 0 ] || { all=1; set -- lint plugin tasks attention status tray shell keys rescue uninstall; }
 for test in "$@"; do
     echo "==> $test"
     export KROMISH_OUT="$TESTS/.out/$test"
