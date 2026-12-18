@@ -7,6 +7,8 @@ cp -r "$KROMISH_REPO"/plasma/{plasmoids,desktoptheme,look-and-feel} "$PLASMA/"
 cp "$KROMISH_REPO"/color-schemes/* "$XDG_DATA_HOME/color-schemes/"
 cp -r "$KROMISH_REPO/icons/Kromish-Icons" "$XDG_DATA_HOME/icons/"
 kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage org.kromish.light
+kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kromish.light # as install.sh does
+kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.kromish.dark
 kwriteconfig6 --file kdeglobals --group General --key ColorScheme KromishLight
 kwriteconfig6 --file kdeglobals --group Icons --key Theme Kromish-Icons
 kwriteconfig6 --file plasmarc --group Theme --key name Kromish-Light

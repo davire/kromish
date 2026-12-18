@@ -10,12 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Volume of each application, and a button to turn the microphone off.
 - A screen dimmed by the system, as an idle one, is pointed out with a button to restore it.
 - Hibernation in the power menu, where the computer allows it.
+- A Kromish Dark global theme, and a Kromish splash screen when the session starts.
 
 ### Changed
 - Power profiles come from Plasma: they follow changes made elsewhere, and say which application holds one or why performance is reduced. The panel no longer waits for `powerprofilesctl` when it starts.
 - The Wi-Fi list comes from Plasma's network module: a new secured network asks for its password in place, and each network shows whether it is connecting, saved or out of range.
 
 ### Fixed
+- The dark theme switch goes back to the light theme: it now uses KDE's own switch, between Kromish Light and Kromish Dark.
 - The activity switcher closes when the shelf is clicked, like the other popups.
 
 ## [0.1.0] - 2026-12-18

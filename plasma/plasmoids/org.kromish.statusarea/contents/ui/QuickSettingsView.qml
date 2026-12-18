@@ -1092,12 +1092,8 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        var toDark = !Brightness.DarkModeControl.darkMode
-                        var scheme = toDark ? "KromishDark" : "KromishLight"
-                        var theme = toDark ? "Kromish-Dark" : "Kromish-Light"
-                        qsRoot.runCommand("plasma-apply-colorscheme " + scheme + " && plasma-apply-desktoptheme " + theme)
-                    }
+                    // KDE's own switch, between the light and the dark look-and-feel paired in kdeglobals
+                    onClicked: Brightness.DarkModeControl.darkMode = !Brightness.DarkModeControl.darkMode
                 }
             }
         }

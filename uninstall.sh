@@ -20,8 +20,14 @@ echo "==> Switching back to Breeze where Kromish themes are in use..."
 uses "$CONFIG/kdeglobals" '^ColorScheme=Kromish' && { plasma-apply-colorscheme BreezeLight || true; }
 uses "$CONFIG/plasmarc" '^name=Kromish' && { plasma-apply-desktoptheme default || true; }
 uses "$CONFIG/kdeglobals" "^Theme=$ICON_THEME" && { kwriteconfig6 --file kdeglobals --group Icons --key Theme breeze || true; }
-uses "$CONFIG/kdeglobals" "^LookAndFeelPackage=$LOOK_AND_FEEL" && \
+uses "$CONFIG/kdeglobals" "^LookAndFeelPackage=org\.kromish\." && \
     { kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage org.kde.breeze.desktop || true; }
+# KDE's dark mode switch back to its own pair
+for key in DefaultLightLookAndFeel DefaultDarkLookAndFeel; do
+    uses "$CONFIG/kdeglobals" "^$key=org\.kromish\." && { kwriteconfig6 --file kdeglobals --group KDE --key "$key" --delete || true; }
+done
+uses "$CONFIG/ksplashrc" '^Theme=org\.kromish\.' && \
+    { kwriteconfig6 --file ksplashrc --group KSplash --key Theme org.kde.breeze.desktop || true; }
 
 echo "==> Removing the widgets..."
 for plasmoid in "${PLASMOIDS[@]}"; do
@@ -35,7 +41,8 @@ for theme in "${DESKTOP_THEMES[@]}"; do
     rm -f "$CACHE/plasma_theme_$theme.kcache"
 done
 for scheme in "${COLOR_SCHEMES[@]}"; do rm -f "$DATA/color-schemes/$scheme.colors"; done
-rm -rf "$DATA/plasma/look-and-feel/$LOOK_AND_FEEL" "$DATA/icons/$ICON_THEME" "$QML_DIR/org/kromish"
+for package in "${LOOK_AND_FEELS[@]}"; do rm -rf "$DATA/plasma/look-and-feel/$package"; done
+rm -rf "$DATA/icons/$ICON_THEME" "$QML_DIR/org/kromish"
 rm -f "$DATA"/locale/*/LC_MESSAGES/plasma_applet_org.kromish.*.mo
 rm -f "$AUTOSTART_FILE" "$ENVIRONMENT_FILE" "$OLD_ENVIRONMENT_FILE"
 

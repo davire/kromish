@@ -18,7 +18,10 @@ Review this document at each development cycle to catch regressions, broken beha
 
 ## 2. Global Look & Feel, Colors & Icons
 - **Material You Light & Dark Themes**:
-  - `KromishLight` / `Kromish-Light` and `KromishDark` / `Kromish-Dark` (toggled via Quick Settings *Écran → Thème sombre*).
+  - `KromishLight` / `Kromish-Light` and `KromishDark` / `Kromish-Dark`, each in a global theme: **Kromish Light** (`org.kromish.light`) and **Kromish Dark** (`org.kromish.dark`).
+  - The *Display → Dark theme* switch is KDE's own (`DarkModeControl`): `install.sh` pairs the two global themes as `DefaultLightLookAndFeel` / `DefaultDarkLookAndFeel` in `kdeglobals`, so the switch, System Settings and the automatic day/night change agree.
+  - **Splash screen**: "Kromish" and a progress bar, in the colours of the scheme in use (read from Qt's palette: Kirigami keeps its defaults in `ksplashqml`). Shared by both global themes.
+  - Window decoration, application style, pointers and sounds stay KDE's (Breeze, set without borders or outline): drawing our own would copy ChromeOS's art or bring a dependency.
   - Dynamic **Material You / Monet** accent color extracted from the active desktop wallpaper (or KDE `AccentColor` in `kdeglobals`), updating pills, tiles, sliders, and calendar highlights live.
   - Colours are named by role in the plugin's `Theme`; texts keep a contrast of at least 4.5:1 in both themes.
 - **Icon Pack (`Kromish-Icons`)**:

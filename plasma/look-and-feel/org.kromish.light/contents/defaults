@@ -29,3 +29,10 @@ OutlineIntensity=OutlineOff
 DrawBackgroundGradient=false
 DrawBorderOnMaximizedWindows=false
 DrawSizeGrip=false
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[ksplashrc][KSplash]
+Engine=KSplashQML
+Theme=org.kromish.light

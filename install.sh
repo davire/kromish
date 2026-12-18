@@ -35,8 +35,10 @@ rm -f "$CACHE/ksvg-elements"
 
 echo "==> Installing the Kromish Look and Feel..."
 mkdir -p "$DATA/plasma/look-and-feel"
-rm -rf "$DATA/plasma/look-and-feel/$LOOK_AND_FEEL"
-cp -r "$REPO_DIR/plasma/look-and-feel/$LOOK_AND_FEEL" "$DATA/plasma/look-and-feel/"
+for package in "${LOOK_AND_FEELS[@]}"; do
+    rm -rf "$DATA/plasma/look-and-feel/$package"
+    cp -r "$REPO_DIR/plasma/look-and-feel/$package" "$DATA/plasma/look-and-feel/"
+done
 
 echo "==> Installing the Kromish icons..."
 mkdir -p "$DATA/icons"
@@ -87,11 +89,17 @@ if [ -d "$REPO_DIR/po" ]; then
     done
 fi
 
+# KDE's dark mode switch moves between a light and a dark look-and-feel: Kromish's ones while Kromish is in use
+if [[ "${1:-}" == "--apply" ]] || grep -q '^LookAndFeelPackage=org\.kromish\.' "$CONFIG/kdeglobals" 2>/dev/null; then
+    kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.kromish.light || true
+    kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.kromish.dark || true
+fi
+
 if [[ "${1:-}" == "--apply" ]]; then
     backup="$STATE/kromish/before-apply-$(date +%Y%m%d-%H%M%S)"
     echo "==> Saving your Plasma configuration in $backup..."
     mkdir -p "$backup"
-    for file in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc kdeglobals plasmarc breezerc kwinrc; do
+    for file in plasma-org.kde.plasma.desktop-appletsrc plasmashellrc kdeglobals plasmarc breezerc kwinrc ksplashrc; do
         [ -e "$CONFIG/$file" ] && cp -a "$CONFIG/$file" "$backup/"
     done
     echo "==> Applying Kromish Light theme & layout..."

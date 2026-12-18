@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "David Virebayre"
+            }
+        ],
+        "Category": "",
+        "Description": "Kromish shelf and dark themes, inspired by ChromeOS",
+        "EnabledByDefault": true,
+        "Id": "org.kromish.dark",
+        "License": "GPL-3.0+",
+        "Name": "Kromish Dark",
+        "Version": "0.1.0",
+        "Website": "https://github.com/davire/kromish",
+        "BugReportUrl": "https://github.com/davire/kromish/issues"
+    }
+}

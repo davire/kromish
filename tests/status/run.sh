@@ -162,6 +162,19 @@ shot undimmed
 check "The built-in screen dimmed by the system is restored" grep -q '^DIMMING eDP-1 100' "$KROMISH_SESSION/kscreen-doctor.log"
 check "Only that screen" eval '! grep -q "DP-2" "$KROMISH_SESSION/kscreen-doctor.log"'
 input key:1 sleep:0.8
+# --- Dark theme, through KDE's own switch between the paired look-and-feel
+look() { kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage; }
+input move:1533,868 click sleep:1.5 move:1553,690 click sleep:1.5 move:1483,511 click sleep:4 move:800,300 sleep:0.4
+shot theme_dark
+check "The dark theme switch goes to Kromish Dark" eval '[ "$(look)" = org.kromish.dark ] || { echo "  active: $(look)"; false; }'
+check "In dark colours" python3 "$KROMISH_TESTS/lib/tone.py" "$KROMISH_OUT/theme_dark.png" 1250,850 dark
+check "The shelf stays in place" grep -q '^plugin=org.kromish.statusarea' "$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc"
+input move:1483,512 click sleep:4 move:800,300 sleep:0.4
+shot theme_light
+check "And back to Kromish Light" eval '[ "$(look)" = org.kromish.light ] || { echo "  active: $(look)"; false; }'
+check "In light colours" python3 "$KROMISH_TESTS/lib/tone.py" "$KROMISH_OUT/theme_light.png" 1250,850 light
+input key:1 sleep:0.8
+
 # --- Power profiles, from PowerDevil
 input move:1533,868 click sleep:1.5 move:1511,735 click sleep:0.8 move:800,300 sleep:0.3
 shot power_chosen
@@ -174,6 +187,7 @@ check "An application holding a profile is named" python3 "$KROMISH_TESTS/lib/ch
 input key:1 sleep:0.8
 
 kill $POWER
+
 
 check "No QML error in the shell" eval '! grep -E "org\.kromish.*(TypeError|ReferenceError|is not|Cannot)" "$KROMISH_OUT/plasmashell.log"'
 echo "DONE"

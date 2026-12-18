@@ -10,7 +10,8 @@ QML_DIR="${KROMISH_QML_DIR:-$HOME/.local/lib/qml}"
 PLASMOIDS=(org.kromish.launcher org.kromish.activities org.kromish.statusarea org.kromish.tasks)
 DESKTOP_THEMES=(Kromish-Light Kromish-Dark)
 COLOR_SCHEMES=(KromishLight KromishDark)
-LOOK_AND_FEEL=org.kromish.light
+LOOK_AND_FEEL=org.kromish.light # applied by --apply
+LOOK_AND_FEELS=(org.kromish.light org.kromish.dark) # KDE's dark mode switches between them
 ICON_THEME=Kromish-Icons
 
 ENVIRONMENT_FILE="$CONFIG/environment.d/kromish-qml.conf"
