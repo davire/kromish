@@ -1,0 +1,12 @@
+[Unit]
+Description=ydotoold input automation daemon (for Kromish dictation on Wayland)
+
+[Service]
+Type=simple
+ExecStartPre=/bin/rm -f /tmp/.ydotool_socket
+ExecStart=/usr/bin/ydotoold
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

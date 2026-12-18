@@ -45,6 +45,22 @@ mkdir -p "$DATA/icons"
 rm -rf "$DATA/icons/$ICON_THEME"
 cp -r "$REPO_DIR/icons/$ICON_THEME" "$DATA/icons/"
 
+echo "==> Installing the Kromish dictation daemon..."
+mkdir -p "$DATA/kromish/dictation"
+rm -rf "$DATA/kromish/dictation/kromish_dictation"
+cp -r "$REPO_DIR/dictation/kromish_dictation" "$DATA/kromish/dictation/"
+install -m 755 "$REPO_DIR/dictation/kromish-dictationd" "$DATA/kromish/dictation/kromish-dictationd"
+mkdir -p "$CONFIG/systemd/user"
+cp -f "$REPO_DIR/dictation/kromish-dictation.service" "$CONFIG/systemd/user/kromish-dictation.service"
+if command -v ydotoold >/dev/null 2>&1; then
+    cp -f "$REPO_DIR/dictation/ydotoold.service" "$CONFIG/systemd/user/ydotoold.service"
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl --user enable --now ydotoold.service 2>/dev/null || true
+else
+    systemctl --user daemon-reload 2>/dev/null || true
+    echo "    Note: 'ydotool' and 'ydotoold' are required for Wayland dictation typing on KWin 6 (falling back to wl-copy)."
+fi
+
 echo "==> Installing the check for Plasma updates..."
 mkdir -p "$(dirname "$AUTOSTART_FILE")"
 cat > "$AUTOSTART_FILE" <<EOF

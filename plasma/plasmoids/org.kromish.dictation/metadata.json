@@ -1,0 +1,24 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "David Virebayre"
+            }
+        ],
+        "Category": "Accessibility",
+        "Description": "Hardware-adaptive EN/FR dictation widget with Frenglish tech glossary support",
+        "EnabledByDefault": true,
+        "FormFactors": [
+            "desktop"
+        ],
+        "Icon": "audio-input-microphone",
+        "Id": "org.kromish.dictation",
+        "License": "GPL-3.0+",
+        "Name": "Kromish Dictation",
+        "Version": "0.1.0",
+        "Website": "https://github.com/davire/kromish",
+        "BugReportUrl": "https://github.com/davire/kromish/issues"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

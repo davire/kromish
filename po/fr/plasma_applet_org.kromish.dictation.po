@@ -1,0 +1,227 @@
+# French translations for Kromish Dictation.
+# Copyright (C) 2026 Kromish
+# This file is distributed under the same license as the Kromish package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Kromish\n"
+"Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
+"POT-Creation-Date: 2026-12-18 23:34+0100\n"
+"PO-Revision-Date: 2026-12-18 21:20+0100\n"
+"Last-Translator: Kromish\n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/config/config.qml
+#, no-javascript-format
+msgid "General"
+msgstr "Général"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Add"
+msgstr "Ajouter"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Add technical term…"
+msgstr "Ajouter un terme technique…"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Auto"
+msgstr "Auto"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Auto-type OFF"
+msgstr "Saisie auto DÉSACTIVÉE"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Auto-type ON"
+msgstr "Saisie auto ACTIVÉE"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "CUDA unavailable — reboot required"
+msgstr "CUDA indisponible — redémarrage requis"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Dictation"
+msgstr "Dictée"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Download & install"
+msgstr "Télécharger et installer"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Download & install (%1)"
+msgstr "Télécharger et installer (%1)"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Downloading…"
+msgstr "Téléchargement…"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Edit JSON"
+msgstr "Modifier le JSON"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Engine not installed"
+msgstr "Moteur non installé"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "Finishing…"
+msgstr "Fin en cours…"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Injection: %1"
+msgstr "Injection : %1"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Listening"
+msgstr "Écoute"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Local daemon offline"
+msgstr "Démon local hors ligne"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "No engine selected"
+msgstr "Aucun moteur sélectionné"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "No microphone tool"
+msgstr "Aucun outil micro"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Not installed"
+msgstr "Non installé"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Offline"
+msgstr "Hors ligne"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Ready"
+msgstr "Prêt"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Setup needed"
+msgstr "Configuration requise"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Start daemon"
+msgstr "Démarrer le démon"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Start dictation"
+msgstr "Démarrer la dictée"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Start kromish-dictationd to enable PipeWire capture and tier detection."
+msgstr ""
+"Démarrez kromish-dictationd pour activer la capture PipeWire et la détection "
+"du palier."
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Starting engine…"
+msgstr "Démarrage du moteur…"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Starting…"
+msgstr "Démarrage…"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Stop dictation"
+msgstr "Arrêter la dictée"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Tech glossary (%1 terms)"
+msgstr "Glossaire tech (%1 termes)"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "Tier %1 · %2"
+msgstr "Palier %1 · %2"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "no mic"
+msgstr "aucun micro"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the active language badge (FR / EN) on the shelf"
+msgstr "Afficher le badge de langue active (FR / EN) sur l'étagère"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Start the dictation daemon automatically when the widget loads"
+msgstr "Démarrer automatiquement le démon de dictée au chargement du widget"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "Daemon offline"
+msgstr "Démon hors ligne"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "Dictation (%1)"
+msgstr "Dictée (%1)"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "Engine not installed · %1"
+msgstr "Moteur non installé · %1"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "Error"
+msgstr "Erreur"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "Listening…"
+msgstr "Écoute…"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "No engine"
+msgstr "Aucun moteur"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
+#, no-javascript-format
+msgid "Starting engine… (first run may download weights)"
+msgstr "Démarrage du moteur… (le 1er lancement peut télécharger le modèle)"

@@ -42,7 +42,9 @@ for theme in "${DESKTOP_THEMES[@]}"; do
 done
 for scheme in "${COLOR_SCHEMES[@]}"; do rm -f "$DATA/color-schemes/$scheme.colors"; done
 for package in "${LOOK_AND_FEELS[@]}"; do rm -rf "$DATA/plasma/look-and-feel/$package"; done
-rm -rf "$DATA/icons/$ICON_THEME" "$QML_DIR/org/kromish"
+systemctl --user disable --now ydotoold.service 2>/dev/null || true
+rm -rf "$DATA/icons/$ICON_THEME" "$QML_DIR/org/kromish" "$DATA/kromish/dictation"
+rm -f "$CONFIG/systemd/user/kromish-dictation.service" "$CONFIG/systemd/user/ydotoold.service"
 rm -f "$DATA"/locale/*/LC_MESSAGES/plasma_applet_org.kromish.*.mo
 rm -f "$AUTOSTART_FILE" "$ENVIRONMENT_FILE" "$OLD_ENVIRONMENT_FILE"
 

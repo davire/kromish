@@ -6,7 +6,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_INSTALL_RPATH "$ORIGIN")
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus Qml Quick)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets DBus Network Qml Quick)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(DBUSMENU_QT6 REQUIRED IMPORTED_TARGET dbusmenu-qt6)
 
@@ -34,6 +34,8 @@ qt_add_qml_module(kromishtray
         inputhelper.cpp
         ciscovpn.h
         ciscovpn.cpp
+        dictationclient.h
+        dictationclient.cpp
     QML_FILES
         Theme.qml
 )
@@ -43,6 +45,7 @@ target_link_libraries(kromishtray PRIVATE
     Qt6::Gui
     Qt6::Widgets
     Qt6::DBus
+    Qt6::Network
     Qt6::Qml
     Qt6::Quick
     PkgConfig::DBUSMENU_QT6

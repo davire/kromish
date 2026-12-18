@@ -3,3 +3,5 @@ tests/.build/
 tests/.out/
 TODO.md
 DEVLOG.md
+__pycache__/
+*.pyc

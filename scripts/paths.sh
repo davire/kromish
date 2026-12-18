@@ -7,7 +7,7 @@ CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}"
 QML_DIR="${KROMISH_QML_DIR:-$HOME/.local/lib/qml}"
 
-PLASMOIDS=(org.kromish.launcher org.kromish.activities org.kromish.statusarea org.kromish.tasks)
+PLASMOIDS=(org.kromish.launcher org.kromish.activities org.kromish.dictation org.kromish.statusarea org.kromish.tasks)
 DESKTOP_THEMES=(Kromish-Light Kromish-Dark)
 COLOR_SCHEMES=(KromishLight KromishDark)
 LOOK_AND_FEEL=org.kromish.light # applied by --apply

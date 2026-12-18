@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Entry point for the Kromish EN/FR hardware-adaptive dictation daemon."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+
+SCRIPT_DIR = os.path.dirname(os.path.realpath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+from kromish_dictation.daemon import DictationDaemon, default_socket_path  # noqa: E402
+from kromish_dictation.engines import create_engine_registry  # noqa: E402
+from kromish_dictation.hardware import probe_hardware  # noqa: E402
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Kromish EN/FR dictation daemon")
+    parser.add_argument("--socket", default=default_socket_path(), help="Unix socket path")
+    parser.add_argument("--glossary", default=None, help="Path to dictation glossary JSON")
+    parser.add_argument(
+        "--probe",
+        action="store_true",
+        help="Print detected hardware, selected tier, and engine availability as JSON, then exit",
+    )
+    args = parser.parse_args()
+
+    if args.probe:
+        hw = probe_hardware()
+        engines = [e.status().to_dict() for e in create_engine_registry()]
+        print(json.dumps({"hardware": hw.to_dict(), "engines": engines}, indent=2, ensure_ascii=False))
+        return 0
+
+    daemon = DictationDaemon(socket_path=args.socket, glossary_path=args.glossary)
+    try:
+        asyncio.run(daemon.run())
+    except KeyboardInterrupt:
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

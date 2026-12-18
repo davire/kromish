@@ -31,7 +31,7 @@ fi
 failed=0
 all=0
 # The longest first, so that the others fill the time they take
-[ $# -gt 0 ] || { all=1; set -- shell status tray rescue popups attention keys tasks touch vpn plugin lint uninstall; }
+[ $# -gt 0 ] || { all=1; set -- shell status tray rescue popups attention keys tasks touch vpn plugin lint dictation uninstall; }
 for test in "$@"; do
     if [ ! -x "$TESTS/$test/run.sh" ]; then
         echo "Unknown test: $test. Available: $(cd "$TESTS" && ls -d */run.sh | sed 's#/run.sh##' | tr '\n' ' ')" >&2

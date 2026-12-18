@@ -1,0 +1,13 @@
+[Unit]
+Description=Kromish EN/FR Dictation Daemon
+After=pipewire.service wireplumber.service
+
+[Service]
+Type=simple
+ExecStart=%h/.local/share/kromish/dictation/kromish-dictationd
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=3
+
+[Install]
+WantedBy=default.target
