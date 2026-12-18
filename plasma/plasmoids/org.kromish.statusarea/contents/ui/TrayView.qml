@@ -108,6 +108,11 @@ Item {
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: Qt.PointingHandCursor
+                        // A finger has no right button: held still, it opens the menu
+                        onPressAndHold: function(mouse) {
+                            if (mouse.source !== Qt.MouseEventNotSynthesized) trayRoot.trayModel.contextMenu(index)
+                            else mouse.accepted = false
+                        }
                         onClicked: function(mouse) {
                             if (mouse.button === Qt.RightButton) {
                                 trayRoot.trayModel.contextMenu(index)

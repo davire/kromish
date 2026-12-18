@@ -213,9 +213,9 @@ Item {
 
                 Rectangle {
                     visible: charSearchInput.text.length > 0
-                    Layout.preferredWidth: 22
-                    Layout.preferredHeight: 22
-                    radius: 11
+                    Layout.preferredWidth: Kromish.Theme.hit(22)
+                    Layout.preferredHeight: Kromish.Theme.hit(22)
+                    radius: width / 2
                     color: clearCharMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                     Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                     MouseArea {

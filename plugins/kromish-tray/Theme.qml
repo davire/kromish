@@ -2,10 +2,18 @@ pragma Singleton
 
 import QtQuick
 
+import org.kde.kirigami as Kirigami
+
 // Every colour of the interface, named by role, for the light and dark themes.
 // The widgets set isDark from the Plasma theme, and the accent colours from the wallpaper.
 QtObject {
     property bool isDark: false
+
+    // In tablet mode, as KWin sets it, small buttons grow to the size of a finger
+    readonly property bool touch: Kirigami.Settings.tabletMode
+    function hit(size) {
+        return touch ? Math.max(size, 40) : size
+    }
 
     // Dynamic accent, as computed for the light theme
     property color accentSoft: "#A8C7FA"

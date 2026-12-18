@@ -150,6 +150,48 @@ Item {
     signal closeRequested()
     signal runCommand(string cmd)
 
+    // Back to the main page, as on a phone: a finger swiped right from the left edge of a subpage,
+    // or two fingers swiped right on a touchpad
+    MouseArea {
+        visible: qsRoot.subpage !== "main"
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: 20
+        z: 10
+        property real pressX: 0
+        onPressed: function(mouse) {
+            // The pointer clicks through: only a finger swipes from the edge
+            if (mouse.source === Qt.MouseEventNotSynthesized) mouse.accepted = false
+            else pressX = mouse.x
+        }
+        onPositionChanged: function(mouse) {
+            if (pressed && mouse.x - pressX > 60) qsRoot.subpage = "main"
+        }
+    }
+    WheelHandler {
+        id: backWheel
+        enabled: qsRoot.subpage !== "main"
+        orientation: Qt.Horizontal
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        target: null
+        property real moved: 0
+        onWheel: function(event) {
+            var delta = event.pixelDelta.x !== 0 ? event.pixelDelta.x : event.angleDelta.x / 4
+            moved += event.inverted ? delta : -delta // without natural scrolling, fingers moving right give a negative delta
+            backPause.restart()
+            if (moved > 120) {
+                moved = 0
+                qsRoot.subpage = "main"
+            }
+        }
+    }
+    Timer {
+        id: backPause
+        interval: 300
+        onTriggered: backWheel.moved = 0 // a pause ends the gesture
+    }
+
     // Backends
     PlasmaNM.EnabledConnections { id: nmEnabled }
     PlasmaNM.NetworkStatus {
@@ -397,8 +439,8 @@ Item {
             }
 
             Rectangle {
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 32
+                Layout.preferredWidth: Kromish.Theme.hit(28)
+                Layout.preferredHeight: Kromish.Theme.hit(32)
                 radius: 14
                 color: audioMoreMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                 ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: Kromish.Theme.textSecondary }
@@ -449,8 +491,8 @@ Item {
             }
 
             Rectangle {
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 32
+                Layout.preferredWidth: Kromish.Theme.hit(28)
+                Layout.preferredHeight: Kromish.Theme.hit(32)
                 radius: 14
                 color: dispMoreMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                 ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 16; color: Kromish.Theme.textSecondary }
@@ -877,7 +919,7 @@ Item {
                     Layout.fillWidth: true
                     Text { Layout.fillWidth: true; text: i18n("Available networks"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
                     Rectangle {
-                        Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
+                        Layout.preferredWidth: Kromish.Theme.hit(26); Layout.preferredHeight: Kromish.Theme.hit(26); radius: width / 2
                         color: wifiRefMouse.containsMouse ? Kromish.Theme.control : "transparent"
                         Text { anchors.centerIn: parent; text: "↻"; font.pixelSize: 13; color: Kromish.Theme.textSecondary }
                         MouseArea {

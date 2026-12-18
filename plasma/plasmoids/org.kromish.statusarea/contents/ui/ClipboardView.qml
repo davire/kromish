@@ -103,6 +103,8 @@ Item {
         anchors.fill: parent
         spacing: 10
 
+        SwipeWheel { list: clipList } // two fingers sideways on a touchpad
+
         // Header
         RowLayout {
             Layout.fillWidth: true
@@ -217,6 +219,7 @@ Item {
             highlightMoveDuration: 80
 
             delegate: Rectangle {
+                id: clipEntry
                 required property var model
                 required property int index
 
@@ -224,16 +227,25 @@ Item {
                 implicitHeight: Math.min(76, Math.max(46, entryText.implicitHeight + 20))
                 radius: 16
                 readonly property bool keyboardCurrent: ListView.isCurrentItem && clipRoot.activeFocus
-                color: keyboardCurrent ? Kromish.Theme.selection : (itemMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card)
+                color: keyboardCurrent ? Kromish.Theme.selection : (itemHover.hovered ? Kromish.Theme.control : Kromish.Theme.card)
                 border.width: index === 0 && !historyModel.starredOnly ? 1 : 0
                 border.color: Kromish.Theme.accent
 
-                MouseArea {
-                    id: itemMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
+                // Swiped sideways, the entry leaves the history, as with its ✕
+                readonly property alias swipe: entrySwipe
+                transform: entrySwipe.shift
+                opacity: entrySwipe.fade
+                SwipeHandler {
+                    id: entrySwipe
+                    onDismissed: if (clipEntry.model.uuid) historyModel.remove(clipEntry.model.uuid)
+                }
+                // Handlers, not a MouseArea: they share the press with the swipe
+                HoverHandler {
+                    id: itemHover
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: clipRoot.choose(model.uuid)
+                }
+                TapHandler {
+                    onTapped: clipRoot.choose(clipEntry.model.uuid)
                 }
 
                 RowLayout {
@@ -263,9 +275,9 @@ Item {
                         id: phoneSendBtn
                         property bool sent: false
                         visible: phoneDevices.count > 0 && (model.display || "").trim().length > 0
-                        Layout.preferredWidth: 26
-                        Layout.preferredHeight: 26
-                        radius: 13
+                        Layout.preferredWidth: Kromish.Theme.hit(26)
+                        Layout.preferredHeight: Kromish.Theme.hit(26)
+                        radius: width / 2
                         color: phoneSendMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                         ChromeIcons {
                             anchors.centerIn: parent
@@ -294,9 +306,9 @@ Item {
 
                     // Bookmark / Star button
                     Rectangle {
-                        Layout.preferredWidth: 28
-                        Layout.preferredHeight: 28
-                        radius: 14
+                        Layout.preferredWidth: Kromish.Theme.hit(28)
+                        Layout.preferredHeight: Kromish.Theme.hit(28)
+                        radius: width / 2
                         color: starMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                         Text {
                             anchors.centerIn: parent
@@ -315,9 +327,9 @@ Item {
 
                     // Delete button
                     Rectangle {
-                        Layout.preferredWidth: 26
-                        Layout.preferredHeight: 26
-                        radius: 13
+                        Layout.preferredWidth: Kromish.Theme.hit(26)
+                        Layout.preferredHeight: Kromish.Theme.hit(26)
+                        radius: width / 2
                         color: delMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                         Text {
                             anchors.centerIn: parent

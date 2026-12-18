@@ -28,6 +28,13 @@ Review this document at each development cycle to catch regressions, broken beha
   - Rounded Material/ChromeOS SVG icons (`scripts/generate_kromish_icons.py`) inheriting `breeze,hicolor`.
 - **KWin / Window Borders**:
   - Flat, borderless ChromeOS-style Breeze decoration (`BorderSize=None`, `OutlineIntensity=OutlineOff`, `DrawBackgroundGradient=false`, `DrawBorderOnMaximizedWindows=false`).
+- **Touch and touchpad** (all tested in `tests/touch`, with real touches):
+  - **A finger held still** is the right button: on a task, an application of the launcher, a pinned tray icon or a card of the tray, it opens the menu and starts nothing. The pointer keeps its right click; held long, it still clicks.
+  - **Swiped up from the Shelf**, a pill opens its view (and leaves it open), the launcher button the launcher. The held pointer does the same.
+  - **Swiped sideways** (a finger, the held pointer, or two fingers on a touchpad), a notification of the list, a toast or an entry of the clipboard goes away: `SwipeHandler.qml`, shared. The item follows and fades; past a third of its width, or flicked, it goes; else it comes back. On a touchpad it settles once the fingers stop (200 ms). Lists forward the touchpad through `SwipeWheel.qml`, placed around the list: the list scrolls first, and leaves to it the sideways moves it cannot use.
+  - **Back from a page of the quick settings**: a finger swiped right from the left edge (20 px, the pointer clicks through), or two fingers swiped right on a touchpad.
+  - **Tablet mode** (KWin's, read by `Kirigami.Settings.tabletMode`): small buttons grow to 40 px through `Theme.hit(size)`.
+  - Directions on a touchpad follow the fingers, whether natural scrolling is on or not (`inverted`).
 
 ---
 
@@ -103,7 +110,7 @@ Review this document at each development cycle to catch regressions, broken beha
   - Floating ChromeOS toast positioned cleanly **above** the bottom Shelf via `LayerShell` for 5 seconds, then accessible via the reactive counter pill (`notifCount`).
   - Dynamic relative timestamps (`maintenant`, `1 m`, `16 m`), expandable cards (`^`/`v`), action buttons, and working **Tout effacer**.
   - **A click leads to the application** (toast and list): its default action if it has one, else its most recent window on any desktop, else the application is started. Notifications from background services are not clickable.
-  - **Swiped sideways** (a finger, or the pointer with its button held), a card of the list follows and fades; past a third of its width, or flicked, it goes away and the notification is closed, else it comes back. The card opens with a `TapHandler`, not a `MouseArea`: an area would take the press for itself, while handlers of the same card share it, so a tap still opens and a sideways move swipes. Its buttons keep their own clicks.
+  - **Swiped sideways** (see *Touch and touchpad*), a card of the list or the toast goes away, and the notification is closed. The card opens with a `TapHandler`, not a `MouseArea`: an area would take the press for itself, while handlers of the same card share it, so a tap still opens and a sideways move swipes. Its buttons keep their own clicks.
 - **Calendar (`CalendarView.qml`)**: week numbers (ISO 8601) left of the month; the weeks scroll smoothly, ten years on each side of today, with the wheel, a touchpad or a finger; the title follows the month of the second row, and the arrows slide to the previous or next month. It opens on the week of today. A thin line (`Theme.outline`) marks where each month begins: over its first seven days, and before its first day when that is not a Monday, so it steps between two weeks; it is drawn by the day cells and scrolls with them. Saved time zones show under it; an entry can carry its name (`Europe/Rome|Florence`).
   - Month grid with clickable day selection, event indicator dots under days with events, and a selected-day event card above the calendar (`PlasmaCalendar` + French holidays fallback).
   - Saved world timezones list with add/remove persistence (`QTimeZone`).

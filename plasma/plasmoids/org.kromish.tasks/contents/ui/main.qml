@@ -438,8 +438,10 @@ PlasmoidItem {
                     property real pressX: 0
                     property bool dragging: false
                     property bool listWasOpen: false // the same click closes the list it opened
+                    property bool held: false // a finger held still opened the menu: its release does nothing more
 
                     onPressed: function(mouse) {
+                        held = false
                         if (mouse.button === Qt.LeftButton) {
                             // The press itself may already have closed the list, as a click outside of it
                             listWasOpen = windowsDialog.visualParent === taskItem
@@ -475,7 +477,18 @@ PlasmoidItem {
                         }
                     }
 
+                    // A finger has no right button: held still, it opens the menu
+                    onPressAndHold: function(mouse) {
+                        if (dragging || mouse.source === Qt.MouseEventNotSynthesized) {
+                            mouse.accepted = false // a slow click stays a click
+                            return
+                        }
+                        held = true
+                        root.openContextMenu(taskItem, taskItem.modelRow, taskItem.isWindow, taskItem.isPinned, taskItem.itemUrl)
+                    }
+
                     onReleased: function(mouse) {
+                        if (held) return
                         if (dragging) {
                             var from = dragState.fromIndex
                             var wasPinned = dragState.fromPinned

@@ -96,7 +96,16 @@ PlasmoidItem {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.expanded = !root.expanded
+            // Swiped up from the shelf, by a finger or the held pointer, the launcher opens
+            property real pressY: 0
+            property bool swiped: false
+            onPressed: mouse => { pressY = mouse.y; swiped = false }
+            onPositionChanged: mouse => {
+                if (!pressed || swiped || pressY - mouse.y < 24) return
+                swiped = true
+                root.expanded = true
+            }
+            onClicked: if (!swiped) root.expanded = !root.expanded
         }
     }
 
@@ -184,9 +193,9 @@ PlasmoidItem {
                     // Clear button when typing
                     Rectangle {
                         visible: searchField.text.length > 0
-                        Layout.preferredWidth: 24
-                        Layout.preferredHeight: 24
-                        radius: 12
+                        Layout.preferredWidth: KromishTray.Theme.hit(24)
+                        Layout.preferredHeight: KromishTray.Theme.hit(24)
+                        radius: width / 2
                         color: clearMouse.containsMouse ? KromishTray.Theme.controlHover : "transparent"
                         Text {
                             anchors.centerIn: parent
@@ -221,9 +230,9 @@ PlasmoidItem {
                         color: root.isDark ? "#9AA0A6" : "#444746"
                     }
                     Rectangle {
-                        Layout.preferredWidth: 24
-                        Layout.preferredHeight: 24
-                        radius: 12
+                        Layout.preferredWidth: KromishTray.Theme.hit(24)
+                        Layout.preferredHeight: KromishTray.Theme.hit(24)
+                        radius: width / 2
                         color: recentToggleMouse.containsMouse ? (root.isDark ? "#333538" : "#DDE3EA") : "transparent"
                         Text {
                             anchors.centerIn: parent
@@ -505,10 +514,18 @@ PlasmoidItem {
                             hoverEnabled: true
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
+                            function openMenu(mouse) {
+                                var pt = mapToItem(fullRoot, mouse.x, mouse.y)
+                                appContextMenu.openFor(index, model.display || "", model.decoration || "application-x-executable", model.actionList || [], String(model.favoriteId || ""), pt.x, pt.y)
+                            }
+                            // A finger has no right button: held still, it opens the menu, and starts nothing
+                            onPressAndHold: mouse => {
+                                if (mouse.source !== Qt.MouseEventNotSynthesized) openMenu(mouse)
+                                else mouse.accepted = false
+                            }
                             onClicked: mouse => {
                                 if (mouse.button === Qt.RightButton) {
-                                    var pt = mapToItem(fullRoot, mouse.x, mouse.y)
-                                    appContextMenu.openFor(index, model.display || "", model.decoration || "application-x-executable", model.actionList || [], String(model.favoriteId || ""), pt.x, pt.y)
+                                    openMenu(mouse)
                                     return
                                 }
                                 if (root.appsModel) {

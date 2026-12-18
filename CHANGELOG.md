@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - A notification of the list goes away when swiped sideways, with a finger or the pointer.
+- Touch: a finger held on a task, an application of the launcher or a tray icon opens its menu; swiped up from the shelf, it opens the launcher or the view of a pill; swiped from the left edge of a page of the quick settings, it goes back.
+- Toasts and entries of the clipboard go away when swiped sideways too, and two fingers on a touchpad swipe like a finger.
+- In tablet mode, small buttons grow to the size of a finger.
 - A thin line in the calendar marks where each month begins.
 - The VPN page of the quick settings lists Cisco AnyConnect (or Secure Client) with its server and state: Connect opens Cisco's window, which asks for the password, and Disconnect stops the tunnel.
 - The calendar shows the number of each week (ISO 8601).

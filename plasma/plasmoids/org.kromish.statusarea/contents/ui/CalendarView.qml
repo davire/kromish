@@ -313,7 +313,7 @@ Item {
                         }
                     }
                     Rectangle {
-                        Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
+                        Layout.preferredWidth: Kromish.Theme.hit(26); Layout.preferredHeight: Kromish.Theme.hit(26); radius: width / 2
                         color: Kromish.Theme.primary
                         Text { anchors.centerIn: parent; text: "+"; font.pixelSize: 14; color: Kromish.Theme.primaryText }
                         MouseArea {

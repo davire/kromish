@@ -48,6 +48,12 @@ PlasmoidItem {
     // Counts the requests of the character search by its shortcut: the input view takes the keys at each
     property int characterSearchRequests: 0
 
+    // Swiped up from the shelf: the view opens, and stays open if it is already
+    function openView(viewName) {
+        root.activeView = viewName
+        root.expanded = true
+    }
+
     function toggleView(viewName) {
         if (root.expanded && root.activeView === viewName) {
             root.expanded = false
@@ -270,6 +276,7 @@ PlasmoidItem {
                         if (mouse.button === Qt.RightButton) trayModel.contextMenu(index)
                         else trayModel.activate(index)
                     }
+                    onHeld: trayModel.contextMenu(index)
                 }
             }
         }
@@ -297,6 +304,7 @@ PlasmoidItem {
                 mainText: i18n("Status tray icons")
                 subText: i18n("%1 background app(s)", trayModel.count)
                 onClicked: root.toggleView("tray")
+                onSwipedUp: root.openView("tray")
             }
         }
 
@@ -323,6 +331,7 @@ PlasmoidItem {
                 mainText: "Tote"
                 subText: i18n("Recent and pinned files")
                 onClicked: root.toggleView("tote")
+                onSwipedUp: root.openView("tote")
             }
         }
 
@@ -351,6 +360,7 @@ PlasmoidItem {
                 mainText: i18n("Input methods")
                 subText: i18n("Active layout: %1", trayModel.currentLayoutCode || "FR")
                 onClicked: root.toggleView("input")
+                onSwipedUp: root.openView("input")
             }
         }
 
@@ -378,6 +388,7 @@ PlasmoidItem {
                 mainText: player && player.track ? player.track : i18n("Media player")
                 subText: player && player.artist ? player.artist : i18n("Playback controls")
                 onClicked: root.toggleView("media")
+                onSwipedUp: root.openView("media")
             }
         }
 
@@ -404,6 +415,7 @@ PlasmoidItem {
                 mainText: i18n("Clipboard")
                 subText: i18n("History and favorites")
                 onClicked: root.toggleView("clipboard")
+                onSwipedUp: root.openView("clipboard")
             }
         }
 
@@ -430,6 +442,7 @@ PlasmoidItem {
                 mainText: i18n("Phone")
                 subText: i18n("KDE Connect devices")
                 onClicked: root.toggleView("phonehub")
+                onSwipedUp: root.openView("phonehub")
             }
         }
 
@@ -515,6 +528,7 @@ PlasmoidItem {
                 mainText: i18n("Notifications")
                 subText: i18n("%1 notification(s)", notificationsModel.notifCount)
                 onClicked: root.toggleView("notifications")
+                onSwipedUp: root.openView("notifications")
             }
         }
 
@@ -542,6 +556,7 @@ PlasmoidItem {
                 mainText: i18n("Calendar")
                 subText: Qt.formatDate(root.currentTime, "dddd d MMMM yyyy")
                 onClicked: root.toggleView("calendar")
+                onSwipedUp: root.openView("calendar")
             }
         }
 
@@ -601,6 +616,7 @@ PlasmoidItem {
                     else root.toggleView("quicksettings")
                 }
                 onScrolled: function(steps) { root.changeVolume(steps) }
+                onSwipedUp: root.openView("quicksettings")
             }
         }
         }
@@ -735,6 +751,9 @@ PlasmoidItem {
         property bool toastExpanded: false
 
         function showIndex(idx) {
+            toastSwipe.back.stop()
+            toastSwipe.away.stop()
+            toastSwipe.shift.x = 0
             targetIndex = idx
             toastExpanded = false
             visible = true
@@ -748,6 +767,24 @@ PlasmoidItem {
             color: Kromish.Theme.surface
             border.width: 1
             border.color: Kromish.Theme.outline
+            transform: toastSwipe.shift
+            opacity: toastSwipe.fade
+
+            // Swiped sideways, by a finger, the held pointer or two fingers on a touchpad, the
+            // notification goes away, as from the list
+            SwipeHandler {
+                id: toastSwipe
+                onDismissed: {
+                    toastDialog.visible = false
+                    notificationsModel.close(notificationsModel.index(toastDialog.targetIndex, 0))
+                }
+            }
+            WheelHandler {
+                orientation: Qt.Horizontal
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                target: null
+                onWheel: function(event) { toastSwipe.scrollBy(event) }
+            }
 
             HoverHandler {
                 id: toastHover
@@ -866,9 +903,9 @@ PlasmoidItem {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: 26
-                            Layout.preferredHeight: 26
-                            radius: 13
+                            Layout.preferredWidth: Kromish.Theme.hit(26)
+                            Layout.preferredHeight: Kromish.Theme.hit(26)
+                            radius: width / 2
                             Layout.alignment: Qt.AlignTop
                             color: tExpMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                             ChromeIcons {
@@ -890,9 +927,9 @@ PlasmoidItem {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: 24
-                            Layout.preferredHeight: 24
-                            radius: 12
+                            Layout.preferredWidth: Kromish.Theme.hit(24)
+                            Layout.preferredHeight: Kromish.Theme.hit(24)
+                            radius: width / 2
                             Layout.alignment: Qt.AlignTop
                             color: tCloseMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                             Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }

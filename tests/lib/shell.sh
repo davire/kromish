@@ -41,7 +41,8 @@ configure() { # plugin, key, value (a JavaScript value)
 }
 # The shell is ready once its widgets are drawn and stop moving
 start_shell() {
-    plasmashell --no-respawn > "$KROMISH_OUT/plasmashell.log" 2>&1 &
+    plasmashell --no-respawn >> "$KROMISH_OUT/plasmashell.log" 2>&1 &
+    SHELL_PID=$! # the shell of this session, for a test that restarts it
     sleep 3
     settle 20
 }

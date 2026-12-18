@@ -43,6 +43,10 @@ Item {
         anchors.fill: parent
         spacing: 10
 
+        // Two fingers sideways on a touchpad swipe the card under the pointer. Here, and not in the
+        // list: the list scrolls first, and leaves to this what it cannot use.
+        SwipeWheel { list: notifList }
+
         Text {
             visible: notifRoot.notificationsModel.notifCount === 0
             Layout.fillWidth: true
@@ -81,10 +85,10 @@ Item {
                 radius: 18
                 color: openHover.hovered ? Kromish.Theme.control : Kromish.Theme.card
 
-                // Swiped sideways, by a finger or the held button, the card fades and goes away
-                property real swipeX: 0
-                transform: Translate { x: notifCard.swipeX }
-                opacity: 1 - 0.8 * Math.min(1, Math.abs(swipeX) / width)
+                // Swiped sideways, the card fades and goes away
+                readonly property alias swipe: cardSwipe
+                transform: cardSwipe.shift
+                opacity: cardSwipe.fade
 
                 function dismiss() {
                     notifRoot.notificationsModel.close(notifRoot.notificationsModel.index(index, 0))
@@ -92,23 +96,9 @@ Item {
 
                 // Handlers of the card itself, not areas over it: they share the press, so a tap opens
                 // the notification and a sideways move swipes it. The buttons keep their own clicks.
-                DragHandler {
-                    target: null
-                    yAxis.enabled: false
-                    onActiveTranslationChanged: if (active) notifCard.swipeX = activeTranslation.x
-                    onActiveChanged: {
-                        if (active) {
-                            swipeBack.stop()
-                            return
-                        }
-                        var fast = Math.abs(centroid.velocity.x) > 900 && centroid.velocity.x * notifCard.swipeX > 0
-                        if (fast || Math.abs(notifCard.swipeX) > notifCard.width * 0.35) {
-                            swipeAway.to = (notifCard.swipeX < 0 ? -1.2 : 1.2) * notifCard.width
-                            swipeAway.start()
-                        } else {
-                            swipeBack.start()
-                        }
-                    }
+                SwipeHandler {
+                    id: cardSwipe
+                    onDismissed: notifCard.dismiss()
                 }
                 HoverHandler {
                     id: openHover
@@ -121,22 +111,6 @@ Item {
                         notifRoot.closeRequested()
                         notifRoot.opener.open(notifCard.index, notifCard.model)
                     }
-                }
-                NumberAnimation {
-                    id: swipeAway
-                    target: notifCard
-                    property: "swipeX"
-                    duration: Kirigami.Units.shortDuration
-                    easing.type: Easing.InCubic
-                    onFinished: notifCard.dismiss()
-                }
-                NumberAnimation {
-                    id: swipeBack
-                    target: notifCard
-                    property: "swipeX"
-                    to: 0
-                    duration: Kirigami.Units.longDuration
-                    easing.type: Easing.OutCubic
                 }
 
                 ColumnLayout {
@@ -163,7 +137,7 @@ Item {
                             elide: Text.ElideRight
                         }
                         Rectangle {
-                            Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
+                            Layout.preferredWidth: Kromish.Theme.hit(24); Layout.preferredHeight: Kromish.Theme.hit(24); radius: width / 2
                             visible: cardBody.length > 60
                             color: expMouse.containsMouse ? Kromish.Theme.hover : "transparent"
                             ChromeIcons {
@@ -179,7 +153,7 @@ Item {
                             }
                         }
                         Rectangle {
-                            Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
+                            Layout.preferredWidth: Kromish.Theme.hit(24); Layout.preferredHeight: Kromish.Theme.hit(24); radius: width / 2
                             color: dismissMouse.containsMouse ? Kromish.Theme.hover : "transparent"
                             Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                             MouseArea {

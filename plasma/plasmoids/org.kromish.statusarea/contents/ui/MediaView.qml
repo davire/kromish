@@ -63,7 +63,7 @@ Item {
                 spacing: 4
 
                 Rectangle {
-                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
+                    Layout.preferredWidth: Kromish.Theme.hit(28); Layout.preferredHeight: Kromish.Theme.hit(28); radius: width / 2
                     color: prevPlMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
                     ChromeIcons { anchors.centerIn: parent; name: "back"; size: 14; color: Kromish.Theme.text }
                     MouseArea {
@@ -76,7 +76,7 @@ Item {
                     }
                 }
                 Rectangle {
-                    Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
+                    Layout.preferredWidth: Kromish.Theme.hit(28); Layout.preferredHeight: Kromish.Theme.hit(28); radius: width / 2
                     color: nextPlMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
                     ChromeIcons { anchors.centerIn: parent; name: "forward"; size: 14; color: Kromish.Theme.text }
                     MouseArea {
@@ -199,8 +199,8 @@ Item {
                     }
 
                     MouseArea {
-                        Layout.preferredWidth: 28
-                        Layout.preferredHeight: 28
+                        Layout.preferredWidth: Kromish.Theme.hit(28)
+                        Layout.preferredHeight: Kromish.Theme.hit(28)
                         cursorShape: Qt.PointingHandCursor
                         visible: mediaRoot.player ? mediaRoot.player.canRaise : false
                         onClicked: {

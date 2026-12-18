@@ -14,10 +14,10 @@ Rectangle {
     property string toolTip: "" // read by screen readers; shown by the caller if it wants
     signal clicked()
 
-    Layout.preferredWidth: 32
-    Layout.preferredHeight: 32
-    implicitWidth: 32
-    implicitHeight: 32
+    Layout.preferredWidth: Kromish.Theme.hit(32)
+    Layout.preferredHeight: Kromish.Theme.hit(32)
+    implicitWidth: Kromish.Theme.hit(32)
+    implicitHeight: Kromish.Theme.hit(32)
     radius: width / 2
     color: active ? Kromish.Theme.accent : (mouse.containsMouse ? Kromish.Theme.controlHover : (filled ? Kromish.Theme.control : "transparent"))
 

@@ -253,7 +253,7 @@ Item {
                     color: Kromish.Theme.textSecondary
                 }
                 Rectangle {
-                    Layout.preferredWidth: 24; Layout.preferredHeight: 24; radius: 12
+                    Layout.preferredWidth: Kromish.Theme.hit(24); Layout.preferredHeight: Kromish.Theme.hit(24); radius: width / 2
                     color: sugToggleMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                     ChromeIcons { anchors.centerIn: parent; name: toteRoot.suggestedExpanded ? "up" : "down"; size: 14; color: Kromish.Theme.textSecondary }
                     MouseArea {

@@ -4,6 +4,7 @@
 Usage: fakeinput.py STEP...
 Steps: key:125+47   move:40,870   click   rclick   wheel:2 (notches, positive upwards)   sleep:0.5
        swipe:X1,Y1,X2,Y2 (a finger on the touchscreen)   drag:X1,Y1,X2,Y2 (the left button held)
+       hold:X,Y,SECONDS (a finger held still)   hwheel:5 (sideways steps, positive to the right)
 Key codes are Linux evdev codes: 125 Meta, 47 V, 28 Enter, 103 Up, 108 Down, 105 Left, 106 Right.
 
 Minimal client of the org_kde_kwin_fake_input Wayland protocol, without any dependency.
@@ -106,6 +107,23 @@ class FakeInput:
             self.send(FAKE_INPUT, 2, struct.pack("=II", BUTTONS["click"], 0))
         time.sleep(0.15)
 
+    def hold(self, x, y, seconds):
+        """A finger held still on the touchscreen."""
+        self.move(x, y)
+        self.move(x + 2, y + 2)
+        time.sleep(0.2)
+        self.send(FAKE_INPUT, 4, struct.pack("=Iii", 0, int(x * 256), int(y * 256)))
+        self.send(FAKE_INPUT, 8)
+        time.sleep(seconds)
+        self.send(FAKE_INPUT, 6, struct.pack("=I", 0))
+        self.send(FAKE_INPUT, 8)
+        time.sleep(0.15)
+
+    def hwheel(self, distance):
+        """Scroll sideways, as two fingers on a touchpad: 10 units a step."""
+        self.send(FAKE_INPUT, 3, struct.pack("=Ii", 1, distance * 256))
+        time.sleep(0.03)
+
     def press(self, opcode, codes):
         """Press codes in order, then release them in reverse order."""
         for code, state in [(c, 1) for c in codes] + [(c, 0) for c in reversed(codes)]:
@@ -127,6 +145,12 @@ def main():
         elif kind == "wheel":
             for _ in range(abs(int(value))):
                 fake.wheel(-10 if int(value) > 0 else 10)
+        elif kind == "hold":
+            x, y, seconds = (float(v) for v in value.split(","))
+            fake.hold(x, y, seconds)
+        elif kind == "hwheel":
+            for _ in range(abs(int(value))):
+                fake.hwheel(10 if int(value) > 0 else -10)
         elif kind in ("swipe", "drag"):
             fake.slide(*(float(v) for v in value.split(",")), touch=kind == "swipe")
         elif kind in BUTTONS:
