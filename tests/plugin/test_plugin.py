@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Test the C++ plugin against fake desktop services, on the private bus of the test session."""
 
-import calendar
 import datetime
 import os
 import pathlib
@@ -197,27 +196,16 @@ def test_tray(bus):
 
 
 def test_calendar():
-    """Every day of every month must be shown, in full weeks starting on Monday."""
+    """The week numbers of the calendar are those of ISO 8601."""
     folder = pathlib.Path(os.environ["KROMISH_SESSION"], "calendar")
     folder.mkdir()
     ui = pathlib.Path(os.environ["KROMISH_REPO"], "plasma/plasmoids/org.kromish.statusarea/contents/ui")
     shutil.copy(ui / "calendar.js", folder)
     shutil.copy(HERE / "probe_calendar.qml", folder)
     lines = run_probe(folder / "probe_calendar.qml")
-    months = [words[1:] for words in lines if words[0] == "MONTH"]
     weeks = {words[1]: int(words[2]) for words in lines if words[0] == "WEEK"}
     wrong_weeks = [day for day, week in weeks.items() if datetime.date(*map(int, day.split("-"))).isocalendar()[1] != week]
     check(len(weeks) > 3600 and not wrong_weeks, "the week numbers follow ISO 8601 over ten years", wrong_weeks[:5] or len(weeks))
-    wrong = []
-    for name, weeks, days, weekday, _today in months:
-        year, month = map(int, name.split("-"))
-        expected = (len(calendar.monthcalendar(year, month)), calendar.monthrange(year, month)[1], 1)
-        if (int(weeks), int(days), int(weekday)) != expected:
-            wrong.append(name)
-    check(len(months) == 120 and not wrong, "the calendar shows every day of 120 months", wrong or len(months))
-    today = [name for name, *_, count in months if count == "1"]
-    check("2027-8" in today, "the last day of a six-week month can be today", today)
-
 
 def test_theme():
     """Every text colour must be readable on its backgrounds (WCAG AA), in both themes."""

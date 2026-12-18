@@ -102,7 +102,7 @@ Review this document at each development cycle to catch regressions, broken beha
   - Floating ChromeOS toast positioned cleanly **above** the bottom Shelf via `LayerShell` for 5 seconds, then accessible via the reactive counter pill (`notifCount`).
   - Dynamic relative timestamps (`maintenant`, `1 m`, `16 m`), expandable cards (`^`/`v`), action buttons, and working **Tout effacer**.
   - **A click leads to the application** (toast and list): its default action if it has one, else its most recent window on any desktop, else the application is started. Notifications from background services are not clickable.
-- **Calendar (`CalendarView.qml`)**: week numbers (ISO 8601) left of the month; the wheel, a touchpad or a finger over the month goes through the months. Saved time zones show under it; an entry can carry its name (`Europe/Rome|Florence`).
+- **Calendar (`CalendarView.qml`)**: week numbers (ISO 8601) left of the month; the weeks scroll smoothly, ten years on each side of today, with the wheel, a touchpad or a finger; the title follows the month of the second row, and the arrows slide to the previous or next month. It opens on the week of today. Saved time zones show under it; an entry can carry its name (`Europe/Rome|Florence`).
   - Month grid with clickable day selection, event indicator dots under days with events, and a selected-day event card above the calendar (`PlasmaCalendar` + French holidays fallback).
   - Saved world timezones list with add/remove persistence (`QTimeZone`).
 

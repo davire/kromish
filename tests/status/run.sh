@@ -32,7 +32,9 @@ ends_in_an_hour() {
     local left=$(( $(date -d "$(saved ScreenLockInhibitedUntil)" +%s) - $(date +%s) ))
     [ "$(saved ScreenLockInhibited)" = true ] && [ $left -gt 3500 ] && [ $left -le 3600 ]
 }
-input move:1533,868 click sleep:1.5 move:1333,796 click sleep:0.8
+input move:1533,868 click sleep:0.5 move:800,300
+settle 10 1190,380,410,470 # the first opening builds the panel: slow on a busy machine
+input move:1333,796 click sleep:0.8
 shot awake_choices
 input move:1254,748 click sleep:0.8
 shot awake_on
@@ -211,14 +213,14 @@ configure org.kromish.statusarea volumeStep 10
 input move:1531,866 wheel:1 sleep:0.6
 check "The step of the wheel can be chosen" volume_is 50
 
-# --- Calendar: the wheel over the month goes to the next one, and back
+# --- Calendar: the wheel scrolls the weeks; the title follows the month shown
 input move:1450,867 click sleep:2 move:1390,700 sleep:0.4
 shot calendar_month
 # The popup takes the wheel once the pointer has moved over it
-input move:1392,702 sleep:0.3 move:1390,700 sleep:0.3 wheel:-1 sleep:0.8
+input move:1392,702 sleep:0.3 move:1390,700 sleep:0.3 wheel:-6 sleep:1.5
 shot calendar_next
-check "The wheel over the calendar goes to the next month" python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/calendar_month.png" "$KROMISH_OUT/calendar_next.png" 1220,478,140,30 0.1 # its title
-input move:1392,702 sleep:0.3 move:1390,700 sleep:0.3 wheel:1 sleep:0.8
+check "The wheel scrolls the calendar to the next month" python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/calendar_month.png" "$KROMISH_OUT/calendar_next.png" 1220,478,140,30 0.1 # its title
+input move:1392,702 sleep:0.3 move:1390,700 sleep:0.3 wheel:6 sleep:1.5
 shot calendar_back
 check "and back" python3 "$KROMISH_TESTS/lib/same.py" "$KROMISH_OUT/calendar_month.png" "$KROMISH_OUT/calendar_back.png" 1210,600,380,200
 input key:1 sleep:0.8

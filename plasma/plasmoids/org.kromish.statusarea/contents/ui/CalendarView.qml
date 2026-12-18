@@ -5,6 +5,7 @@ import QtQuick.Layouts
 
 import org.kromish.tray as Kromish
 import org.kde.plasma.plasmoid
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.workspace.calendar as PlasmaCalendar
 
 import "calendar.js" as CalendarMath
@@ -16,7 +17,9 @@ Item {
     property bool shown: false
 
     onShownChanged: {
-        if (shown) nowDate = new Date()
+        if (!shown) return
+        nowDate = new Date()
+        Qt.callLater(() => showWeekOf(nowDate, false)) // opens on today, once its weeks are built
     }
 
     PlasmaCalendar.EventPluginsManager {
@@ -122,22 +125,52 @@ Item {
         Plasmoid.configuration.timeZones = list
     }
 
-    // The wheel, or a touchpad, over the month: a month every notch, or as much movement of a touchpad
-    property real pendingWheel: 0
-    Timer { id: wheelRest; interval: 400; onTriggered: calRoot.pendingWheel = 0 }
-    function turnMonths(delta) {
-        pendingWheel += delta
-        wheelRest.restart()
-        while (pendingWheel >= 120) { shiftMonth(-1); pendingWheel -= 120 }
-        while (pendingWheel <= -120) { shiftMonth(1); pendingWheel += 120 }
+    // The weeks of the calendar: ten years on each side of today, the rows all of the same height
+    readonly property int rowHeight: 37
+    readonly property int weekCount: 1044
+    readonly property date firstMonday: {
+        var today = new Date()
+        return new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7 - 7 * (weekCount / 2))
+    }
+    readonly property int weekColumn: 20 // the week numbers, left of the days
+
+    function mondayOf(index) {
+        return new Date(firstMonday.getFullYear(), firstMonday.getMonth(), firstMonday.getDate() + 7 * index)
     }
 
-    readonly property int weekColumn: 20 // the week numbers, left of the month
+    function weekIndexOf(date) {
+        var day = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+        return Math.floor(Math.round((day - firstMonday) / 86400000) / 7)
+    }
 
-    function shiftMonth(delta) {
-        displayDate = new Date(displayDate.getFullYear(), displayDate.getMonth() + delta, 1)
+    // The month shown is the one of the Thursday of the second row: the title follows the scroll
+    function followScroll() {
+        var row = Math.min(weekCount - 1, Math.max(0, Math.round(weekList.contentY / rowHeight) + 1))
+        var monday = mondayOf(row)
+        var thursday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 3)
+        if (thursday.getMonth() === displayDate.getMonth() && thursday.getFullYear() === displayDate.getFullYear()) return
+        displayDate = new Date(thursday.getFullYear(), thursday.getMonth(), 1)
         calendarBackend.goToYearAndMonth(displayDate.getFullYear(), displayDate.getMonth() + 1)
         if (calendarBackend.daysModel) calendarBackend.daysModel.update()
+    }
+
+    // Puts the week of a date in the second row, sliding to it or at once
+    function showWeekOf(date, animated) {
+        var target = Math.max(0, (weekIndexOf(date) - 1) * rowHeight)
+        weekScroll.stop()
+        if (!animated) {
+            weekList.contentY = target
+            return
+        }
+        weekScroll.from = weekList.contentY
+        weekScroll.to = target
+        weekScroll.start()
+    }
+
+    function shiftMonth(delta) {
+        var first = new Date(displayDate.getFullYear(), displayDate.getMonth() + delta, 1)
+        // The week holding the first Thursday is the first week of the month
+        showWeekOf(new Date(first.getFullYear(), first.getMonth(), 1 + (11 - first.getDay()) % 7), true)
     }
 
     function isSameDay(a, b) {
@@ -205,10 +238,8 @@ Item {
                     onClicked: {
                         var today = new Date()
                         calRoot.editingTimezones = false
-                        calRoot.displayDate = today
                         calRoot.selectedDate = today
-                        calendarBackend.goToYearAndMonth(today.getFullYear(), today.getMonth() + 1)
-                        if (calendarBackend.daysModel) calendarBackend.daysModel.update()
+                        calRoot.showWeekOf(today, true)
                     }
                 }
             }
@@ -439,115 +470,98 @@ Item {
             }
             }
 
-            // Current Month Grid, with the number of each week before it. Scrolling it, with a wheel, a touchpad or a finger, goes through the months.
-            RowLayout {
+            // The weeks, one after the other: wheel, touchpad and finger scroll them smoothly,
+            // and the title follows the month shown. A week number is before each row.
+            ListView {
+                id: weekList
                 Layout.fillWidth: true
-                spacing: 2
-            ColumnLayout {
-                Layout.preferredWidth: calRoot.weekColumn
-                Layout.maximumWidth: calRoot.weekColumn
-                Layout.alignment: Qt.AlignTop
-                spacing: 3
-                Repeater {
-                    model: {
-                        var days = CalendarMath.monthDays(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth(), calRoot.nowDate)
-                        var weeks = []
-                        for (var i = 0; i < days.length; i += 7) weeks.push(CalendarMath.isoWeek(days[i].year, days[i].month, days[i].day))
-                        return weeks
-                    }
-                    delegate: Text {
-                        required property int modelData
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 34
+                Layout.preferredHeight: calRoot.rowHeight * 6
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: calRoot.visible ? calRoot.weekCount : 0 // built only while the calendar shows: the panel opens as fast
+                // Rows of the same height: the week shown at the top is contentY / rowHeight
+                onContentYChanged: calRoot.followScroll()
+
+                NumberAnimation {
+                    id: weekScroll
+                    target: weekList
+                    property: "contentY"
+                    duration: Kirigami.Units.longDuration * 2
+                    easing.type: Easing.OutCubic
+                }
+
+                delegate: RowLayout {
+                    id: weekRow
+                    required property int index
+                    readonly property date monday: calRoot.mondayOf(index)
+                    width: ListView.view.width
+                    height: calRoot.rowHeight
+                    spacing: 2
+
+                    Text {
+                        Layout.preferredWidth: calRoot.weekColumn
+                        Layout.maximumWidth: calRoot.weekColumn
+                        Layout.fillHeight: true
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
-                        text: modelData
+                        text: CalendarMath.isoWeek(weekRow.monday.getFullYear(), weekRow.monday.getMonth(), weekRow.monday.getDate())
                         font.pixelSize: 10
                         color: Kromish.Theme.textMuted
-                        Accessible.name: i18n("Week %1", modelData)
+                        Accessible.name: i18n("Week %1", text)
                     }
-                }
-            }
-            GridLayout {
-                Layout.fillWidth: true
-                columns: 7
-                uniformCellWidths: true
-                rowSpacing: 3
-                columnSpacing: 2
 
-
-                DragHandler {
-                    target: null
-                    acceptedDevices: PointerDevice.TouchScreen
-                    xAxis.enabled: false
-                    grabPermissions: PointerHandler.CanTakeOverFromItems
-                    property real swipe: 0
-                    onTranslationChanged: swipe = translation.y
-                    onActiveChanged: {
-                        if (active) return
-                        if (swipe < -40) calRoot.shiftMonth(1)
-                        else if (swipe > 40) calRoot.shiftMonth(-1)
-                        swipe = 0
-                    }
-                }
-
-                Repeater {
-                    model: CalendarMath.monthDays(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth(), calRoot.nowDate)
-                    delegate: Item {
-                        required property var modelData
-                        readonly property bool hasEvents: calRoot.eventsFor(modelData.year, modelData.month, modelData.day, calRoot.eventsRevision).length > 0
-                        readonly property bool isSelected: calRoot.selectedDate.getFullYear() === modelData.year &&
-                                                           calRoot.selectedDate.getMonth() === modelData.month &&
-                                                           calRoot.selectedDate.getDate() === modelData.day
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 34
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 32
-                            height: 32
-                            radius: 16
-                            color: modelData.isToday ? Kromish.Theme.accent : (isSelected ? Kromish.Theme.selection : "transparent")
-                            border.width: (!modelData.isToday && isSelected) ? 1 : 0
-                            border.color: Kromish.Theme.primary
-
-                            Text {
-                                anchors.centerIn: parent
-                                anchors.verticalCenterOffset: hasEvents ? -2 : 0
-                                text: modelData.day
-                                font.pixelSize: 13
-                                font.weight: (modelData.isToday || isSelected) ? Font.Bold : Font.Normal
-                                color: modelData.isToday ? Kromish.Theme.accentText : (modelData.inMonth ? Kromish.Theme.text : Kromish.Theme.textDisabled)
-                            }
+                    Repeater {
+                        model: 7
+                        delegate: Item {
+                            id: dayCell
+                            required property int index
+                            readonly property date date: new Date(weekRow.monday.getFullYear(), weekRow.monday.getMonth(), weekRow.monday.getDate() + index)
+                            readonly property bool inMonth: date.getMonth() === calRoot.displayDate.getMonth() && date.getFullYear() === calRoot.displayDate.getFullYear()
+                            readonly property bool isToday: date.toDateString() === calRoot.nowDate.toDateString()
+                            readonly property bool isSelected: date.toDateString() === calRoot.selectedDate.toDateString()
+                            readonly property bool hasEvents: calRoot.eventsFor(date.getFullYear(), date.getMonth(), date.getDate(), calRoot.eventsRevision).length > 0
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
 
                             Rectangle {
-                                visible: hasEvents
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 3
-                                width: 4
-                                height: 4
-                                radius: 2
-                                color: modelData.isToday ? Kromish.Theme.accentText : Kromish.Theme.primary
-                            }
-                        }
+                                anchors.centerIn: parent
+                                width: 32
+                                height: 32
+                                radius: 16
+                                color: dayCell.isToday ? Kromish.Theme.accent : (dayCell.isSelected ? Kromish.Theme.selection : "transparent")
+                                border.width: (!dayCell.isToday && dayCell.isSelected) ? 1 : 0
+                                border.color: Kromish.Theme.primary
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onWheel: function(wheel) { calRoot.turnMonths(wheel.angleDelta.y) }
-                            onClicked: {
-                                calRoot.selectedDate = new Date(modelData.year, modelData.month, modelData.day)
-                                if (!modelData.inMonth) {
-                                    calRoot.displayDate = new Date(modelData.year, modelData.month, 1)
-                                    calendarBackend.goToYearAndMonth(modelData.year, modelData.month + 1)
-                                    if (calendarBackend.daysModel) calendarBackend.daysModel.update()
+                                Text {
+                                    anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: dayCell.hasEvents ? -2 : 0
+                                    text: dayCell.date.getDate()
+                                    font.pixelSize: 13
+                                    font.weight: (dayCell.isToday || dayCell.isSelected) ? Font.Bold : Font.Normal
+                                    color: dayCell.isToday ? Kromish.Theme.accentText : (dayCell.inMonth ? Kromish.Theme.text : Kromish.Theme.textDisabled)
+                                    Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
                                 }
+
+                                Rectangle {
+                                    visible: dayCell.hasEvents
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.bottom
+                                    anchors.bottomMargin: 3
+                                    width: 4
+                                    height: 4
+                                    radius: 2
+                                    color: dayCell.isToday ? Kromish.Theme.accentText : Kromish.Theme.primary
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: calRoot.selectedDate = dayCell.date
                             }
                         }
                     }
                 }
-            }
             }
 
             // Saved Timezones Cards (when any are configured)
@@ -586,47 +600,6 @@ Item {
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
                                 color: Kromish.Theme.primary
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Next Month Preview (shown when no timezones or space allows)
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 4
-                visible: calRoot.getTimeZones().length === 0
-
-                Text {
-                    readonly property date nextM: new Date(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth() + 1, 1)
-                    text: calRoot.monthNames[nextM.getMonth()]
-                    font.pixelSize: 14
-                    font.weight: Font.Medium
-                    color: Kromish.Theme.text
-                }
-
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: 7
-                    uniformCellWidths: true
-                    rowSpacing: 2
-                    columnSpacing: 2
-
-                    Repeater {
-                        model: {
-                            var nextM = new Date(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth() + 1, 1)
-                            return CalendarMath.monthDays(nextM.getFullYear(), nextM.getMonth(), calRoot.nowDate).slice(0, 14)
-                        }
-                        delegate: Item {
-                            required property var modelData
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 28
-                            Text {
-                                anchors.centerIn: parent
-                                text: modelData.day
-                                font.pixelSize: 12
-                                color: modelData.inMonth ? Kromish.Theme.text : Kromish.Theme.textDisabled
                             }
                         }
                     }
