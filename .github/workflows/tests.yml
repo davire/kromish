@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    # Every Monday: KDE neon follows Plasma releases, so this notices a Plasma update that breaks Kromish
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  tests:
+    # The runners of GitHub have no recent Plasma: KDE neon brings the current one, private modules included
+    runs-on: ubuntu-latest
+    container:
+      image: invent-registry.kde.org/neon/docker-images/plasma:user
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the build and test tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            cmake ninja-build pkg-config libdbusmenu-qt6-dev qt6-base-dev qt6-declarative-dev \
+            qt6-declarative-dev-tools gettext dbus kwin-wayland spectacle wl-clipboard curl \
+            python3-dbus python3-gi python3-pil python3-polib
+
+      - name: Versions
+        run: |
+          plasmashell --version
+          /usr/lib/qt6/bin/qtpaths --qt-version
+
+      # The other tests drive a whole Plasma session and run on a desktop: ./tests/run.sh
+      - name: Build, properties, translations and plugin
+        run: |
+          useradd --create-home tester
+          chown -R tester .
+          su tester -c "./tests/run.sh lint plugin"
+
+      - name: Keep the logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: tests/.out/
