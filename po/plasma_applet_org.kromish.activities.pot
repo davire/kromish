@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 10:06+0100\n"
+"POT-Creation-Date: 2026-12-18 11:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,58 +18,57 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: plasma/plasmoids/org.kromish.activities/contents/config/config.qml:6
+#: plasma/plasmoids/org.kromish.activities/contents/config/config.qml
 msgid "General"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:122
-#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml:57
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
 msgid "Activities"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:131
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:132
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 msgid "%1 activity · Alt+A / Alt+Q"
 msgid_plural "%1 activities · Alt+A / Alt+Q"
 msgstr[0] ""
 msgstr[1] ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:191
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 msgid "Cancel"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:191
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 msgid "New"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:250
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 msgid "Name of the new activity…"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:269
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 msgid "Create"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:466
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 msgid "Click to switch"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:466
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 msgid "Current activity"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:534
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 msgid "Delete?"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml:10
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
 msgid "Show the activity name on the shelf (otherwise the icon only)"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml:89
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
 msgid "Activity: %1"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml:90
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
 msgid "Alt+A: previous · Alt+Q: switcher · Wheel: change"
 msgstr ""

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 10:06+0100\n"
+"POT-Creation-Date: 2026-12-18 11:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,110 +17,110 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:37
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "CPU"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:37
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Measuring…"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:38
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Memory"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:39
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Running for"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:40
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "  (%1 total)"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:40
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Process"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:42
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Not running"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:42
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "State"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:44
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Pinned"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:44
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Shelf"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:44
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Unpinned"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:45
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Command"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:46
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "Launcher"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:60
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "less than a minute"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:61
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "%1 min"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:63
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "%1 h %2"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:64
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "%1 d %2 h"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:158
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "%1 windows"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml:158
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 msgid "1 window"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskWindowsView.qml:76
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskWindowsView.qml
 msgid "Minimized · %1"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml:627
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
 msgid "New window"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml:628
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
 msgid "Pin to shelf"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml:628
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
 msgid "Unpin from shelf"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml:629
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
 msgid "Clear highlight"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml:629
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
 msgid "Highlight in red"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml:630
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
 msgid "Close"
 msgstr ""
 
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml:630
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
 msgid "Information"
 msgstr ""

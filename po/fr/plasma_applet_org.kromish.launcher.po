@@ -2,27 +2,27 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 10:06+0100\n"
+"POT-Creation-Date: 2026-12-18 11:15+0100\n"
 "Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:174
-msgid "Search apps, files, calculations (KRunner)..."
-msgstr "Rechercher des applis, fichiers, calculs (KRunner)..."
-
-#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:216
-msgid "Pick up where you left off"
-msgstr "Reprendre où vous avez arrêté"
-
-#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:620
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml
 msgid "Open"
 msgstr "Ouvrir"
 
-#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:661
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml
+msgid "Pick up where you left off"
+msgstr "Reprendre où vous avez arrêté"
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml
 msgid "Pin to shelf"
 msgstr "Épingler à l'étagère"
 
-#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:661
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml
+msgid "Search apps, files, calculations (KRunner)..."
+msgstr "Rechercher des applis, fichiers, calculs (KRunner)..."
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml
 msgid "Unpin from shelf"
 msgstr "Retirer de l'étagère"
