@@ -2,11 +2,16 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 14:27+0100\n"
+"POT-Creation-Date: 2026-12-18 15:59+0100\n"
 "Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/config/config.qml
+#, no-javascript-format
+msgid "General"
+msgstr "Général"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/AppVolume.qml
 #, no-javascript-format
@@ -149,6 +154,7 @@ msgstr "Tout effacer"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
 #, no-javascript-format
 msgid "Clipboard"
@@ -342,6 +348,7 @@ msgid "No recent photos or downloads"
 msgstr "Aucune photo ni aucun téléchargement récent"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
 #, no-javascript-format
 msgid "Phone"
@@ -893,15 +900,51 @@ msgstr "Enregistré · hors de portée"
 msgid "Secured · %1%"
 msgstr "Sécurisé · %1 %"
 
-#: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
-#, no-javascript-format
-msgid "%1  •  now"
-msgstr "%1  •  maintenant"
-
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
 #, no-javascript-format
 msgid "%1 %"
 msgstr "%1 %"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Battery:"
+msgstr "Batterie :"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Keyboard layouts and characters"
+msgstr "Dispositions du clavier et caractères"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Media, while something plays"
+msgstr "Média, pendant une lecture"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Pills on the shelf:"
+msgstr "Boutons de l'étagère :"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Pinned and recent files"
+msgstr "Fichiers épinglés et récents"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the percentage next to the clock"
+msgstr "Afficher le pourcentage à côté de l'heure"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Volume step of the wheel:"
+msgstr "Pas du volume à la molette :"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
+msgid "%1  •  now"
+msgstr "%1  •  maintenant"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
 #, no-javascript-format

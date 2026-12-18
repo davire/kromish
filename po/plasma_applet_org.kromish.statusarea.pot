@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 14:27+0100\n"
+"POT-Creation-Date: 2026-12-18 15:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,6 +17,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/config/config.qml
+#, no-javascript-format
+msgid "General"
+msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/AppVolume.qml
 #, no-javascript-format
@@ -148,6 +153,7 @@ msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
 #, no-javascript-format
 msgid "Clipboard"
@@ -323,6 +329,7 @@ msgid "Get started"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
 #, no-javascript-format
 msgid "Phone"
@@ -889,6 +896,47 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Pills on the shelf:"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Pinned and recent files"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Keyboard layouts and characters"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Media, while something plays"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Battery:"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the percentage next to the clock"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Volume step of the wheel:"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/configGeneral.qml
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
+msgid "%1 %"
+msgstr ""
+
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
 #, no-javascript-format
 msgid "Apr"
@@ -957,11 +1005,6 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
 #, no-javascript-format
 msgid "%1 % - %2:%3 until full"
-msgstr ""
-
-#: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
-#, no-javascript-format
-msgid "%1 %"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml

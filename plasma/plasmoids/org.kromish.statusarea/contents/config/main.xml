@@ -23,5 +23,28 @@
     <entry name="recentEmojis" type="StringList">
       <default></default>
     </entry>
+    <entry name="showTotePill" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showInputPill" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showMediaPill" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showClipboardPill" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showPhonePill" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showBatteryPercent" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="volumeStep" type="Int">
+      <default>5</default>
+      <min>1</min>
+      <max>20</max>
+    </entry>
   </group>
 </kcfg>

@@ -191,6 +191,26 @@ input key:1 sleep:0.8
 
 kill $POWER
 
+# --- Settings: pills hidden, battery percentage, step of the wheel
+shelf_changed() { python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/$1.png" "$KROMISH_OUT/$2.png" 1190,850,410,36 0.05; }
+input move:800,300 sleep:0.3
+shot shelf_default
+configure org.kromish.statusarea showClipboardPill false
+configure org.kromish.statusarea showPhonePill false
+shot shelf_fewer
+# The pills are thin icons on a light shelf: a few percent of the pixels move, left of the clock
+check "Pills can be hidden" python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/shelf_default.png" "$KROMISH_OUT/shelf_fewer.png" 1190,850,230,36 0.02
+configure org.kromish.statusarea showClipboardPill true
+configure org.kromish.statusarea showPhonePill true
+configure org.kromish.statusarea showBatteryPercent true
+shot shelf_percent
+check "The battery percentage can sit next to the clock" shelf_changed shelf_default shelf_percent
+configure org.kromish.statusarea showBatteryPercent false
+pactl set-sink-volume test 40%
+configure org.kromish.statusarea volumeStep 10
+input move:1531,866 wheel:1 sleep:0.6
+check "The step of the wheel can be chosen" volume_is 50
+
 
 check "No QML error in the shell" eval '! grep -E "org\.kromish.*(TypeError|ReferenceError|is not|Cannot)" "$KROMISH_OUT/plasmashell.log"'
 echo "DONE"

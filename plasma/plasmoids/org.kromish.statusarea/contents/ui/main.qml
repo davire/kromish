@@ -178,7 +178,8 @@ PlasmoidItem {
         if (!sink) return
         var percent = Math.round(sink.volume / 65536 * 100)
         // Never beyond 100 %, but a higher volume set elsewhere is only lowered on request
-        var wanted = steps > 0 ? Math.max(percent, Math.min(100, percent + 5 * steps)) : Math.max(0, percent + 5 * steps)
+        var step = Plasmoid.configuration.volumeStep || 5
+        var wanted = steps > 0 ? Math.max(percent, Math.min(100, percent + step * steps)) : Math.max(0, percent + step * steps)
         sink.volume = Math.round(wanted / 100 * 65536)
         if (steps > 0) sink.muted = false
         trayModel.showVolume(sink.muted ? 0 : wanted)
@@ -301,6 +302,7 @@ PlasmoidItem {
 
         // Tote / Pinned Files Pill
         Rectangle {
+            visible: Plasmoid.configuration.showTotePill || (root.expanded && root.activeView === "tote")
             Layout.preferredWidth: 34
             Layout.preferredHeight: 32
             radius: 16
@@ -329,7 +331,7 @@ PlasmoidItem {
             Layout.preferredWidth: kbdCodeLbl.implicitWidth + 18
             Layout.preferredHeight: 32
             radius: 16
-            visible: trayModel.keyboardLayouts.length > 0 || (root.expanded && root.activeView === "input")
+            visible: (Plasmoid.configuration.showInputPill && trayModel.keyboardLayouts.length > 0) || (root.expanded && root.activeView === "input")
             color: (root.expanded && root.activeView === "input") ? root.pillActiveBg : (kbdPillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
@@ -357,7 +359,7 @@ PlasmoidItem {
             Layout.preferredWidth: 34
             Layout.preferredHeight: 32
             radius: 16
-            visible: root.mediaPinned || !!mprisModel.currentPlayer || (root.expanded && root.activeView === "media")
+            visible: (Plasmoid.configuration.showMediaPill && (root.mediaPinned || !!mprisModel.currentPlayer)) || (root.expanded && root.activeView === "media")
             color: (root.expanded && root.activeView === "media") ? root.pillActiveBg : (mediaPillMouse.containsMouse ? root.pillHoverBg : root.pillBg)
 
             Behavior on color { ColorAnimation { duration: 130 } }
@@ -381,6 +383,7 @@ PlasmoidItem {
 
         // 0. Clipboard Pill
         Rectangle {
+            visible: Plasmoid.configuration.showClipboardPill || (root.expanded && root.activeView === "clipboard")
             Layout.preferredWidth: 34
             Layout.preferredHeight: 32
             radius: 16
@@ -406,6 +409,7 @@ PlasmoidItem {
 
         // 1. Phone Hub Pill
         Rectangle {
+            visible: Plasmoid.configuration.showPhonePill || (root.expanded && root.activeView === "phonehub")
             Layout.preferredWidth: 34
             Layout.preferredHeight: 32
             radius: 16
@@ -565,6 +569,14 @@ PlasmoidItem {
                 ChromeIcons {
                     name: root.networkIconName
                     size: 15
+                    color: (root.expanded && root.activeView === "quicksettings") ? root.pillActiveFg : root.pillFg
+                }
+
+                Text {
+                    visible: root.hasBattery && Plasmoid.configuration.showBatteryPercent
+                    text: i18n("%1 %", root.batteryPercent)
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
                     color: (root.expanded && root.activeView === "quicksettings") ? root.pillActiveFg : root.pillFg
                 }
 

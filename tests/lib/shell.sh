@@ -33,6 +33,12 @@ settle() { # [MAX [X,Y,WIDTH,HEIGHT]]
     done
     rm -f "$KROMISH_OUT"/.settle-*.png
 }
+# Changes a setting of a widget while the shell runs, as its settings window would
+configure() { # plugin, key, value (a JavaScript value)
+    gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
+        "panels().forEach(p => p.widgets('$1').forEach(w => { w.currentConfigGroup = ['General']; w.writeConfig('$2', $3) }))" >/dev/null
+    sleep 0.8
+}
 # The shell is ready once its widgets are drawn and stop moving
 start_shell() {
     plasmashell --no-respawn > "$KROMISH_OUT/plasmashell.log" 2>&1 &
