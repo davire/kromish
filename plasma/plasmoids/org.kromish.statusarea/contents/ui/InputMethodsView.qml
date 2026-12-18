@@ -24,6 +24,10 @@ Item {
         id: inputHelper
     }
 
+    // Each request, from the shortcut, makes the view ready to type a search
+    property int searchRequests: 0
+    onSearchRequestsChanged: Qt.callLater(() => charSearchInput.forceActiveFocus())
+
     onShownChanged: {
         if (shown) {
             inputHelper.ensureLoaded()

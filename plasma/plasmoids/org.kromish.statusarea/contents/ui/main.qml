@@ -45,6 +45,9 @@ PlasmoidItem {
         i18n("Jul"), i18n("Aug"), i18n("Sep"), i18n("Oct"), i18n("Nov"), i18n("Dec")
     ]
 
+    // Counts the requests of the character search by its shortcut: the input view takes the keys at each
+    property int characterSearchRequests: 0
+
     function toggleView(viewName) {
         if (root.expanded && root.activeView === viewName) {
             root.expanded = false
@@ -149,8 +152,23 @@ PlasmoidItem {
     Kromish.TrayModel {
         id: trayModel
         darkIcons: root.isDark
-        Component.onCompleted: enableClipboardShortcut()
+        Component.onCompleted: {
+            enableClipboardShortcut()
+            enableStatusShortcuts()
+        }
         onClipboardShortcutTriggered: root.toggleView("clipboard")
+        onStatusShortcutTriggered: function(name) {
+            if (name === "quick-settings") root.toggleView("quicksettings")
+            else if (name === "notifications") root.toggleView("notifications")
+            else if (name === "calendar") root.toggleView("calendar")
+            else if (name === "characters") {
+                root.toggleView("input")
+                if (root.expanded) root.characterSearchRequests++
+            } else if (name === "do-not-disturb") {
+                if (doNotDisturb.active) doNotDisturb.clear()
+                else doNotDisturb.enableFor(0)
+            }
+        }
     }
 
     Mpris.Mpris2Model { id: mprisModel }
@@ -661,6 +679,7 @@ PlasmoidItem {
 
         InputMethodsView {
             anchors.fill: parent
+            searchRequests: root.characterSearchRequests
             anchors.margins: 14
             visible: root.activeView === "input"
             shown: root.expanded && visible

@@ -1364,6 +1364,38 @@ void TrayModel::enableClipboardShortcut()
                 SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
 }
 
+void TrayModel::enableStatusShortcuts()
+{
+    if (m_statusShortcutsEnabled) return;
+    m_statusShortcutsEnabled = true;
+
+    // Keys of ChromeOS where Plasma leaves them free; do not disturb has none by default
+    const auto alt = [](Qt::Key key) { return QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, key).toCombined(); };
+    const struct {
+        const char *name;
+        const char *label;
+        QList<int> keys;
+    } actions[] = {
+        {"quick-settings", "Open the quick settings", {alt(Qt::Key_S)}},
+        {"notifications", "Open the notifications", {alt(Qt::Key_N)}},
+        {"calendar", "Open the calendar", {alt(Qt::Key_C)}},
+        {"characters", "Search emojis and characters", {QKeyCombination(Qt::MetaModifier | Qt::ShiftModifier, Qt::Key_Space).toCombined()}},
+        {"do-not-disturb", "Turn do not disturb on or off", {}},
+    };
+    for (const auto &action : actions) {
+        registerShortcut({QStringLiteral("kromish_status"), QString::fromLatin1(action.name), QStringLiteral("Kromish Status Area"),
+                          QString::fromLatin1(action.label)},
+                         action.keys);
+    }
+
+    QDBusConnection::sessionBus().connect(QStringLiteral("org.kde.kglobalaccel"),
+                                          QStringLiteral("/component/kromish_status"),
+                                          QStringLiteral("org.kde.kglobalaccel.Component"),
+                                          QStringLiteral("globalShortcutPressed"),
+                                          this,
+                                          SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
+}
+
 void TrayModel::enableActivityShortcuts()
 {
     if (m_activityShortcutsEnabled) return;
@@ -1372,16 +1404,16 @@ void TrayModel::enableActivityShortcuts()
     const QStringList toggleAction = {
         QStringLiteral("kromish_activities"),
         QStringLiteral("kromish-activity-toggle"),
-        QStringLiteral("Kromish Activités"),
-        QStringLiteral("Basculer vers l'activité précédente")
+        QStringLiteral("Kromish Activities"),
+        QStringLiteral("Switch to the previous activity")
     };
     registerShortcut(toggleAction, {QKeyCombination(Qt::AltModifier, Qt::Key_A).toCombined()});
 
     const QStringList openAction = {
         QStringLiteral("kromish_activities"),
         QStringLiteral("kromish-activity-switcher"),
-        QStringLiteral("Kromish Activités"),
-        QStringLiteral("Ouvrir le sélecteur d'activités")
+        QStringLiteral("Kromish Activities"),
+        QStringLiteral("Open the activity switcher")
     };
     registerShortcut(openAction, {QKeyCombination(Qt::AltModifier, Qt::Key_Q).toCombined()});
 
@@ -1399,6 +1431,11 @@ void TrayModel::onGlobalShortcutPressed(const QString &componentUnique, const QS
     if (m_clipboardShortcutEnabled && componentUnique == QLatin1String("plasmashell")
         && shortcutUnique == QLatin1String("show-on-mouse-pos")) {
         emit clipboardShortcutTriggered();
+        return;
+    }
+
+    if (m_statusShortcutsEnabled && componentUnique == QLatin1String("kromish_status")) {
+        emit statusShortcutTriggered(shortcutUnique);
         return;
     }
 

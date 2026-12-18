@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Shortcuts for the quick settings (Alt+Shift+S), the notifications (Alt+Shift+N), the calendar (Alt+Shift+C), the emoji and character search (Meta+Shift+Space) and do not disturb, all changeable in System Settings.
 - Do not disturb for 1 hour, 4 hours or until tomorrow morning, and its end in the tooltip of its pill.
 - Volume of each application, and a button to turn the microphone off.
 - A screen dimmed by the system, as an idle one, is pointed out with a button to restore it.
