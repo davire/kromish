@@ -4,11 +4,9 @@
 #include <QString>
 #include <QtQml/qqmlregistration.h>
 
-class QProcess;
-
 // Cisco Secure Client / AnyConnect, which runs its own tunnel outside NetworkManager.
-// The state comes from its command-line client, read off the interface thread. Connecting opens
-// Cisco's own window, which asks for the password itself: Kromish never handles the credentials.
+// The state is that of its network interface. Connecting opens Cisco's own window, which asks for
+// the password itself: Kromish never handles the credentials. Disconnecting asks its command-line client.
 class CiscoVpn : public QObject
 {
     Q_OBJECT
@@ -16,7 +14,7 @@ class CiscoVpn : public QObject
     Q_PROPERTY(bool available READ available NOTIFY changed)
     Q_PROPERTY(QString product READ product NOTIFY changed)
     Q_PROPERTY(QString host READ host NOTIFY changed)
-    // "connected", "disconnected", "connecting", "disconnecting" or "" while unknown
+    // "connected", "disconnected", or "disconnecting" while Kromish stops the tunnel
     Q_PROPERTY(QString state READ state NOTIFY changed)
 
 public:
@@ -40,8 +38,9 @@ private:
 
     QString m_bin;     // folder of the client's programs, empty without a client
     QString m_prefs;   // the user's preferences, which keep the last server
+    QString m_net;     // the kernel's network interfaces
     QString m_product;
     QString m_host;
     QString m_state;
-    QProcess *m_query = nullptr;
+    bool m_disconnecting = false;
 };

@@ -4,14 +4,13 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
-#include <QRegularExpression>
 #include <QXmlStreamReader>
 
 CiscoVpn::CiscoVpn(QObject *parent)
     : QObject(parent)
 {
-    // KROMISH_CISCO_DIR stands in for the client's folder, with its preferences inside: the tests
-    // give a fake client there, so they never reach the real tunnel.
+    // KROMISH_CISCO_DIR stands in for the client's folder, with its preferences and its network
+    // interfaces inside: the tests give a fake client there, so they never reach the real tunnel.
     const QString fake = qEnvironmentVariable("KROMISH_CISCO_DIR");
     const QStringList roots = fake.isEmpty() ? QStringList{QStringLiteral("/opt/cisco/secureclient"), QStringLiteral("/opt/cisco/anyconnect")}
                                              : QStringList{fake};
@@ -24,6 +23,7 @@ CiscoVpn::CiscoVpn(QObject *parent)
         }
     }
     m_prefs = (fake.isEmpty() ? QDir::homePath() : fake) + QStringLiteral("/.anyconnect");
+    m_net = fake.isEmpty() ? QStringLiteral("/sys/class/net") : fake + QStringLiteral("/net");
     readHost();
 }
 
@@ -47,36 +47,22 @@ void CiscoVpn::setState(const QString &state)
     emit changed();
 }
 
+// The tunnel is up when Cisco's interface (cscotun0) is. Read from the kernel, it costs a few small
+// files: asking Cisco's command-line client would write some twenty lines to the journal each time.
 void CiscoVpn::refresh()
 {
-    if (m_bin.isEmpty() || m_query) return;
+    if (m_bin.isEmpty() || m_disconnecting) return;
     const QString host = m_host;
     readHost();
     if (host != m_host) emit changed();
 
-    m_query = new QProcess(this);
-    connect(m_query, &QProcess::finished, this, [this]() {
-        static const QRegularExpression stateRe(QStringLiteral(">>\\s*state:\\s*(\\w+)"));
-        const QString output = QString::fromUtf8(m_query->readAllStandardOutput());
-        QString last;
-        for (auto it = stateRe.globalMatch(output); it.hasNext();) last = it.next().captured(1).toLower();
-        m_query->deleteLater();
-        m_query = nullptr;
-        if (last == QLatin1String("reconnecting")) last = QStringLiteral("connecting");
-        if (last == QLatin1String("connected") || last == QLatin1String("disconnected") || last == QLatin1String("connecting")
-            || last == QLatin1String("disconnecting")) {
-            setState(last);
-        } else {
-            setState(QString());
-        }
-    });
-    connect(m_query, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
-        if (error != QProcess::FailedToStart) return;
-        m_query->deleteLater();
-        m_query = nullptr;
-        setState(QString());
-    });
-    m_query->start(m_bin + QStringLiteral("/vpn"), {QStringLiteral("state")});
+    bool up = false;
+    const QDir net(m_net);
+    for (const QString &name : net.entryList({QStringLiteral("cscotun*")}, QDir::Dirs | QDir::NoDotAndDotDot)) {
+        QFile flags(net.filePath(name + QStringLiteral("/flags")));
+        if (flags.open(QIODevice::ReadOnly) && (flags.readAll().trimmed().toUInt(nullptr, 16) & 0x1)) up = true; // IFF_UP
+    }
+    setState(up ? QStringLiteral("connected") : QStringLiteral("disconnected"));
 }
 
 void CiscoVpn::openClient()
@@ -88,16 +74,18 @@ void CiscoVpn::openClient()
 void CiscoVpn::disconnectTunnel()
 {
     if (m_bin.isEmpty()) return;
+    if (m_disconnecting) return;
+    m_disconnecting = true;
     setState(QStringLiteral("disconnecting"));
     auto *proc = new QProcess(this);
-    connect(proc, &QProcess::finished, this, [this, proc]() {
+    auto done = [this, proc]() {
         proc->deleteLater();
+        m_disconnecting = false;
         refresh();
-    });
-    connect(proc, &QProcess::errorOccurred, this, [this, proc](QProcess::ProcessError error) {
-        if (error != QProcess::FailedToStart) return;
-        proc->deleteLater();
-        refresh();
+    };
+    connect(proc, &QProcess::finished, this, done);
+    connect(proc, &QProcess::errorOccurred, this, [done](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) done();
     });
     proc->start(m_bin + QStringLiteral("/vpn"), {QStringLiteral("disconnect")});
 }

@@ -17,7 +17,7 @@ PANEL=1190,380,410,450
 input move:1533,868 click sleep:0.5 move:800,300
 settle 10 "$PANEL"
 shot tiles
-check "Cisco's client is asked for its state" called state
+check "The state is read without starting Cisco's client, which fills the journal" test ! -e "$CISCO/calls"
 input move:1300,672 click sleep:1 move:800,300 sleep:0.3
 shot page # Cisco AnyConnect, Disconnected · vpn.example.org, Connect
 
@@ -26,8 +26,9 @@ shot closed
 check "Connect opens Cisco's window, which asks for the password" called window
 check "The panel closes, to show it" changed page closed "$PANEL"
 
-# Cisco's window has connected
-echo Connected > "$CISCO/state"
+# Cisco's window has connected: its interface is up (IFF_UP in the kernel's flags)
+mkdir -p "$CISCO/net/cscotun0"
+echo 0x1091 > "$CISCO/net/cscotun0/flags"
 input move:1533,868 click sleep:4 move:800,300 sleep:0.3
 shot tiles_connected
 check "The VPN tile shows the tunnel" changed tiles tiles_connected "$VPN_TILE"
