@@ -1,47 +1,65 @@
+#
 msgid ""
 msgstr ""
+"Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
+"POT-Creation-Date: 2026-12-18 10:06+0100\n"
+"Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language: fr\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+#: plasma/plasmoids/org.kromish.activities/contents/config/config.qml:6
+msgid "General"
+msgstr "Général"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:122
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml:57
 msgid "Activities"
 msgstr "Activités"
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:131
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:132
 msgid "%1 activity · Alt+A / Alt+Q"
 msgid_plural "%1 activities · Alt+A / Alt+Q"
 msgstr[0] "%1 activité · Alt+A / Alt+Q"
 msgstr[1] "%1 activités · Alt+A / Alt+Q"
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:191
 msgid "Cancel"
 msgstr "Annuler"
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:191
 msgid "New"
 msgstr "Nouvelle"
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:250
 msgid "Name of the new activity…"
 msgstr "Nom de la nouvelle activité…"
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:269
 msgid "Create"
 msgstr "Créer"
 
-msgid "Current activity"
-msgstr "Activité actuelle"
-
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:466
 msgid "Click to switch"
 msgstr "Cliquer pour basculer"
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:466
+msgid "Current activity"
+msgstr "Activité actuelle"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:534
 msgid "Delete?"
 msgstr "Supprimer ?"
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml:10
 msgid "Show the activity name on the shelf (otherwise the icon only)"
 msgstr "Afficher le nom de l'activité sur l'étagère (sinon icône seule)"
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml:89
 msgid "Activity: %1"
 msgstr "Activité : %1"
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml:90
 msgid "Alt+A: previous · Alt+Q: switcher · Wheel: change"
 msgstr "Alt+A : précédente · Alt+Q : sélecteur · Molette : changer"
-
-msgid "General"
-msgstr "Général"

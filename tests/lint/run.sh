@@ -15,4 +15,12 @@ else
     echo "FAIL Every property used exists"
     sed -E 's#^.*contents/ui/#  active: #' <<< "$found"
 fi
+
+# Every text has its French translation, and the templates for translators are up to date
+if found="$("$KROMISH_REPO/scripts/extract-messages.sh" --check)"; then
+    echo "PASS Translations are complete"
+else
+    echo "FAIL Translations are complete"
+    sed 's/^/  active: /' <<< "$found"
+fi
 echo "DONE"

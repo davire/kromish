@@ -1,0 +1,38 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Kromish package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Kromish\n"
+"Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
+"POT-Creation-Date: 2026-12-18 10:06+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:174
+msgid "Search apps, files, calculations (KRunner)..."
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:216
+msgid "Pick up where you left off"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:620
+msgid "Open"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:661
+msgid "Pin to shelf"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml:661
+msgid "Unpin from shelf"
+msgstr ""

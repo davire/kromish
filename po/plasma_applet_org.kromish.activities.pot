@@ -1,0 +1,75 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Kromish package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Kromish\n"
+"Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
+"POT-Creation-Date: 2026-12-18 10:06+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: plasma/plasmoids/org.kromish.activities/contents/config/config.qml:6
+msgid "General"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:122
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml:57
+msgid "Activities"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:131
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:132
+msgid "%1 activity · Alt+A / Alt+Q"
+msgid_plural "%1 activities · Alt+A / Alt+Q"
+msgstr[0] ""
+msgstr[1] ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:191
+msgid "Cancel"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:191
+msgid "New"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:250
+msgid "Name of the new activity…"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:269
+msgid "Create"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:466
+msgid "Click to switch"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:466
+msgid "Current activity"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml:534
+msgid "Delete?"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml:10
+msgid "Show the activity name on the shelf (otherwise the icon only)"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml:89
+msgid "Activity: %1"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml:90
+msgid "Alt+A: previous · Alt+Q: switcher · Wheel: change"
+msgstr ""
