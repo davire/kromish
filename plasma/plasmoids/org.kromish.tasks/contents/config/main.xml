@@ -11,5 +11,11 @@
     <entry name="signaledApps" type="StringList">
       <default></default>
     </entry>
+    <entry name="showAllActivities" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="newWindowOnNumberShortcut" type="Bool">
+      <default>true</default>
+    </entry>
   </group>
 </kcfg>

@@ -98,7 +98,7 @@ PlasmoidItem {
         virtualDesktop: virtualDesktopInfo.currentDesktop
         activity: activityInfo.currentActivity
         filterByVirtualDesktop: false
-        filterByActivity: true
+        filterByActivity: !Plasmoid.configuration.showAllActivities
         groupMode: TaskManager.TasksModel.GroupApplications
         sortMode: TaskManager.TasksModel.SortManual
         separateLaunchers: true
@@ -182,7 +182,7 @@ PlasmoidItem {
                 calling: Boolean(tasksModel.data(index, roles.IsDemandingAttention)),
                 minimized: Boolean(tasksModel.data(index, roles.IsMinimized)),
                 onCurrentDesktop: onAll || Array.from(desktops).indexOf(virtualDesktopInfo.currentDesktop) !== -1,
-                desktop: onAll ? "Tous les bureaux" : (virtualDesktopInfo.desktopNames[position] || ""),
+                desktop: onAll ? i18n("All desktops") : (virtualDesktopInfo.desktopNames[position] || ""),
                 lastActivated: Number(tasksModel.data(index, roles.LastActivated) || 0)
             })
         }
@@ -268,6 +268,10 @@ PlasmoidItem {
                 visIndex = pinnedSplitIndex() + position - pins.length
             }
             if (visIndex < 0 || visIndex >= visualModel.items.count) return
+            if (!Plasmoid.configuration.newWindowOnNumberShortcut) {
+                root.clickTask(taskRepeater.itemAt(visIndex))
+                return
+            }
             tasksModel.requestNewInstance(tasksModel.index(visualModel.items.get(visIndex).model.index, 0))
         }
 

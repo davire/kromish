@@ -43,13 +43,13 @@ Review this document at each development cycle to catch regressions, broken beha
 ## 4. Launcher (`org.kromish.launcher`)
 - **Shelf Button**: Ring + solid inner circle directly on the Shelf with **no permanent grey background** (accent background only on hover or when open).
 - **Search**: Local **KRunner** search only via `Milou.ResultsView` — **no web search**. Styled inside a rounded `#F8FAFD` / `#282A2E` Material You card with category headers and `#E8F0FE` active pill highlight.
-- **Recent Files (*Reprendre où vous avez arrêté*)**: Populated from KDE recent docs (`Kicker.RecentUsageModel.OnlyDocs`), showing open timestamp (`"Ouvert par vous - HH:MM"` or `dd/MM HH:MM`).
-- **App Grid**: 5-column app grid with ChromeOS-styled right-click context menu (*Ouvrir*, *Épingler à l'étagère* / *Retirer de l'étagère*, then the app's own actions).
+- **Recent Files (*Reprendre où vous avez arrêté*)**: can be hidden, 2 to 10 shown (4 by default). Populated from KDE recent docs (`Kicker.RecentUsageModel.OnlyDocs`), showing open timestamp (`"Ouvert par vous - HH:MM"` or `dd/MM HH:MM`).
+- **App Grid**: 5-column app grid (4 to 8 in the settings, the popup widening with them) with ChromeOS-styled right-click context menu (*Ouvrir*, *Épingler à l'étagère* / *Retirer de l'étagère*, then the app's own actions).
 
 ---
 
 ## 5. Taskbar (`org.kromish.tasks`)
-- **Custom Widget**: Dedicated `org.kromish.tasks` plasmoid (replacing `icontasks`), restricted to the **current KDE Activity** (`filterByActivity: true`) and showing windows from **all virtual desktops** (`filterByVirtualDesktop: false`).
+- **Custom Widget**: Dedicated `org.kromish.tasks` plasmoid (replacing `icontasks`), restricted to the **current KDE Activity** unless the settings show every activity (`filterByActivity: true`) and showing windows from **all virtual desktops** (`filterByVirtualDesktop: false`).
 - **Icon Appearance**: Apps sit inside white circular backdrops with a subtle drop shadow and clean inner padding (no grey square under the focused icon).
 - **Window State Indicators**:
   - Active/focused window: long bottom pill.
@@ -68,7 +68,7 @@ Review this document at each development cycle to catch regressions, broken beha
   - App in the background: brings its window forward, changing virtual desktop if needed. With several windows: the most recent one of the current desktop, else the most recent one elsewhere.
   - App already in front: a single window is minimized; several windows are **listed** (most recent first, with their desktop; mouse or arrows, Enter, Escape). A second click closes the list.
   - Middle click: new instance.
-- **Keyboard Shortcuts (`Meta+1`..`Meta+9`, plus `Meta+&`, `Meta+é`, `Meta+"`, … when a French layout is configured)**: always start a **new instance**, never raise an existing window.
+- **Keyboard Shortcuts (`Meta+1`..`Meta+9`, plus `Meta+&`, `Meta+é`, `Meta+"`, … when a French layout is configured)**: start a **new instance** by default; the settings can make them act as a click instead (show the window, or start the app).
   - They follow the **position** on the shelf. Positions of pinned apps are stable: they come from the pinned list and do not move when apps open or close. Unpinned apps come after them.
 - **What calls for the user**: an app asking for attention gets an **orange ring**; a click goes straight to the window concerned, on its desktop.
 - **Signalled apps**: *Signaler en rouge* in the context menu outlines the whole Shelf in red while that app is in front. Meant for what must not be confused, such as a production terminal.
@@ -81,6 +81,7 @@ Review this document at each development cycle to catch regressions, broken beha
 ---
 
 ## 6. Status Area (`org.kromish.statusarea`) & Pills
+- **Settings**: the tote, input, media, clipboard and phone pills can be hidden (a shortcut still opens their view); the battery percentage can sit next to the clock; the step of the wheel over the time pill (5 % by default).
 - **Per-Pill Tooltips**: Every pill on the Shelf has its own informative tooltip, centred on the pill (never the generic *"Kromish Status Area"* text).
 - **System Tray (`^` Pill & Pinned Pills — `org.kromish.tray`)**:
   - Native C++/Qt6 `StatusNotifierWatcher` + `dbusmenu-qt6` implementation (native KDE `systemtray` removed).

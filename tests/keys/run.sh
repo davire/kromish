@@ -25,6 +25,12 @@ layout 0
 input key:125+42+2 sleep:3
 check "AZERTY: with Shift too, as Meta+1" dolphins_are 1
 close_windows
+# Set to do as a click, Meta+1 shows the window it has started rather than start another
+configure org.kromish.tasks newWindowOnNumberShortcut false
+input key:125+2 sleep:3 key:125+2 sleep:2
+check "Meta and a number can do as a click" dolphins_are 1
+close_windows
+configure org.kromish.tasks newWindowOnNumberShortcut true
 
 # Shortcuts of the status area: Alt+Shift+S, N and C open their view, again closes it
 panel_changed() { python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/$1.png" "$KROMISH_OUT/$2.png" 1190,380,410,450; }

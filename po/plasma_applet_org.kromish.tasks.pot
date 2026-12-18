@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 11:25+0100\n"
+"POT-Creation-Date: 2026-12-18 15:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,11 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: plasma/plasmoids/org.kromish.tasks/contents/config/config.qml
+#, no-javascript-format
+msgid "General"
+msgstr ""
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 #, no-javascript-format
@@ -115,6 +120,36 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskWindowsView.qml
 #, no-javascript-format
 msgid "Minimized · %1"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Windows:"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the windows of every activity, not only the current one"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Meta and a number:"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Start a new window of the application"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Do as a click: show its window, or start it"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
+#, no-javascript-format
+msgid "All desktops"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
