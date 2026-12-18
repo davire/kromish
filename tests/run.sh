@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs the Kromish tests in isolated virtual sessions: the user's desktop is never touched.
-# Usage: tests/run.sh [lint] [plugin] [tasks] [attention] [status] [tray] [shell] [popups] [keys] [rescue] [uninstall] [screenshots]   (no argument: all but screenshots)
+# Usage: tests/run.sh [-j JOBS] [lint] [plugin] [tasks] [attention] [status] [tray] [shell] [popups] [keys] [rescue] [uninstall] [screenshots]
+#   No test named: all but screenshots. Each test has its own session, so several run at once:
+#   JOBS of them (4 by default, at most half the processors; -j 1 runs one after the other).
 # Screenshots and logs are kept in tests/.out/<test>/.
 set -euo pipefail
 
@@ -18,22 +20,40 @@ cmake -S "$REPO/plugins/kromish-tray" -B "$TESTS/.build/plugin" -G Ninja -DCMAKE
 cmake --build "$TESTS/.build/plugin" >/dev/null
 cmake --install "$TESTS/.build/plugin" >/dev/null
 
+jobs=$(( $(nproc) / 2 ))
+[ "$jobs" -le 4 ] || jobs=4
+[ "$jobs" -ge 1 ] || jobs=1
+if [ "${1:-}" = "-j" ]; then
+    jobs="${2:?-j needs a number}"
+    shift 2
+fi
+
 failed=0
 all=0
-[ $# -gt 0 ] || { all=1; set -- lint plugin tasks attention status tray shell popups keys rescue uninstall; }
+# The longest first, so that the others fill the time they take
+[ $# -gt 0 ] || { all=1; set -- shell status tray rescue popups attention keys tasks plugin lint uninstall; }
 for test in "$@"; do
     if [ ! -x "$TESTS/$test/run.sh" ]; then
         echo "Unknown test: $test. Available: $(cd "$TESTS" && ls -d */run.sh | sed 's#/run.sh##' | tr '\n' ' ')" >&2
         exit 2
     fi
 done
-for test in "$@"; do
-    echo "==> $test"
-    export KROMISH_OUT="$TESTS/.out/$test"
-    log="$KROMISH_OUT/session.log"
+run_one() {
+    export KROMISH_OUT="$TESTS/.out/$1"
     rm -rf "$KROMISH_OUT"
     mkdir -p "$KROMISH_OUT"
-    "$TESTS/lib/session.sh" "$TESTS/$test/run.sh" || true # judged on the results below
+    "$TESTS/lib/session.sh" "$TESTS/$1/run.sh" || true # judged on the results below
+}
+for test in "$@"; do
+    while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n || true; done
+    run_one "$test" &
+done
+wait
+
+# The results, in the order of the tests
+for test in "$@"; do
+    echo "==> $test"
+    log="$TESTS/.out/$test/session.log"
     grep -E '^((PASS|FAIL) [^ ]|  (order|clipboard|pixels|active):)' "$log" || true
     # Each test ends with DONE: without it, a crash or a timeout could pass for a success
     if ! grep -q '^DONE' "$log" || ! grep -q '^PASS ' "$log" || grep -q '^FAIL' "$log"; then

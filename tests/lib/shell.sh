@@ -14,9 +14,31 @@ kwriteconfig6 --file kdeglobals --group Icons --key Theme Kromish-Icons
 kwriteconfig6 --file plasmarc --group Theme --key name Kromish-Light
 kbuildsycoca6 --noincremental >/dev/null 2>&1
 
-start_shell() { plasmashell --no-respawn > "$KROMISH_OUT/plasmashell.log" 2>&1 & sleep 9; }
 input() { python3 "$KROMISH_TESTS/lib/fakeinput.py" "$@"; }
 shot() { spectacle -b -n -f -o "$KROMISH_OUT/$1.png" >/dev/null 2>&1; sleep 0.6; }
+# Waits until the screen, or a region of it, stays the same over three screenshots, for at most
+# MAX seconds: a fixed wait is either too long, or too short when the machine is busy.
+settle() { # [MAX [X,Y,WIDTH,HEIGHT]]
+    local end=$((SECONDS + ${1:-10})) still=0
+    shot .settle-a
+    while [ $SECONDS -lt $end ]; do
+        shot .settle-b
+        if python3 "$KROMISH_TESTS/lib/same.py" "$KROMISH_OUT/.settle-a.png" "$KROMISH_OUT/.settle-b.png" ${2:+"$2"}; then
+            still=$((still + 1))
+            [ $still -ge 2 ] && break
+        else
+            still=0
+        fi
+        mv "$KROMISH_OUT/.settle-b.png" "$KROMISH_OUT/.settle-a.png"
+    done
+    rm -f "$KROMISH_OUT"/.settle-*.png
+}
+# The shell is ready once its widgets are drawn and stop moving
+start_shell() {
+    plasmashell --no-respawn > "$KROMISH_OUT/plasmashell.log" 2>&1 &
+    sleep 3
+    settle 20
+}
 clipboard() { timeout 2 wl-paste -n; }
 check() { # label, command...
     local label="$1"; shift

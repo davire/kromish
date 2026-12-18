@@ -17,12 +17,15 @@ Install the prerequisites listed in the [README](README.md#prerequisites), then:
 ```bash
 ./tests/run.sh             # every test, in isolated sessions: your desktop is never touched
 ./tests/run.sh lint plugin # only some of them; ./tests/run.sh with a wrong name lists them
+./tests/run.sh -j 1        # one at a time, when the machine is short of processors
 ./reinstall.sh             # install your changes on your desktop and restart Plasma
 ```
 
 The tests drive a real Plasma in a virtual KWin, with real key presses and clicks. They need
 `kwin_wayland`, `spectacle`, `wl-clipboard`, `python3-dbus`, `python3-gi` and `python3-pil`.
-Screenshots and logs of each test are kept in `tests/.out/`.
+Each test has its own session, so up to four run at once. Rather than wait a fixed time, a test
+can wait until the screen stops changing with `settle` (`tests/lib/shell.sh`): it stays right on a busy
+machine. Screenshots and logs of each test are kept in `tests/.out/`.
 
 A pull request should come with a test in `tests/` whenever the change can be tested, and
 `./tests/run.sh` must pass.

@@ -157,7 +157,8 @@ input key:1 sleep:0.8
 
 # --- A screen dimmed by the system
 echo 40 > "$KROMISH_SESSION/dimming-eDP-1"
-input move:1533,868 click sleep:4 move:800,300 sleep:0.4
+input move:1533,868 click sleep:1 move:800,300
+settle 10 1190,380,410,470 # the panel grows when the dimming is read
 shot dimmed
 input move:1535,695 click sleep:4
 shot undimmed
