@@ -10,6 +10,7 @@ Rectangle {
     property string icon: ""
     property int iconSize: 18
     property bool active: false
+    property bool filled: false // a round background even at rest
     property string toolTip: "" // read by screen readers; shown by the caller if it wants
     signal clicked()
 
@@ -18,7 +19,7 @@ Rectangle {
     implicitWidth: 32
     implicitHeight: 32
     radius: width / 2
-    color: active ? Kromish.Theme.accent : (mouse.containsMouse ? Kromish.Theme.controlHover : "transparent")
+    color: active ? Kromish.Theme.accent : (mouse.containsMouse ? Kromish.Theme.controlHover : (filled ? Kromish.Theme.control : "transparent"))
 
     Accessible.role: Accessible.Button
     Accessible.name: toolTip

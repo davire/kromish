@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 11:25+0100\n"
+"POT-Creation-Date: 2026-12-18 14:27+0100\n"
 "Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -380,12 +380,9 @@ msgstr "Partager"
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
 msgid "%1 device"
-msgstr "%1 appareil"
-
-#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
-#, no-javascript-format
-msgid "%1 devices"
-msgstr "%1 appareils"
+msgid_plural "%1 devices"
+msgstr[0] "%1 appareil"
+msgstr[1] "%1 appareils"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
@@ -450,6 +447,11 @@ msgstr "Batterie pleine"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
+msgid "Cast device"
+msgstr "Appareil Cast"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Cast screen"
 msgstr "Caster l'écran"
 
@@ -479,6 +481,11 @@ msgstr "Thème sombre"
 #, no-javascript-format
 msgid "Deep work"
 msgstr "Travail concentré"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Device"
+msgstr "Appareil"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
@@ -543,6 +550,11 @@ msgstr "Garder allumé"
 #, no-javascript-format
 msgid "Lock"
 msgstr "Verrouiller"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Longer"
+msgstr "Plus long"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
@@ -689,6 +701,11 @@ msgstr "Écran débloqué"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
+msgid "Shorter"
+msgstr "Plus court"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Shut down"
 msgstr "Éteindre"
 
@@ -721,6 +738,11 @@ msgstr "Arrêter"
 #, no-javascript-format
 msgid "Tap to enable"
 msgstr "Appuyer pour activer"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Tasks"
+msgstr "Tâches"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format

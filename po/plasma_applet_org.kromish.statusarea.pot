@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 11:25+0100\n"
+"POT-Creation-Date: 2026-12-18 14:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -477,12 +477,9 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
 msgid "%1 device"
-msgstr ""
-
-#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
-#, no-javascript-format
-msgid "%1 devices"
-msgstr ""
+msgid_plural "%1 devices"
+msgstr[0] ""
+msgstr[1] ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
@@ -696,6 +693,11 @@ msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
+msgid "Device"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Add a duration and a task"
 msgstr ""
 
@@ -717,6 +719,21 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #, no-javascript-format
 msgid "%1 minutes"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Shorter"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Longer"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Tasks"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
@@ -764,6 +781,11 @@ msgstr ""
 msgid ""
 "No Cast receiver found on the local network.\n"
 "Use Chrome or Chromium to cast a tab or your screen."
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Cast device"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml

@@ -221,69 +221,18 @@ Item {
             rowSpacing: 10
             readonly property int halfWidth: Math.max(165, Math.floor((qsRoot.width - 10) / 2))
 
-            // Row 1 Left: Wi-Fi Tile
-            Rectangle {
+            FeatureTile {
                 Layout.preferredWidth: tileGrid.halfWidth
                 Layout.minimumWidth: tileGrid.halfWidth
                 Layout.maximumWidth: tileGrid.halfWidth
-                Layout.preferredHeight: 60
-                radius: 18
-                color: qsRoot.wifiEnabled ? qsRoot.accentBg : Kromish.Theme.control
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 12
-                    spacing: 10
-
-                    ChromeIcons {
-                        name: qsRoot.wifiEnabled ? "wifi" : "wifi-off"
-                        size: 20
-                        color: qsRoot.wifiEnabled ? qsRoot.accentFg : Kromish.Theme.text
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text {
-                            Layout.fillWidth: true
-                            textFormat: Text.PlainText
-                            text: qsRoot.networkTitle
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                            color: qsRoot.wifiEnabled ? qsRoot.accentFg : Kromish.Theme.text
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            textFormat: Text.PlainText
-                            text: qsRoot.networkSubtitle
-                            font.pixelSize: 11
-                            color: qsRoot.wifiEnabled ? qsRoot.accentFg : Kromish.Theme.textSecondary
-                            opacity: 0.85
-                            elide: Text.ElideRight
-                        }
-                    }
-                    ChromeIcons {
-                        name: "forward"
-                        size: 16
-                        color: qsRoot.wifiEnabled ? qsRoot.accentFg : Kromish.Theme.textSecondary
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: function(mouse) {
-                        if (mouse.x > width - 38) {
-                            qsRoot.subpage = "network"
-                        } else {
-                            nmHandler.enableWireless(!qsRoot.wifiEnabled)
-                        }
-                    }
-                }
+                icon: qsRoot.wifiEnabled ? "wifi" : "wifi-off"
+                title: qsRoot.networkTitle
+                subtitle: qsRoot.networkSubtitle
+                active: qsRoot.wifiEnabled
+                onToggled: nmHandler.enableWireless(!qsRoot.wifiEnabled)
+                onOpened: qsRoot.subpage = "network"
             }
 
-            // Row 1 Right: Split Capture d'écran + Ne pas déranger
             RowLayout {
                 Layout.preferredWidth: tileGrid.halfWidth
                 Layout.minimumWidth: tileGrid.halfWidth
@@ -293,351 +242,84 @@ Item {
                 Layout.maximumHeight: 60
                 spacing: 8
 
-                // Capture d'écran
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: 18
-                    color: capMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
-
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        width: parent.width - 8
-                        spacing: 2
-                        ChromeIcons {
-                            Layout.alignment: Qt.AlignHCenter
-                            name: "screenshot"
-                            size: 18
-                            color: Kromish.Theme.text
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            text: i18n("Screen\ncapture")
-                            font.pixelSize: 10
-                            lineHeight: 0.95
-                            color: Kromish.Theme.text
-                            elide: Text.ElideRight
-                        }
-                    }
-                    MouseArea {
-                        id: capMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            qsRoot.runCommand("spectacle -r &")
-                        }
-                    }
+                SmallTile {
+                    icon: "screenshot"
+                    label: i18n("Screen\ncapture")
+                    onClicked: qsRoot.runCommand("spectacle -r &")
                 }
-
-                // Ne pas déranger
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: 18
-                    color: qsRoot.doNotDisturb.active ? qsRoot.accentBg : (dndMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
-
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        width: parent.width - 8
-                        spacing: 2
-                        ChromeIcons {
-                            Layout.alignment: Qt.AlignHCenter
-                            name: "dnd"
-                            size: 18
-                            color: qsRoot.doNotDisturb.active ? qsRoot.accentFg : Kromish.Theme.text
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            text: i18n("Do not\ndisturb")
-                            font.pixelSize: 10
-                            lineHeight: 0.95
-                            color: qsRoot.doNotDisturb.active ? qsRoot.accentFg : Kromish.Theme.text
-                            elide: Text.ElideRight
-                        }
-                    }
-                    MouseArea {
-                        id: dndMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            qsRoot.powerMenuOpen = qsRoot.awakeMenuOpen = false
-                            if (qsRoot.doNotDisturb.active) qsRoot.doNotDisturb.clear()
-                            else qsRoot.dndMenuOpen = !qsRoot.dndMenuOpen
-                        }
+                SmallTile {
+                    icon: "dnd"
+                    label: i18n("Do not\ndisturb")
+                    active: qsRoot.doNotDisturb.active
+                    onClicked: {
+                        qsRoot.powerMenuOpen = qsRoot.awakeMenuOpen = false
+                        if (qsRoot.doNotDisturb.active) qsRoot.doNotDisturb.clear()
+                        else qsRoot.dndMenuOpen = !qsRoot.dndMenuOpen
                     }
                 }
             }
 
-            // Row 2 Left: Bluetooth Tile
-            Rectangle {
+            FeatureTile {
                 Layout.preferredWidth: tileGrid.halfWidth
                 Layout.minimumWidth: tileGrid.halfWidth
                 Layout.maximumWidth: tileGrid.halfWidth
-                Layout.preferredHeight: 60
-                radius: 18
-                color: qsRoot.btPowered ? qsRoot.accentBg : Kromish.Theme.control
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 12
-                    spacing: 10
-
-                    ChromeIcons {
-                        name: "bluetooth"
-                        size: 20
-                        color: qsRoot.btPowered ? qsRoot.accentFg : Kromish.Theme.text
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text {
-                            Layout.fillWidth: true
-                            text: "Bluetooth"
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                            color: qsRoot.btPowered ? qsRoot.accentFg : Kromish.Theme.text
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: qsRoot.btPowered ? i18n("On") : i18n("Off")
-                            font.pixelSize: 11
-                            color: qsRoot.btPowered ? qsRoot.accentFg : Kromish.Theme.textSecondary
-                            opacity: 0.85
-                        }
-                    }
-                    ChromeIcons {
-                        name: "forward"
-                        size: 16
-                        color: qsRoot.btPowered ? qsRoot.accentFg : Kromish.Theme.textSecondary
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: function(mouse) {
-                        if (mouse.x > width - 38) {
-                            qsRoot.subpage = "bluetooth"
-                        } else {
-                            BluezQt.Manager.bluetoothBlocked = qsRoot.btPowered
-                        }
-                    }
-                }
+                icon: "bluetooth"
+                title: "Bluetooth"
+                subtitle: qsRoot.btPowered ? i18n("On") : i18n("Off")
+                active: qsRoot.btPowered
+                onToggled: BluezQt.Manager.bluetoothBlocked = qsRoot.btPowered
+                onOpened: qsRoot.subpage = "bluetooth"
             }
 
-            // Row 2 Right: Caster l'écran (the next tiles move up when it is hidden)
-            Rectangle {
+            // The next tiles move up when it is hidden
+            FeatureTile {
                 visible: qsRoot.castAvailable
                 Layout.preferredWidth: tileGrid.halfWidth
                 Layout.minimumWidth: tileGrid.halfWidth
                 Layout.maximumWidth: tileGrid.halfWidth
-                Layout.preferredHeight: 60
-                radius: 18
-                color: castMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 12
-                    spacing: 10
-
-                    ChromeIcons { name: "cast"; size: 20; color: Kromish.Theme.text }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text {
-                            Layout.fillWidth: true
-                            text: i18n("Cast screen")
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                            color: Kromish.Theme.text
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: qsRoot.castDevices.length > 0 ? (qsRoot.castDevices.length > 1 ? i18n("%1 devices", qsRoot.castDevices.length) : i18n("%1 device", qsRoot.castDevices.length)) : i18n("No devices")
-                            font.pixelSize: 11
-                            color: Kromish.Theme.textSecondary
-                            elide: Text.ElideRight
-                        }
-                    }
-                    ChromeIcons { name: "forward"; size: 16; color: Kromish.Theme.textSecondary }
-                }
-
-                MouseArea {
-                    id: castMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: qsRoot.subpage = "cast"
-                }
+                icon: "cast"
+                title: i18n("Cast screen")
+                subtitle: qsRoot.castDevices.length > 0 ? i18np("%1 device", "%1 devices", qsRoot.castDevices.length) : i18n("No devices")
+                wholeTileOpens: true
+                onOpened: qsRoot.subpage = "cast"
             }
 
-            // Row 3 Left: Sans distractions
-            Rectangle {
+            FeatureTile {
                 Layout.preferredWidth: tileGrid.halfWidth
                 Layout.minimumWidth: tileGrid.halfWidth
                 Layout.maximumWidth: tileGrid.halfWidth
-                Layout.preferredHeight: 60
-                radius: 18
-                color: qsRoot.focusRunning ? qsRoot.accentBg : (focusMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 12
-                    spacing: 10
-
-                    ChromeIcons {
-                        name: "focus"
-                        size: 20
-                        color: qsRoot.focusRunning ? qsRoot.accentFg : Kromish.Theme.text
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text {
-                            Layout.fillWidth: true
-                            text: i18n("Focus")
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                            color: qsRoot.focusRunning ? qsRoot.accentFg : Kromish.Theme.text
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            visible: qsRoot.focusRunning
-                            text: i18n("%1 min left", Math.floor(qsRoot.focusSecondsLeft / 60))
-                            font.pixelSize: 11
-                            color: qsRoot.accentFg
-                        }
-                    }
-                    ChromeIcons {
-                        name: "forward"
-                        size: 16
-                        color: qsRoot.focusRunning ? qsRoot.accentFg : Kromish.Theme.textSecondary
-                    }
-                }
-
-                MouseArea {
-                    id: focusMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: qsRoot.subpage = "focus"
-                }
+                icon: "focus"
+                title: i18n("Focus")
+                subtitle: qsRoot.focusRunning ? i18n("%1 min left", Math.floor(qsRoot.focusSecondsLeft / 60)) : ""
+                active: qsRoot.focusRunning
+                wholeTileOpens: true
+                onOpened: qsRoot.subpage = "focus"
             }
 
-            // Row 3 Right: Quick Share
-            Rectangle {
+            FeatureTile {
                 Layout.preferredWidth: tileGrid.halfWidth
                 Layout.minimumWidth: tileGrid.halfWidth
                 Layout.maximumWidth: tileGrid.halfWidth
-                Layout.preferredHeight: 60
-                radius: 18
-                color: qsRoot.quickShareEnabled ? qsRoot.accentBg : Kromish.Theme.control
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 12
-                    spacing: 10
-
-                    ChromeIcons {
-                        name: "quickshare"
-                        size: 20
-                        color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.text
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text {
-                            Layout.fillWidth: true
-                            text: i18n("Nearby sharing")
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                            color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.text
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: qsRoot.quickShareEnabled ? i18n("Contacts") : i18n("Off")
-                            font.pixelSize: 11
-                            color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.textSecondary
-                        }
-                    }
-                    ChromeIcons {
-                        name: "forward"
-                        size: 16
-                        color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.textSecondary
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: qsRoot.subpage = "quickshare"
-                }
+                icon: "quickshare"
+                title: i18n("Nearby sharing")
+                subtitle: qsRoot.quickShareEnabled ? i18n("Contacts") : i18n("Off")
+                active: qsRoot.quickShareEnabled
+                wholeTileOpens: true
+                onOpened: qsRoot.subpage = "quickshare"
             }
 
-            // Row 4 Left (Optional): VPN (shown only if NM/AnyConnect VPN is present)
-            Rectangle {
+            // Shown only when a VPN connection exists
+            FeatureTile {
                 visible: qsRoot.hasVpn
                 Layout.preferredWidth: tileGrid.halfWidth
                 Layout.minimumWidth: tileGrid.halfWidth
                 Layout.maximumWidth: tileGrid.halfWidth
-                Layout.preferredHeight: 60
-                radius: 18
-                color: qsRoot.vpnConnected ? qsRoot.accentBg : (vpnTileMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 14
-                    anchors.rightMargin: 12
-                    spacing: 10
-
-                    ChromeIcons {
-                        name: "lock"
-                        size: 20
-                        color: qsRoot.vpnConnected ? qsRoot.accentFg : Kromish.Theme.text
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text {
-                            Layout.fillWidth: true
-                            text: "VPN"
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                            color: qsRoot.vpnConnected ? qsRoot.accentFg : Kromish.Theme.text
-                            elide: Text.ElideRight
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            textFormat: Text.PlainText
-                            text: qsRoot.activeVpn ? qsRoot.activeVpn.name : i18n("Disconnected")
-                            font.pixelSize: 11
-                            color: qsRoot.vpnConnected ? qsRoot.accentFg : Kromish.Theme.textSecondary
-                            elide: Text.ElideRight
-                        }
-                    }
-                    ChromeIcons {
-                        name: "forward"
-                        size: 16
-                        color: qsRoot.vpnConnected ? qsRoot.accentFg : Kromish.Theme.textSecondary
-                    }
-                }
-
-                MouseArea {
-                    id: vpnTileMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: qsRoot.subpage = "vpn"
-                }
+                icon: "lock"
+                title: "VPN"
+                subtitle: qsRoot.activeVpn ? qsRoot.activeVpn.name : i18n("Disconnected")
+                active: qsRoot.vpnConnected
+                wholeTileOpens: true
+                onOpened: qsRoot.subpage = "vpn"
             }
         }
 
@@ -1048,53 +730,29 @@ Item {
             Layout.fillWidth: true
             spacing: 10
 
-            Rectangle {
+            FeatureTile {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 68
-                radius: 18
-                color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentBg : Kromish.Theme.card
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 10
-                    ChromeIcons { name: "nightlight"; size: 20; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.text }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text { text: i18n("Night Light"); font.pixelSize: 13; font.weight: Font.Medium; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
-                        Text { text: Brightness.NightLightInhibitor.inhibited ? i18n("Off") : i18n("On"); font.pixelSize: 11; color: !Brightness.NightLightInhibitor.inhibited ? qsRoot.accentFg : Kromish.Theme.textSecondary }
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Brightness.NightLightInhibitor.toggleInhibition()
-                }
+                restColor: Kromish.Theme.card
+                chevron: false
+                icon: "nightlight"
+                title: i18n("Night Light")
+                subtitle: Brightness.NightLightInhibitor.inhibited ? i18n("Off") : i18n("On")
+                active: !Brightness.NightLightInhibitor.inhibited
+                onToggled: Brightness.NightLightInhibitor.toggleInhibition()
             }
 
-            Rectangle {
+            // KDE's own switch, between the light and the dark look-and-feel paired in kdeglobals
+            FeatureTile {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 68
-                radius: 18
-                color: Brightness.DarkModeControl.darkMode ? qsRoot.accentBg : Kromish.Theme.card
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 14
-                    spacing: 10
-                    ChromeIcons { name: "darkmode"; size: 20; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.text }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
-                        Text { text: i18n("Dark theme"); font.pixelSize: 13; font.weight: Font.Medium; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.text; elide: Text.ElideRight; Layout.fillWidth: true }
-                        Text { text: Brightness.DarkModeControl.darkMode ? i18n("On") : i18n("Off"); font.pixelSize: 11; color: Brightness.DarkModeControl.darkMode ? qsRoot.accentFg : Kromish.Theme.textSecondary }
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    // KDE's own switch, between the light and the dark look-and-feel paired in kdeglobals
-                    onClicked: Brightness.DarkModeControl.darkMode = !Brightness.DarkModeControl.darkMode
-                }
+                restColor: Kromish.Theme.card
+                chevron: false
+                icon: "darkmode"
+                title: i18n("Dark theme")
+                subtitle: Brightness.DarkModeControl.darkMode ? i18n("On") : i18n("Off")
+                active: Brightness.DarkModeControl.darkMode
+                onToggled: Brightness.DarkModeControl.darkMode = !Brightness.DarkModeControl.darkMode
             }
         }
 
@@ -1155,23 +813,11 @@ Item {
             }
         }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 54
-            radius: 18
-            color: Kromish.Theme.card
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                spacing: 12
-                ChromeIcons { name: "wifi"; size: 20; color: Kromish.Theme.text }
-                Text { Layout.fillWidth: true; text: "Wi-Fi"; font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
-                PillSwitch {
-                    checked: qsRoot.wifiEnabled
-                    onToggled: nmHandler.enableWireless(!qsRoot.wifiEnabled)
-                }
-            }
+        SwitchCard {
+            icon: "wifi"
+            label: "Wi-Fi"
+            checked: qsRoot.wifiEnabled
+            onToggled: nmHandler.enableWireless(!qsRoot.wifiEnabled)
         }
 
         Rectangle {
@@ -1243,23 +889,11 @@ Item {
             }
         }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 54
-            radius: 18
-            color: Kromish.Theme.card
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
-                spacing: 12
-                ChromeIcons { name: "bluetooth"; size: 20; color: Kromish.Theme.text }
-                Text { Layout.fillWidth: true; text: qsRoot.btPowered ? i18n("On") : i18n("Off"); font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
-                PillSwitch {
-                    checked: qsRoot.btPowered
-                    onToggled: BluezQt.Manager.bluetoothBlocked = qsRoot.btPowered
-                }
-            }
+        SwitchCard {
+            icon: "bluetooth"
+            label: qsRoot.btPowered ? i18n("On") : i18n("Off")
+            checked: qsRoot.btPowered
+            onToggled: BluezQt.Manager.bluetoothBlocked = qsRoot.btPowered
         }
 
         Rectangle {
@@ -1296,7 +930,7 @@ Item {
                         height: 36
                         spacing: 10
                         ChromeIcons { name: "bluetooth"; size: 16; color: model.Connected ? qsRoot.accentPrimary : Kromish.Theme.textSecondary }
-                        Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: model.Name || "Appareil"; font.pixelSize: 13; color: Kromish.Theme.text }
+                        Text { Layout.fillWidth: true; textFormat: Text.PlainText; text: model.Name || i18n("Device"); font.pixelSize: 13; color: Kromish.Theme.text }
                         Text { text: model.Connected ? i18n("Connected") : ""; font.pixelSize: 11; color: Kromish.Theme.success }
                     }
                 }
@@ -1332,35 +966,24 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
-                    Text { text: "Sans distractions"; font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
+                    Text { text: i18n("Focus"); font.pixelSize: 14; font.weight: Font.Medium; color: Kromish.Theme.text }
                     Text { text: i18n("Add a duration and a task"); font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                 }
-                Rectangle {
-                    Layout.preferredWidth: 92
+                PillButton {
+                    minimumWidth: 92
                     Layout.preferredHeight: 36
-                    radius: 18
-                    color: qsRoot.accentPrimary
-                    Text {
-                        anchors.centerIn: parent
-                        text: qsRoot.focusRunning ? i18n("Stop") : i18n("Start")
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                        color: Kromish.Theme.primaryText
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (!qsRoot.focusRunning) {
-                                qsRoot.focusSecondsLeft = qsRoot.focusMinutes * 60
-                                qsRoot.focusRunning = true
-                                if (!qsRoot.doNotDisturb.active) {
-                                    qsRoot.focusSetDnd = true
-                                    qsRoot.doNotDisturb.setUntil(new Date(Date.now() + qsRoot.focusMinutes * 60000))
-                                }
-                            } else {
-                                qsRoot.stopFocus()
+                    fontSize: 13
+                    text: qsRoot.focusRunning ? i18n("Stop") : i18n("Start")
+                    onClicked: {
+                        if (!qsRoot.focusRunning) {
+                            qsRoot.focusSecondsLeft = qsRoot.focusMinutes * 60
+                            qsRoot.focusRunning = true
+                            if (!qsRoot.doNotDisturb.active) {
+                                qsRoot.focusSetDnd = true
+                                qsRoot.doNotDisturb.setUntil(new Date(Date.now() + qsRoot.focusMinutes * 60000))
                             }
+                        } else {
+                            qsRoot.stopFocus()
                         }
                     }
                 }
@@ -1398,21 +1021,17 @@ Item {
                         color: Kromish.Theme.textMuted
                     }
                 }
-                Rectangle {
-                    Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18; color: Kromish.Theme.control
-                    ChromeIcons { anchors.centerIn: parent; name: "down"; size: 16; color: Kromish.Theme.text }
-                    MouseArea {
-                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: if (qsRoot.focusMinutes > 5) qsRoot.focusMinutes -= 5
-                    }
+                IconButton {
+                    Layout.preferredWidth: 36; Layout.preferredHeight: 36
+                    icon: "down"; iconSize: 16; filled: true
+                    toolTip: i18n("Shorter")
+                    onClicked: if (qsRoot.focusMinutes > 5) qsRoot.focusMinutes -= 5
                 }
-                Rectangle {
-                    Layout.preferredWidth: 36; Layout.preferredHeight: 36; radius: 18; color: Kromish.Theme.control
-                    ChromeIcons { anchors.centerIn: parent; name: "up"; size: 16; color: Kromish.Theme.text }
-                    MouseArea {
-                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: if (qsRoot.focusMinutes < 120) qsRoot.focusMinutes += 5
-                    }
+                IconButton {
+                    Layout.preferredWidth: 36; Layout.preferredHeight: 36
+                    icon: "up"; iconSize: 16; filled: true
+                    toolTip: i18n("Longer")
+                    onClicked: if (qsRoot.focusMinutes < 120) qsRoot.focusMinutes += 5
                 }
             }
         }
@@ -1428,7 +1047,7 @@ Item {
                 anchors.margins: 14
                 spacing: 8
 
-                Text { text: "Tâches"; font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
+                SectionLabel { text: i18n("Tasks") }
 
                 Rectangle {
                     Layout.fillWidth: true
@@ -1520,16 +1139,10 @@ Item {
             }
         }
 
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 54
-            radius: 18
-            color: Kromish.Theme.card
-            RowLayout {
-                anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 16
-                Text { Layout.fillWidth: true; text: qsRoot.quickShareEnabled ? i18n("On") : i18n("Off"); font.pixelSize: 14; color: Kromish.Theme.text }
-                PillSwitch { checked: qsRoot.quickShareEnabled; onToggled: qsRoot.quickShareEnabled = !qsRoot.quickShareEnabled }
-            }
+        SwitchCard {
+            label: qsRoot.quickShareEnabled ? i18n("On") : i18n("Off")
+            checked: qsRoot.quickShareEnabled
+            onToggled: qsRoot.quickShareEnabled = !qsRoot.quickShareEnabled
         }
 
         Rectangle {
@@ -1578,8 +1191,8 @@ Item {
                     spacing: 10
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 1
-                        Text { text: i18n("Visible to everyone"); font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
-                        Text { text: i18n("For 10 minutes"); font.pixelSize: 11; color: Kromish.Theme.textSecondary }
+                        Text { Layout.fillWidth: true; text: i18n("Visible to everyone"); font.pixelSize: 13; font.weight: Font.Medium; color: Kromish.Theme.text }
+                        Text { Layout.fillWidth: true; text: i18n("For 10 minutes"); font.pixelSize: 11; color: Kromish.Theme.textSecondary }
                     }
                     PillSwitch {
                         checked: qsRoot.quickShareVisibleAll
@@ -1631,65 +1244,15 @@ Item {
                     clip: true
                     spacing: 6
                     model: qsRoot.castDevices
-                    delegate: Rectangle {
+                    delegate: ListRow {
                         required property var modelData
-                        readonly property bool isSel: Boolean(qsRoot.selectedCastDevice && qsRoot.selectedCastDevice.name === modelData.name && qsRoot.selectedCastDevice.ip === modelData.ip)
-                        width: ListView.view.width
-                        height: 48
-                        radius: 14
-                        color: isSel ? Kromish.Theme.selection : (castDevMouse.containsMouse ? Kromish.Theme.control : "transparent")
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 10
-
-                            ChromeIcons {
-                                name: "cast"
-                                size: 18
-                                color: qsRoot.accentPrimary
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 1
-                                Text {
-                                    Layout.fillWidth: true
-                                    textFormat: Text.PlainText
-                                    text: modelData.name || "Appareil Cast"
-                                    font.pixelSize: 13
-                                    font.weight: Font.Medium
-                                    color: Kromish.Theme.text
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    textFormat: Text.PlainText
-                                    text: (modelData.model || "Google Cast") + " · " + (modelData.ip || "")
-                                    font.pixelSize: 11
-                                    color: Kromish.Theme.textMuted
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            Text {
-                                text: i18n("Ready")
-                                font.pixelSize: 11
-                                font.weight: Font.Medium
-                                color: qsRoot.accentPrimary
-                            }
-                        }
-
-                        MouseArea {
-                            id: castDevMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                qsRoot.selectedCastDevice = modelData
-                            }
-                        }
+                        icon: "cast"
+                        iconColor: Kromish.Theme.primary
+                        title: modelData.name || i18n("Cast device")
+                        subtitle: (modelData.model || "Google Cast") + " · " + (modelData.ip || "")
+                        trailing: i18n("Ready")
+                        selected: Boolean(qsRoot.selectedCastDevice && qsRoot.selectedCastDevice.name === modelData.name && qsRoot.selectedCastDevice.ip === modelData.ip)
+                        onClicked: qsRoot.selectedCastDevice = modelData
                     }
                 }
 
@@ -1729,28 +1292,11 @@ Item {
                             }
                         }
 
-                        Rectangle {
-                            Layout.preferredWidth: vlcBtnLbl.implicitWidth + 20
-                            Layout.preferredHeight: 30
-                            radius: 15
-                            color: vlcBtnMouse.containsMouse ? Kromish.Theme.primaryHover : qsRoot.accentPrimary
-                            Text {
-                                id: vlcBtnLbl
-                                anchors.centerIn: parent
-                                text: i18n("Open VLC")
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                color: Kromish.Theme.primaryText
-                            }
-                            MouseArea {
-                                id: vlcBtnMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    qsRoot.runCommand("vlc")
-                                    qsRoot.closeRequested()
-                                }
+                        PillButton {
+                            text: i18n("Open VLC")
+                            onClicked: {
+                                qsRoot.runCommand("vlc")
+                                qsRoot.closeRequested()
                             }
                         }
                     }
@@ -1802,65 +1348,20 @@ Item {
                     clip: true
                     spacing: 6
                     model: qsRoot.vpnConnections
-                    delegate: Rectangle {
+                    delegate: ListRow {
                         required property var modelData
-                        width: ListView.view.width
-                        height: 48
-                        radius: 14
-                        color: modelData.active ? Kromish.Theme.selection : (vpnRowMouse.containsMouse ? Kromish.Theme.control : "transparent")
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 10
-
-                            ChromeIcons {
-                                name: "lock"
-                                size: 18
-                                color: modelData.active ? qsRoot.accentPrimary : Kromish.Theme.textSecondary
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 1
-                                Text {
-                                    Layout.fillWidth: true
-                                    textFormat: Text.PlainText
-                                    text: modelData.name || "VPN"
-                                    font.pixelSize: 13
-                                    font.weight: Font.Medium
-                                    color: Kromish.Theme.text
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    textFormat: Text.PlainText
-                                    text: (modelData.active ? i18n("Connected") : i18n("Disconnected")) + " (" + (modelData.type || "vpn") + ")"
-                                    font.pixelSize: 11
-                                    color: modelData.active ? qsRoot.accentPrimary : Kromish.Theme.textMuted
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            Text {
-                                text: modelData.active ? i18n("Disconnect") : i18n("Connect")
-                                font.pixelSize: 12
-                                font.weight: Font.Medium
-                                color: modelData.active ? Kromish.Theme.danger : qsRoot.accentPrimary
-                            }
-                        }
-
-                        MouseArea {
-                            id: vpnRowMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (qsRoot.trayModel && qsRoot.trayModel.toggleVpn) {
-                                    qsRoot.trayModel.toggleVpn(modelData.name, !modelData.active, modelData.type)
-                                    vpnRefreshTimer.restart()
-                                }
+                        icon: "lock"
+                        iconColor: modelData.active ? Kromish.Theme.primary : Kromish.Theme.textSecondary
+                        title: modelData.name || "VPN"
+                        subtitle: (modelData.active ? i18n("Connected") : i18n("Disconnected")) + " (" + (modelData.type || "vpn") + ")"
+                        subtitleColor: modelData.active ? Kromish.Theme.primary : Kromish.Theme.textMuted
+                        trailing: modelData.active ? i18n("Disconnect") : i18n("Connect")
+                        trailingColor: modelData.active ? Kromish.Theme.danger : Kromish.Theme.primary
+                        selected: modelData.active
+                        onClicked: {
+                            if (qsRoot.trayModel && qsRoot.trayModel.toggleVpn) {
+                                qsRoot.trayModel.toggleVpn(modelData.name, !modelData.active, modelData.type)
+                                vpnRefreshTimer.restart()
                             }
                         }
                     }
