@@ -81,13 +81,16 @@ Item {
         onTriggered: calRoot.nowDate = new Date()
     }
 
+    // An entry is a time zone, optionally followed by the name to show: "Europe/Rome|Florence"
     function formatTimeInZone(tz, now) {
         void now
-        return trayModel.formatTimeZone(tz)
+        return trayModel.formatTimeZone(tz.split("|")[0])
     }
 
     function zoneLabel(tz) {
-        var parts = tz.split("/")
+        var named = tz.split("|")
+        if (named.length > 1 && named[1].trim()) return named[1].trim()
+        var parts = named[0].split("/")
         return parts[parts.length - 1].replace(/_/g, " ")
     }
 
@@ -117,6 +120,16 @@ Item {
             return item !== tz
         })
         Plasmoid.configuration.timeZones = list
+    }
+
+    // The wheel, or a touchpad, over the month: a month every notch, or as much movement of a touchpad
+    property real pendingWheel: 0
+    Timer { id: wheelRest; interval: 400; onTriggered: calRoot.pendingWheel = 0 }
+    function turnMonths(delta) {
+        pendingWheel += delta
+        wheelRest.restart()
+        while (pendingWheel >= 120) { shiftMonth(-1); pendingWheel -= 120 }
+        while (pendingWheel <= -120) { shiftMonth(1); pendingWheel += 120 }
     }
 
     function shiftMonth(delta) {
@@ -260,7 +273,7 @@ Item {
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
-                            text: i18n("Add (e.g. America/New_York)...")
+                            text: i18n("Add (e.g. America/New_York, or Europe/Rome|Florence to name it)...")
                             font.pixelSize: 12
                             color: Kromish.Theme.textMuted
                             visible: !customTzInput.text
@@ -323,6 +336,7 @@ Item {
             contentWidth: width
             contentHeight: calNormalCol.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height // otherwise a swipe on the month belongs to the month
 
         ColumnLayout {
             id: calNormalCol
@@ -418,13 +432,29 @@ Item {
                 }
             }
 
-            // Current Month Grid
+            // Current Month Grid. Scrolling it, with a wheel, a touchpad or a finger, goes through the months.
             GridLayout {
                 Layout.fillWidth: true
                 columns: 7
                 uniformCellWidths: true
                 rowSpacing: 3
                 columnSpacing: 2
+
+
+                DragHandler {
+                    target: null
+                    acceptedDevices: PointerDevice.TouchScreen
+                    xAxis.enabled: false
+                    grabPermissions: PointerHandler.CanTakeOverFromItems
+                    property real swipe: 0
+                    onTranslationChanged: swipe = translation.y
+                    onActiveChanged: {
+                        if (active) return
+                        if (swipe < -40) calRoot.shiftMonth(1)
+                        else if (swipe > 40) calRoot.shiftMonth(-1)
+                        swipe = 0
+                    }
+                }
 
                 Repeater {
                     model: CalendarMath.monthDays(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth(), calRoot.nowDate)
@@ -470,6 +500,7 @@ Item {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
+                            onWheel: function(wheel) { calRoot.turnMonths(wheel.angleDelta.y) }
                             onClicked: {
                                 calRoot.selectedDate = new Date(modelData.year, modelData.month, modelData.day)
                                 if (!modelData.inMonth) {

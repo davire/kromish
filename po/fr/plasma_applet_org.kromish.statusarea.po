@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 15:59+0100\n"
+"POT-Creation-Date: 2026-12-18 17:35+0100\n"
 "Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -20,8 +20,8 @@ msgstr "Application"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
 #, no-javascript-format
-msgid "Add (e.g. America/New_York)..."
-msgstr "Ajouter (ex: America/New_York)..."
+msgid "Add (e.g. America/New_York, or Europe/Rome|Florence to name it)..."
+msgstr "Ajouter (ex. America/New_York, ou Europe/Rome|Florence pour la nommer)…"
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
 #, no-javascript-format

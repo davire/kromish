@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- The calendar goes through the months with the wheel, a touchpad or a finger, and a saved time zone can carry the name of a city (Europe/Rome|Florence).
+- A setting of the task bar hides the number of the virtual desktop under the icons.
 - Settings: pills shown, battery percentage and volume step for the status area; recent files and columns for the launcher; windows of every activity and the action of Meta and a number for the task bar.
 - Shortcuts for the quick settings (Alt+Shift+S), the notifications (Alt+Shift+N), the calendar (Alt+Shift+C), the emoji and character search (Meta+Shift+Space) and do not disturb, all changeable in System Settings.
 - Do not disturb for 1 hour, 4 hours or until tomorrow morning, and its end in the tooltip of its pill.

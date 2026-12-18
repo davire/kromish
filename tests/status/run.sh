@@ -17,7 +17,7 @@ pactl set-sink-volume test 50%
 # A microphone, and an application playing sound
 pactl load-module module-null-sink sink_name=testmic media.class=Audio/Source/Virtual >/dev/null
 pactl set-default-source testmic
-python3 -c "import wave; w = wave.open('$KROMISH_SESSION/silence.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(bytes(8000 * 2 * 120))"
+python3 -c "import wave; w = wave.open('$KROMISH_SESSION/silence.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(bytes(8000 * 2 * 600))" # longer than the test, even on a busy machine
 paplay --client-name="Test player" -d test "$KROMISH_SESSION/silence.wav" &
 python3 "$KROMISH_TESTS/status/fake_screens.py" > "$KROMISH_OUT/screens.log" 2>&1 &
 python3 "$KROMISH_TESTS/status/fake_power.py" > "$KROMISH_OUT/power.log" 2>&1 &
@@ -210,6 +210,18 @@ pactl set-sink-volume test 40%
 configure org.kromish.statusarea volumeStep 10
 input move:1531,866 wheel:1 sleep:0.6
 check "The step of the wheel can be chosen" volume_is 50
+
+# --- Calendar: the wheel over the month goes to the next one, and back
+input move:1450,867 click sleep:2 move:1390,700 sleep:0.4
+shot calendar_month
+# The popup takes the wheel once the pointer has moved over it
+input move:1392,702 sleep:0.3 move:1390,700 sleep:0.3 wheel:-1 sleep:0.8
+shot calendar_next
+check "The wheel over the calendar goes to the next month" python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/calendar_month.png" "$KROMISH_OUT/calendar_next.png" 1220,478,140,30 0.1 # its title
+input move:1392,702 sleep:0.3 move:1390,700 sleep:0.3 wheel:1 sleep:0.8
+shot calendar_back
+check "and back" python3 "$KROMISH_TESTS/lib/same.py" "$KROMISH_OUT/calendar_month.png" "$KROMISH_OUT/calendar_back.png" 1210,600,380,200
+input key:1 sleep:0.8
 
 
 check "No QML error in the shell" eval '! grep -E "org\.kromish.*(TypeError|ReferenceError|is not|Cannot)" "$KROMISH_OUT/plasmashell.log"'
