@@ -287,6 +287,65 @@ def test_thumbnail():
     check(kinds == ["true", "false", "false"], "thumbnails are asked only for files that can have one", kinds)
 
 
+class FakePhoneStorage(dbus.service.Object):
+    """The storage of a phone as KDE Connect shares it: already mounted on a local folder."""
+
+    INTERFACE = "org.kde.kdeconnect.device.sftp"
+
+    def __init__(self, bus, device, folder):
+        self.name = dbus.service.BusName("org.kde.kdeconnect", bus)
+        super().__init__(self.name, f"/modules/kdeconnect/devices/{device}/sftp")
+        self.folder = folder
+
+    @dbus.service.method(INTERFACE, out_signature="b")
+    def isMounted(self):
+        return True
+
+    @dbus.service.method(INTERFACE, out_signature="s")
+    def mountPoint(self):
+        return str(self.folder)
+
+    @dbus.service.method(INTERFACE, out_signature="a{sv}")
+    def getDirectories(self):
+        return dbus.Dictionary({}, signature="sv")
+
+
+def run_phone_probe(device):
+    """Run the phone probe for a device, and return its steps."""
+    pid, _, _, stderr = GLib.spawn_async(
+        [QML, str(HERE / "probe_phone.qml"), "--", device],
+        flags=GLib.SpawnFlags.DO_NOT_REAP_CHILD,
+        standard_error=True,
+    )
+    loop, chunks = GLib.MainLoop(), []
+    GLib.io_add_watch(stderr, GLib.IO_IN | GLib.IO_HUP, lambda ch, _: (chunks.append(os.read(ch, 65536)), bool(chunks[-1]))[1])
+    GLib.child_watch_add(pid, lambda *_: loop.quit())
+    timeout = GLib.timeout_add_seconds(15, loop.quit)
+    loop.run()
+    GLib.source_remove(timeout)
+    text = b"".join(chunks).decode()
+    print(text, file=sys.stderr)
+    return [line.split("STEP ")[1].split() for line in text.splitlines() if "STEP " in line]
+
+
+def test_phone(bus):
+    """The refresh of the phone's recent files says when it is under way, and when it ends."""
+    # Served first: a call to a missing KDE Connect would start the real one in the test session
+    folder = pathlib.Path(os.environ["KROMISH_SESSION"], "phone")
+    (folder / "DCIM" / "Camera").mkdir(parents=True)
+    Image.new("RGB", (32, 24), (200, 120, 40)).save(folder / "DCIM" / "Camera" / "photo.jpg")
+    storage = FakePhoneStorage(bus, "phone1", folder)
+
+    steps = run_phone_probe("nophone")
+    check(steps[:1] == [["idle", "true", "0"]] and steps[-1:] == [["unavailable", "false", "0"]],
+          "a refresh is under way until the phone is found unreachable", steps)
+    steps = run_phone_probe("phone1")
+    check(steps[:1] == [["idle", "true", "0"]] and steps[-1:] == [["ready", "false", "1"]],
+          "and until its recent files are read", steps)
+    storage.remove_from_connection()
+    del storage.name
+
+
 def main():
     """Run every test."""
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
@@ -296,6 +355,7 @@ def main():
     test_calendar()
     test_theme()
     test_thumbnail()
+    test_phone(bus)
     test_task_icon()
     print("DONE", flush=True)
 

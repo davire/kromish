@@ -208,6 +208,11 @@ QString PhoneHelper::sftpError(const QString &deviceId) const
     return m_sftp.value(deviceId).error;
 }
 
+bool PhoneHelper::isRefreshing(const QString &deviceId) const
+{
+    return m_sftp.value(deviceId).refreshing;
+}
+
 QVariantList PhoneHelper::recentFiles(const QString &deviceId) const
 {
     return m_sftp.value(deviceId).files;
@@ -241,6 +246,7 @@ void PhoneHelper::onSftpUnmounted()
 {
     for (auto it = m_sftp.begin(); it != m_sftp.end(); ++it) {
         it.value().state = QStringLiteral("idle");
+        it.value().refreshing = false;
         it.value().files.clear();
         emit recentFilesUpdated(it.key());
     }
@@ -257,6 +263,8 @@ void PhoneHelper::refreshRecentFiles(const QString &deviceId, bool force)
     if (!force && info.state == QLatin1String("ready") && (nowMs - info.lastScanMs) < 30000) {
         return;
     }
+    info.refreshing = true;
+    emit recentFilesUpdated(deviceId);
 
     const QString path = QStringLiteral("/modules/kdeconnect/devices/%1/sftp").arg(deviceId);
     QDBusMessage msg = QDBusMessage::createMethodCall(
@@ -273,6 +281,7 @@ void PhoneHelper::refreshRecentFiles(const QString &deviceId, bool force)
             SftpInfo &st = m_sftp[deviceId];
             st.state = QStringLiteral("unavailable");
             st.error = QStringLiteral("SFTP plugin unavailable");
+            st.refreshing = false;
             st.files.clear();
             emit recentFilesUpdated(deviceId);
             return;
@@ -332,6 +341,7 @@ void PhoneHelper::queryMountError(const QString &deviceId)
         st.state = QStringLiteral("unavailable");
         const QString err = reply.isError() ? QString() : reply.value().trimmed();
         st.error = err.isEmpty() ? QStringLiteral("Could not mount phone storage") : err;
+        st.refreshing = false;
         st.files.clear();
         emit recentFilesUpdated(deviceId);
     });
@@ -459,6 +469,7 @@ void PhoneHelper::scanMountPointAsync(const QString &deviceId, const QString &mo
             if (!self) return;
             SftpInfo &info = self->m_sftp[deviceId];
             info.scanning = false;
+            info.refreshing = false;
             info.state = QStringLiteral("ready");
             info.error.clear();
             info.files = result;

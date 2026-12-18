@@ -30,6 +30,8 @@ public:
     Q_INVOKABLE void refreshRecentFiles(const QString &deviceId, bool force = false);
     Q_INVOKABLE QString sftpState(const QString &deviceId) const; // "idle", "mounting", "ready", "unavailable"
     Q_INVOKABLE QString sftpError(const QString &deviceId) const;
+    // From a refresh until the list is ready or the storage is found unavailable
+    Q_INVOKABLE bool isRefreshing(const QString &deviceId) const;
     Q_INVOKABLE QVariantList recentFiles(const QString &deviceId) const;
 
 signals:
@@ -47,6 +49,7 @@ private:
         QString error;
         QVariantList files;
         bool scanning = false;
+        bool refreshing = false;
         qint64 lastScanMs = 0;
     };
     QHash<QString, ConnectivityInfo> m_connectivity;

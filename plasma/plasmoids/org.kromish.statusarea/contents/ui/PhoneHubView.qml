@@ -316,6 +316,7 @@ Item {
                     readonly property string sftpSt: { void phoneRoot.filesRev; return phoneHelper.sftpState(devCol.deviceId) }
                     readonly property string sftpErr: { void phoneRoot.filesRev; return phoneHelper.sftpError(devCol.deviceId) }
                     readonly property var files: { void phoneRoot.filesRev; return phoneHelper.recentFiles(devCol.deviceId) }
+                    readonly property bool refreshing: { void phoneRoot.filesRev; return phoneHelper.isRefreshing(devCol.deviceId) }
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -335,12 +336,30 @@ Item {
                             radius: 12
                             color: refreshMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
                             Kirigami.Icon {
+                                id: refreshIcon
                                 anchors.centerIn: parent
                                 width: 14
                                 height: 14
                                 source: "view-refresh"
                                 isMask: true
                                 color: Kromish.Theme.textSecondary
+                                // Turns while the phone is read, then ends its turn rather than jump back
+                                RotationAnimator on rotation {
+                                    id: refreshSpin
+                                    from: 0
+                                    to: 360
+                                    duration: 900
+                                    loops: Animation.Infinite
+                                    running: recentCol.refreshing
+                                    onRunningChanged: if (!running && refreshIcon.rotation !== 0) refreshSettle.start()
+                                }
+                                RotationAnimator {
+                                    id: refreshSettle
+                                    target: refreshIcon
+                                    to: 360
+                                    duration: 250
+                                    onFinished: refreshIcon.rotation = 0
+                                }
                             }
                             MouseArea {
                                 id: refreshMouse
