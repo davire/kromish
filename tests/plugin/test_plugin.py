@@ -13,6 +13,7 @@ import dbus
 import dbus.mainloop.glib
 import dbus.service
 from gi.repository import GLib
+from PIL import Image
 
 HERE = pathlib.Path(__file__).resolve().parent
 QML = "/usr/lib/qt6/bin/qml"
@@ -274,6 +275,28 @@ def test_task_icon():
         desktop.unlink(missing_ok=True)
 
 
+def test_thumbnail():
+    """A thumbnail in a list loads, though QML completes the list before the registrar."""
+    picture = pathlib.Path(os.environ["KROMISH_SESSION"], "picture.png")
+    Image.new("RGB", (32, 24), (40, 120, 200)).save(picture)
+    pid, _, _, stderr = GLib.spawn_async(
+        [QML, str(HERE / "probe_thumbnail.qml"), "--", picture.as_uri()],
+        flags=GLib.SpawnFlags.DO_NOT_REAP_CHILD,
+        standard_error=True,
+    )
+    loop, chunks = GLib.MainLoop(), []
+    GLib.io_add_watch(stderr, GLib.IO_IN | GLib.IO_HUP, lambda ch, _: (chunks.append(os.read(ch, 65536)), bool(chunks[-1]))[1])
+    GLib.child_watch_add(pid, lambda *_: loop.quit())
+    timeout = GLib.timeout_add_seconds(15, loop.quit)
+    loop.run()
+    GLib.source_remove(timeout)
+    text = b"".join(chunks).decode()
+    result = next((line.split()[-1] for line in text.splitlines() if "THUMB" in line), None)
+    check(result == "ready" and "Invalid image provider" not in text, "a thumbnail in a list loads", result)
+    kinds = next((line.split()[-3:] for line in text.splitlines() if "KINDS" in line), None)
+    check(kinds == ["true", "false", "false"], "thumbnails are asked only for files that can have one", kinds)
+
+
 def main():
     """Run every test."""
     dbus.mainloop.glib.DBusGMainLoop(set_as_default=True)
@@ -283,6 +306,7 @@ def main():
     test_wifi()
     test_calendar()
     test_theme()
+    test_thumbnail()
     test_task_icon()
     print("DONE", flush=True)
 

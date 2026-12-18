@@ -150,11 +150,36 @@ ThumbnailRegistrar::ThumbnailRegistrar(QObject *parent)
 {
 }
 
+// As early as possible: the engine is known as soon as the object exists
+void ThumbnailRegistrar::classBegin()
+{
+    register_();
+}
+
 void ThumbnailRegistrar::componentComplete()
 {
-    if (QQmlEngine *engine = qmlEngine(this)) {
-        if (!engine->imageProvider(QStringLiteral("kromishthumb"))) {
-            engine->addImageProvider(QStringLiteral("kromishthumb"), new ThumbProvider());
-        }
+    register_();
+}
+
+bool ThumbnailRegistrar::canThumbnail(const QString &fileUrl) const
+{
+    const QUrl url(fileUrl);
+    if (!url.isLocalFile()) return false;
+    const QFileInfo info(url.toLocalFile());
+    if (!info.isFile()) return false;
+    const QMimeType mime = QMimeDatabase().mimeTypeForFile(info, QMimeDatabase::MatchExtension);
+    if (mime.name().startsWith(QStringLiteral("image/")) || mime.inherits(QStringLiteral("application/pdf"))) return true;
+    return !loadFreedesktopCache(url, info).isNull();
+}
+
+void ThumbnailRegistrar::register_()
+{
+    if (m_ready) return;
+    QQmlEngine *engine = qmlEngine(this);
+    if (!engine) return;
+    if (!engine->imageProvider(QStringLiteral("kromishthumb"))) {
+        engine->addImageProvider(QStringLiteral("kromishthumb"), new ThumbProvider());
     }
+    m_ready = true;
+    emit readyChanged();
 }

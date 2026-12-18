@@ -9,6 +9,8 @@ if [ "${1:-}" != "--inside" ]; then
     mkdir -p "$SESSION"/{runtime,config,data,cache,state}
     chmod 700 "$SESSION/runtime"
     printf '[Layout]\nLayoutList=fr\nUse=true\n' > "$SESSION/config/kxkbrc"
+    # Otherwise KDE's welcome window opens, and takes the focus the tests rely on
+    printf '[General]\nLastSeenVersion=99.0\n' > "$SESSION/config/plasma-welcomerc"
     printf '[General]\nColorScheme=BreezeLight\n' > "$SESSION/config/kdeglobals"
 
     # D-Bus starts helpers (portals, wallet…) that outlive the session: stop exactly those.

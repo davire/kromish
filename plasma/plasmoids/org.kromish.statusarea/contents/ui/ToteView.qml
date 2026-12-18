@@ -121,7 +121,7 @@ Item {
                     fillMode: Image.PreserveAspectCrop
                     sourceSize.width: 240
                     sourceSize.height: 160
-                    source: card.fileUrl ? ("image://kromishthumb/" + encodeURIComponent(card.fileUrl)) : ""
+                    source: !thumbRegistrar.ready || !thumbRegistrar.canThumbnail(card.fileUrl) ? "" : (card.fileUrl ? ("image://kromishthumb/" + encodeURIComponent(card.fileUrl)) : "")
                 }
 
                 Kirigami.Icon {

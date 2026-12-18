@@ -457,7 +457,7 @@ Item {
                                     Image {
                                         anchors.fill: parent
                                         visible: Boolean(fileCard.modelData.isImage)
-                                        source: fileCard.modelData.isImage
+                                        source: fileCard.modelData.isImage && thumbRegistrar.ready
                                                 ? ("image://kromishthumb/" + encodeURIComponent(fileCard.modelData.url))
                                                 : ""
                                         asynchronous: true
