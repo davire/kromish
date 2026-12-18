@@ -111,7 +111,9 @@ toast_shown() { python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/no_toast.p
 shot no_toast
 toast 1 toast_normal
 check "A notification shows up" toast_shown toast_normal
-if ip link show cscotun0 >/dev/null 2>&1 || nmcli -t -f TYPE con show --active 2>/dev/null | grep -qiE '^(vpn|tun)$'; then
+# The tiles go two by two: the VPN tile (a connection of the real system) and the cast tile (avahi-browse)
+# add a row only together
+if command -v avahi-browse >/dev/null && { ip link show cscotun0 >/dev/null 2>&1 || nmcli -t -f TYPE con show --active 2>/dev/null | grep -qiE '^(vpn|tun)$'; }; then
     DND_Y=378
 else
     DND_Y=443
