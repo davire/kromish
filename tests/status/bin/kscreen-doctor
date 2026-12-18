@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Fake kscreen-doctor: a built-in screen and an external one, as on a laptop with a monitor.
+# Their dimming is kept in $KROMISH_SESSION/dimming-<name>; "output.<name>.dimming.<n>" changes it.
+state() { cat "$KROMISH_SESSION/dimming-$1" 2>/dev/null || echo 100; }
+if [ "${1:-}" = "-o" ]; then
+    printf 'Output: 1 eDP-1 aaaa\n\tenabled\n\tconnected\n\tPanel\n\tBrightness control: supported, set to 80%% and dimming to %s%%\n' "$(state eDP-1)"
+    printf 'Output: 2 DP-2 bbbb\n\tenabled\n\tconnected\n\tBrightness control: supported, set to 40%% and dimming to %s%%\n' "$(state DP-2)"
+    exit 0
+fi
+for setting in "$@"; do
+    if [[ "$setting" =~ ^output\.([^.]+)\.dimming\.([0-9]+)$ ]]; then
+        echo "${BASH_REMATCH[2]}" > "$KROMISH_SESSION/dimming-${BASH_REMATCH[1]}"
+        echo "DIMMING ${BASH_REMATCH[1]} ${BASH_REMATCH[2]}" >> "$KROMISH_SESSION/kscreen-doctor.log"
+    fi
+done

@@ -5,7 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Do not disturb for 1 hour, 4 hours or until tomorrow morning, and its end in the tooltip of its pill.
+- Volume of each application, and a button to turn the microphone off.
+- A screen dimmed by the system, as an idle one, is pointed out with a button to restore it.
+- Hibernation in the power menu, where the computer allows it.
+
 ### Changed
+- Power profiles come from Plasma: they follow changes made elsewhere, and say which application holds one or why performance is reduced. The panel no longer waits for `powerprofilesctl` when it starts.
 - The Wi-Fi list comes from Plasma's network module: a new secured network asks for its password in place, and each network shows whether it is connecting, saved or out of range.
 
 ### Fixed

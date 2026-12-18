@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Status area: screen kept on, clipboard search, volume from the wheel.
+# Status area: keep awake, clipboard search, volume, brightness and dimming, do not disturb, power profiles.
 set -u
 source "$KROMISH_TESTS/lib/shell.sh"
 
@@ -14,7 +14,15 @@ pactl load-module module-null-sink sink_name=test >/dev/null
 pactl set-default-sink test
 pactl set-sink-volume test 50%
 [ "$(pactl list short sinks | cut -f2)" = test ] || { echo "FAIL The sound server is not isolated"; exit 1; }
+# A microphone, and an application playing sound
+pactl load-module module-null-sink sink_name=testmic media.class=Audio/Source/Virtual >/dev/null
+pactl set-default-source testmic
+python3 -c "import wave; w = wave.open('$KROMISH_SESSION/silence.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(bytes(8000 * 2 * 120))"
+paplay --client-name="Test player" -d test "$KROMISH_SESSION/silence.wav" &
 python3 "$KROMISH_TESTS/status/fake_screens.py" > "$KROMISH_OUT/screens.log" 2>&1 &
+python3 "$KROMISH_TESTS/status/fake_power.py" > "$KROMISH_OUT/power.log" 2>&1 &
+POWER=$!
+export PATH="$KROMISH_TESTS/status/bin:$PATH" # a fake kscreen-doctor
 sleep 0.5
 start_shell
 
@@ -60,12 +68,12 @@ input move:1531,866 wheel:2 sleep:0.6
 check "It stops at 100 %" volume_is 100
 
 # The slider shows the real volume, sets it, and keeps following it afterwards
-slider_is() { python3 "$KROMISH_TESTS/lib/slider.py" "$KROMISH_OUT/$1.png" 1220,643,310 "$2"; }
+slider_is() { python3 "$KROMISH_TESTS/lib/slider.py" "$KROMISH_OUT/$1.png" 1220,643,272 "$2"; } # the microphone button follows the slider
 pactl set-sink-volume test 80%
 input move:1533,868 click sleep:1.5
 shot slider_80
 check "The volume slider shows the real volume" slider_is slider_80 80
-input move:1298,643 click sleep:0.8
+input move:1288,643 click sleep:0.8
 check "It sets the volume" volume_is 25
 pactl set-sink-volume test 60%
 sleep 0.8
@@ -109,9 +117,18 @@ else
     DND_Y=443
 fi
 input move:1533,868 click sleep:1.5 move:1512,"$DND_Y" click sleep:0.8
+shot dnd_choices
+input move:1254,748 click sleep:0.8
 shot dnd_on
 input key:1 sleep:1
 check "Do not disturb is applied, and applications can know it" server_inhibited true
+dnd_ends_in_an_hour() {
+    local until left
+    until="$(grep -A3 '^\[DoNotDisturb\]' "$XDG_CONFIG_HOME/plasmanotifyrc" | sed -n 's/^Until=//p')"
+    left=$(( $(date -d "$(echo "$until" | awk -F, '{printf "%s-%s-%s %s:%s:%s", $1, $2, $3, $4, $5, $6}')" +%s) - $(date +%s) ))
+    [ $left -gt 3500 ] && [ $left -le 3600 ] || { echo "  active: ends in $left s ($until)"; false; }
+}
+check "It lasts the chosen hour" dnd_ends_in_an_hour
 toast 1 toast_dnd
 check "Notifications no longer show up" eval '! toast_shown toast_dnd'
 toast 2 toast_critical
@@ -120,6 +137,43 @@ shot dnd_pill
 input move:1373,867 click sleep:1
 shot dnd_off
 check "The pill on the shelf stops it" server_inhibited false
+
+# --- Microphone, and the volume of each application
+mic_muted() { pactl get-source-mute testmic | grep -q "$1"; }
+input move:1533,868 click sleep:1.5 move:1515,643 click sleep:0.6
+shot mic_off
+check "The microphone button turns it off" mic_muted yes
+input move:1516,644 sleep:0.2 move:1515,643 click sleep:0.6
+check "And on again" mic_muted no
+input move:1563,643 click sleep:1 move:800,300 sleep:0.4
+shot audio_page
+APP_SLIDER=1314,757 # a quarter of the slider of the only application
+app_volume() { pactl list sink-inputs | grep -E '^\s+Volume:' | head -1 | grep -oE '[0-9]+%' | head -1 | tr -d %; }
+input move:"$APP_SLIDER" click sleep:0.8
+check "An application's own volume can be set" eval '[ "$(app_volume)" -le 30 ] || { echo "  active: volume $(app_volume)"; false; }'
+input key:1 sleep:0.8
+
+# --- A screen dimmed by the system
+echo 40 > "$KROMISH_SESSION/dimming-eDP-1"
+input move:1533,868 click sleep:4 move:800,300 sleep:0.4
+shot dimmed
+input move:1535,695 click sleep:4
+shot undimmed
+check "The built-in screen dimmed by the system is restored" grep -q '^DIMMING eDP-1 100' "$KROMISH_SESSION/kscreen-doctor.log"
+check "Only that screen" eval '! grep -q "DP-2" "$KROMISH_SESSION/kscreen-doctor.log"'
+input key:1 sleep:0.8
+# --- Power profiles, from PowerDevil
+input move:1533,868 click sleep:1.5 move:1511,735 click sleep:0.8 move:800,300 sleep:0.3
+shot power_chosen
+check "A power profile is chosen through PowerDevil" grep -q '^SET performance' "$KROMISH_OUT/power.log"
+kill -USR1 $POWER
+sleep 1
+shot power_held
+# The line naming it pushes the panel up: the change shows it is there
+check "An application holding a profile is named" python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/power_chosen.png" "$KROMISH_OUT/power_held.png" 1220,420,350,300 0.2
+input key:1 sleep:0.8
+
+kill $POWER
 
 check "No QML error in the shell" eval '! grep -E "org\.kromish.*(TypeError|ReferenceError|is not|Cannot)" "$KROMISH_OUT/plasmashell.log"'
 echo "DONE"

@@ -11,6 +11,8 @@ Item {
 
     readonly property date until: settings.notificationsInhibitedUntil
     readonly property bool active: (!isNaN(until) && now < until) || settings.notificationsInhibitedByApplication
+    // Whether it stops by itself: "no end" is stored as a date a year ahead
+    readonly property bool hasEnd: !isNaN(until) && until - now < 300 * 24 * 3600 * 1000
 
     visible: false
 
@@ -34,6 +36,20 @@ Item {
             end.setFullYear(end.getFullYear() + 1)
             setUntil(end)
         }
+    }
+
+    // minutes: 0 for no end, -1 for tomorrow at 8:00
+    function enableFor(minutes) {
+        var end = new Date()
+        if (minutes > 0) {
+            end = new Date(end.getTime() + minutes * 60000)
+        } else if (minutes < 0) {
+            end.setDate(end.getDate() + 1)
+            end.setHours(8, 0, 0, 0)
+        } else {
+            end.setFullYear(end.getFullYear() + 1)
+        }
+        setUntil(end)
     }
 
     function setUntil(endDate) {

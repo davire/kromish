@@ -90,6 +90,7 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Input Methods Pill (`FR` / `US`…)**: Displays active layout code, opens layout switcher (`org.kde.keyboard /Layouts`) + emoji picker shortcut (`plasma-emojier`).
 - **Media Pill (`MediaView.qml`)**: Dedicated ChromeOS media pill (replacing hover media tooltips) with album art, track/artist, playback controls, interactive seek bar, and pin toggle (`📌`).
 - **Clipboard Pill (`ClipboardView.qml`)**: opens with **Meta+V** (or the key chosen in System Settings) and works from the keyboard: Up/Down to move, Left/Right to switch between history and favourites, Enter to copy, Delete to remove. Typing filters the list, without regard to case or accents; Escape clears the search. ChromeOS-styled clipboard history with **Tout / ★ Favoris** filter and per-card bookmark star (`☆`/`★`).
+- **Components**: views are built from the shared pieces of the status area (`Card`, `SectionLabel`, `IconButton`, `DeviceRow`, `ChoiceBar`, `PillSwitch`, `MaterialSlider`, `SubpageHeader`) rather than repeating their blocks.
 - **No Google product names in the interface** (they are trademarks): *Nearby sharing*, not Quick Share; *Phone*, not Phone Hub. Code identifiers may keep the old names.
 - **Phone (`PhoneHubView.qml`)**: Integrated with KDE Connect showing device battery/status, ChromeOS quick actions (**Localiser**, **Messages SMS**, **Ping**), and **Parcourir les fichiers**.
 - **Notifications (`NotificationsView.qml` & Floating Toasts)**:
@@ -104,10 +105,13 @@ Review this document at each development cycle to catch regressions, broken beha
 
 ## 7. Quick Settings (`QuickSettingsView.qml`)
 - **Dynamic Height**: Fits `mainCol.implicitHeight` dynamically with no excess bottom gap and no bottom truncation when optional rows (e.g. VPN) appear.
-- **Battery & Power**: Live battery percentage + remaining/charging time (`XX % - H:MM avant charge complète`), plus **Économe / Équilibré / Performance** power profile selector.
+- **Battery & Power**: Live battery percentage + remaining/charging time (`XX % - H:MM avant charge complète`), plus **Power saver / Balanced / Performance**, read from Plasma (PowerDevil): a profile changed elsewhere shows, and a line says which application holds one, or why performance is reduced or refused.
 - **Opens on its main page**, whatever subpage was left open.
 - **Brightness**: the main slider moves **every screen** and keeps their differences; the *Écran* page has one slider per screen. Never below 5 %. Hidden when no screen can be adjusted.
-- **Do not disturb**: silences toasts, which still go to the list; critical ones get through. Shared with Plasma's own setting. A **pill on the Shelf** recalls it and stops it with a click.
+- **Screens dimmed by the system** (as an idle one, by the power management): a line under the brightness, and under that screen on the *Display* page, with **Restore**. Read with `kscreen-doctor`, which has the only access to it.
+- **Do not disturb**: for 1 h, 4 h, until tomorrow at 8:00, or without limit; silences toasts, which still go to the list; critical ones get through. Shared with Plasma's own setting. A **pill on the Shelf** recalls it and stops it with a click.
+- **Microphone**: a button next to the volume turns it off and on.
+- **Audio page**: output and input devices, then the volume of each application playing sound.
 - **Volume**: the wheel over the time pill changes it by steps of 5 %, up to 100 %, with Plasma's indicator.
 - **Screen-Lock Inhibition (*Garder allumé*)**: for 1, 2 or 4 hours, or without limit. A **cup on the Shelf** recalls it as long as it lasts, and stops it with a click. Inhibits `org.freedesktop.ScreenSaver` and `org.freedesktop.PowerManagement.Inhibit` and **persists across `plasmashell` restarts / `reinstall.sh`** (`~/.config/kromish-statusarea.conf`).
 - **Subpages**:

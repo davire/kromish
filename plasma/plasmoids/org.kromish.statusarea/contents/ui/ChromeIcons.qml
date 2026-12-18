@@ -167,6 +167,32 @@ Canvas {
             ctx.arc(14, 12, 7.2, -0.75, 0.75)
             ctx.stroke()
             break
+        case "mic":
+        case "mic-off":
+            // Capsule, cradle and stand; a slash when muted
+            ctx.beginPath()
+            ctx.moveTo(9.5, 6.5)
+            ctx.arc(12, 6.5, 2.5, Math.PI, 0)
+            ctx.lineTo(14.5, 11.5)
+            ctx.arc(12, 11.5, 2.5, 0, Math.PI)
+            ctx.closePath()
+            ctx.fill()
+            ctx.beginPath()
+            ctx.arc(12, 11, 5.5, 0.15 * Math.PI, 0.85 * Math.PI)
+            ctx.stroke()
+            ctx.beginPath()
+            ctx.moveTo(12, 16.5)
+            ctx.lineTo(12, 20)
+            ctx.moveTo(9, 20)
+            ctx.lineTo(15, 20)
+            ctx.stroke()
+            if (iconCanvas.name === "mic-off") {
+                ctx.beginPath()
+                ctx.moveTo(5, 4)
+                ctx.lineTo(19, 20)
+                ctx.stroke()
+            }
+            break
         case "volume-mute":
             ctx.beginPath()
             ctx.moveTo(4, 9.5)

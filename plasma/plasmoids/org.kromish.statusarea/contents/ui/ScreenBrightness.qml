@@ -15,6 +15,8 @@ Item {
             if (screen && screen.maxBrightness > 0) {
                 list.push({
                     displayName: screen.displayName,
+                    internal: screen.isInternal,
+                    name: screen.label, // from the EDID, for pairing with KScreen
                     label: screen.isInternal ? i18n("Built-in screen") : screen.label,
                     ratio: screen.brightness / screen.maxBrightness,
                     maxBrightness: screen.maxBrightness

@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import org.kde.bluezqt as BluezQt
 import org.kde.networkmanager as NM
 import org.kde.plasma.networkmanagement as PlasmaNM
+import org.kde.plasma.private.batterymonitor as BatteryMonitor
 import org.kde.plasma.private.brightnesscontrolplugin as Brightness
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.plasma.private.volume as PulseAudio
@@ -26,11 +27,13 @@ Item {
         subpage = "main"
         powerMenuOpen = false
         awakeMenuOpen = false
+        dndMenuOpen = false
     }
 
     property string subpage: "main" // main, network, bluetooth, audio, display, cast, focus, quickshare, vpn
     property bool powerMenuOpen: false
     property bool awakeMenuOpen: false
+    property bool dndMenuOpen: false
     property var vpnConnections: []
     readonly property bool hasVpn: vpnConnections.length > 0
     readonly property var activeVpn: {
@@ -126,6 +129,37 @@ Item {
 
     Sessions.SessionManagement { id: sessionMgmt }
 
+    BatteryMonitor.PowerProfilesControl { id: powerProfiles }
+
+    function profileReason(reason) {
+        if (reason === "lap-detected") return i18n("the computer is on your lap")
+        if (reason === "high-operating-temperature") return i18n("the computer is too hot")
+        return reason
+    }
+
+    // Dimming changes send no signal: look again while the panel is open
+    Kromish.ScreenDimming { id: dimming }
+    Timer {
+        interval: 3000
+        repeat: true
+        triggeredOnStart: true
+        running: qsRoot.shown && dimming.available
+        onTriggered: dimming.refresh()
+    }
+
+    // The KScreen output behind a screen of the brightness module, or null
+    function outputFor(screen) {
+        var outputs = dimming.outputs
+        if (screen.internal) return outputs.find(output => output.panel) || null
+        var externals = outputs.filter(output => !output.panel)
+        var label = (screen.name || "").toLowerCase()
+        var byModel = externals.filter(output => output.model && label.indexOf(output.model.toLowerCase()) !== -1)
+        if (byModel.length === 1) return byModel[0]
+        // One external screen on each side needs no model to be paired
+        var externalScreens = brightness.screens.filter(s => !s.internal)
+        return externals.length === 1 && externalScreens.length === 1 ? externals[0] : null
+    }
+
     BluezQt.DevicesModel { id: btDevicesModel }
 
     readonly property color accentBg: Kromish.Theme.accent
@@ -137,6 +171,8 @@ Item {
     readonly property var defaultSink: PulseAudio.Server.defaultSink
     readonly property real currentVolume: defaultSink ? Math.min(1.0, defaultSink.volume / 65536.0) : 0.5
     readonly property bool volumeMuted: defaultSink ? defaultSink.muted : false
+    readonly property var defaultSource: PulseAudio.Server.defaultSource
+    readonly property bool micMuted: defaultSource ? defaultSource.muted : false
 
     function stopFocus() {
         focusRunning = false
@@ -327,7 +363,11 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: qsRoot.doNotDisturb.toggle()
+                        onClicked: {
+                            qsRoot.powerMenuOpen = qsRoot.awakeMenuOpen = false
+                            if (qsRoot.doNotDisturb.active) qsRoot.doNotDisturb.clear()
+                            else qsRoot.dndMenuOpen = !qsRoot.dndMenuOpen
+                        }
                     }
                 }
             }
@@ -624,6 +664,14 @@ Item {
                 }
             }
 
+            IconButton {
+                visible: !!qsRoot.defaultSource
+                icon: qsRoot.micMuted ? "mic-off" : "mic"
+                active: !qsRoot.micMuted
+                toolTip: qsRoot.micMuted ? i18n("Turn the microphone on") : i18n("Turn the microphone off")
+                onClicked: qsRoot.defaultSource.muted = !qsRoot.defaultSource.muted
+            }
+
             Rectangle {
                 Layout.preferredWidth: 28
                 Layout.preferredHeight: 32
@@ -692,41 +740,81 @@ Item {
             }
         }
 
-        // Power Profile Selector (Économe | Équilibré | Performance)
-        RowLayout {
+        DimmedNotice {
+            id: dimmedNotice
+            dimming: dimming
+            onRestore: dimming.restore(dimmedNotice.dimmed.map(output => output.name))
+        }
+
+        // Power profile, as power-profiles-daemon sees it: also changed elsewhere, held by apps, or degraded
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: 6
-            visible: !!qsRoot.trayModel
+            spacing: 4
+            visible: powerProfiles.isPowerProfileDaemonInstalled && powerProfiles.profiles.length > 0
 
-            Repeater {
-                model: [
-                    { id: "power-saver", label: i18n("Power saver") },
-                    { id: "balanced", label: i18n("Balanced") },
-                    { id: "performance", label: i18n("Performance") }
-                ]
-                delegate: Rectangle {
-                    required property var modelData
-                    readonly property bool active: qsRoot.trayModel && qsRoot.trayModel.powerProfile === modelData.id
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 30
-                    radius: 15
-                    color: active ? qsRoot.accentBg : (ppMouse.containsMouse ? Kromish.Theme.controlHover : Kromish.Theme.control)
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        font.pixelSize: 11
-                        font.weight: active ? Font.Medium : Font.Normal
-                        color: active ? qsRoot.accentFg : Kromish.Theme.textSecondary
+                Repeater {
+                    model: [
+                        { id: "power-saver", label: i18n("Power saver") },
+                        { id: "balanced", label: i18n("Balanced") },
+                        { id: "performance", label: i18n("Performance") }
+                    ].filter(profile => powerProfiles.profiles.indexOf(profile.id) !== -1)
+
+                    delegate: Rectangle {
+                        id: profileButton
+                        required property var modelData
+                        readonly property bool active: powerProfiles.activeProfile === modelData.id
+                        // power-profiles-daemon refuses it, for instance when the computer is too hot
+                        readonly property bool refused: modelData.id === "performance" && !!powerProfiles.inhibitionReason
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 30
+                        radius: 15
+                        opacity: refused ? 0.5 : 1
+                        color: active ? qsRoot.accentBg : (ppMouse.containsMouse && !refused ? Kromish.Theme.controlHover : Kromish.Theme.control)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: profileButton.modelData.label
+                            font.pixelSize: 11
+                            font.weight: profileButton.active ? Font.Medium : Font.Normal
+                            color: profileButton.active ? qsRoot.accentFg : Kromish.Theme.textSecondary
+                        }
+
+                        MouseArea {
+                            id: ppMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: profileButton.refused ? Qt.ArrowCursor : Qt.PointingHandCursor
+                            onClicked: {
+                                if (profileButton.refused || profileButton.active) return
+                                powerProfiles.isSilent = true // the panel already shows it
+                                powerProfiles.setProfile(profileButton.modelData.id)
+                            }
+                        }
                     }
+                }
+            }
 
-                    MouseArea {
-                        id: ppMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: if (qsRoot.trayModel) qsRoot.trayModel.powerProfile = modelData.id
-                    }
+            Text {
+                Layout.fillWidth: true
+                visible: text !== ""
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                font.pixelSize: 11
+                color: Kromish.Theme.textMuted
+                text: {
+                    // KDE gives the holds in lower case, with the name of the application looked up
+                    var holds = (powerProfiles.profileHolds || []).filter(hold => hold.profile === powerProfiles.activeProfile)
+                    if (holds.length > 0) return i18n("Requested by %1", holds.map(hold => hold.name || hold.reason).join(", "))
+                    if (powerProfiles.activeProfile === "performance" && powerProfiles.degradationReason)
+                        return i18n("Performance reduced: %1", qsRoot.profileReason(powerProfiles.degradationReason))
+                    if (powerProfiles.inhibitionReason)
+                        return i18n("Performance unavailable: %1", qsRoot.profileReason(powerProfiles.inhibitionReason))
+                    if (powerProfiles.profileError) return i18n("The power profile could not be changed")
+                    return ""
                 }
             }
         }
@@ -738,6 +826,7 @@ Item {
             choices: {
                 var list = [{ label: i18n("Lock"), run: () => sessionMgmt.lock() }]
                 if (sessionMgmt.canSuspend) list.push({ label: i18n("Sleep"), run: () => sessionMgmt.suspend() })
+                if (sessionMgmt.canHibernate) list.push({ label: i18n("Hibernate"), run: () => sessionMgmt.hibernate() })
                 list.push({ label: i18n("Sign out"), run: () => sessionMgmt.requestLogout() })
                 list.push({ label: i18n("Restart"), run: () => sessionMgmt.requestReboot() })
                 list.push({ label: i18n("Shut down"), run: () => sessionMgmt.requestShutdown() })
@@ -746,6 +835,20 @@ Item {
             onChosen: function(choice) {
                 qsRoot.powerMenuOpen = false
                 choice.run()
+            }
+        }
+
+        ChoiceBar {
+            visible: qsRoot.dndMenuOpen
+            choices: [
+                { label: i18n("1 h"), minutes: 60 },
+                { label: i18n("4 h"), minutes: 240 },
+                { label: i18n("Until tomorrow"), minutes: -1 },
+                { label: i18n("Indefinite"), minutes: 0 }
+            ]
+            onChosen: function(choice) {
+                qsRoot.dndMenuOpen = false
+                qsRoot.doNotDisturb.enableFor(choice.minutes)
             }
         }
 
@@ -874,132 +977,52 @@ Item {
             }
         }
 
-        Rectangle {
+        QQC2.ScrollView {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: 18
-            color: Kromish.Theme.card
+            contentWidth: availableWidth
+            clip: true
+
             ColumnLayout {
-                anchors.fill: parent
-                anchors.margins: 16
-                spacing: 10
+                width: parent.width
+                spacing: 12
 
-                Text { text: i18n("Output"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
-                ListView {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(110, contentHeight)
-                    clip: true
-                    spacing: 6
-                    model: sinkModel
-                    delegate: Rectangle {
-                        required property var model
-                        readonly property bool isDefault: Boolean(qsRoot.defaultSink && model.PulseObject === qsRoot.defaultSink)
-                        readonly property real volRatio: model.PulseObject ? Math.min(1.0, model.PulseObject.volume / 65536.0) : 0.5
-                        width: ListView.view.width
-                        height: 36
-                        radius: 18
-                        color: Kromish.Theme.control
-
-                        Rectangle {
-                            height: parent.height
-                            width: Math.max(36, parent.width * volRatio)
-                            radius: 18
-                            color: isDefault ? qsRoot.accentBg : Kromish.Theme.inactive
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 10
-                            spacing: 8
-                            ChromeIcons {
-                                name: (model.PulseObject && model.PulseObject.muted) ? "volume-mute" : "volume"
-                                size: 16
-                                color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                textFormat: Text.PlainText
-                                text: model.Description || i18n("Speaker")
-                                font.pixelSize: 12
-                                font.weight: isDefault ? Font.Medium : Font.Normal
-                                color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
-                                elide: Text.ElideRight
-                            }
-                            ChromeIcons {
-                                visible: isDefault
-                                name: "check"
-                                size: 16
-                                color: qsRoot.accentFg
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: if (model.PulseObject) model.PulseObject.default = true
+                Card {
+                    SectionLabel { text: i18n("Output") }
+                    Repeater {
+                        model: sinkModel
+                        delegate: DeviceRow {
+                            required property var model
+                            device: model.PulseObject
+                            fallbackName: i18n("Speaker")
                         }
                     }
                 }
 
-                Text { text: i18n("Input"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
-                ListView {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(110, contentHeight)
-                    clip: true
-                    spacing: 6
-                    model: sourceModel
-                    delegate: Rectangle {
-                        required property var model
-                        readonly property bool isDefault: Boolean(PulseAudio.Server.defaultSource && model.PulseObject === PulseAudio.Server.defaultSource)
-                        readonly property real volRatio: model.PulseObject ? Math.min(1.0, model.PulseObject.volume / 65536.0) : 0.4
-                        width: ListView.view.width
-                        height: 36
-                        radius: 18
-                        color: Kromish.Theme.control
-
-                        Rectangle {
-                            height: parent.height
-                            width: Math.max(36, parent.width * volRatio)
-                            radius: 18
-                            color: isDefault ? qsRoot.accentBg : Kromish.Theme.inactive
-                        }
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 10
-                            spacing: 8
-                            ChromeIcons {
-                                name: (model.PulseObject && model.PulseObject.muted) ? "volume-mute" : "volume"
-                                size: 16
-                                color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                textFormat: Text.PlainText
-                                text: model.Description || i18n("Microphone")
-                                font.pixelSize: 12
-                                font.weight: isDefault ? Font.Medium : Font.Normal
-                                color: isDefault ? qsRoot.accentFg : Kromish.Theme.text
-                                elide: Text.ElideRight
-                            }
-                            ChromeIcons {
-                                visible: isDefault
-                                name: "check"
-                                size: 16
-                                color: qsRoot.accentFg
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: if (model.PulseObject) model.PulseObject.default = true
+                Card {
+                    SectionLabel { text: i18n("Input") }
+                    Repeater {
+                        model: sourceModel
+                        delegate: DeviceRow {
+                            required property var model
+                            device: model.PulseObject
+                            fallbackName: i18n("Microphone")
+                            icon: "mic"
+                            mutedIcon: "mic-off"
                         }
                     }
                 }
-                Item { Layout.fillHeight: true }
+
+                // Volume of each application playing sound
+                Card {
+                    visible: appSounds.count > 0
+                    SectionLabel { text: i18n("Applications") }
+                    Repeater {
+                        id: appSounds
+                        model: PulseAudio.SinkInputModel {}
+                        delegate: AppVolume {}
+                    }
+                }
             }
         }
     }
@@ -1096,6 +1119,13 @@ Item {
                     font.pixelSize: 12
                     color: Kromish.Theme.textSecondary
                     elide: Text.ElideRight
+                }
+
+                DimmedNotice {
+                    readonly property var output: qsRoot.outputFor(screenRow.screen)
+                    dimming: dimming
+                    outputs: output ? [output] : []
+                    onRestore: dimming.restore([output.name])
                 }
 
                 MaterialSlider {

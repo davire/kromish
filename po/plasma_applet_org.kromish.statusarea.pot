@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 11:15+0100\n"
+"POT-Creation-Date: 2026-12-18 11:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,103 +16,132 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/AppVolume.qml
+#, no-javascript-format
+msgid "Application"
+msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "April"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "February"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "January"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "June"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "March"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "May"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "August"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "December"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "July"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "November"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "October"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "September"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "Today"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "Saved timezones"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "Add (e.g. America/New_York)..."
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgid "All day"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgctxt "Monday"
 msgid "M"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgctxt "Tuesday"
 msgid "T"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgctxt "Wednesday"
 msgid "W"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgctxt "Friday"
 msgid "F"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgctxt "Saturday"
 msgid "S"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgctxt "Sunday"
 msgid "S"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
 msgctxt "Thursday"
 msgid "T"
 msgstr ""
@@ -120,655 +149,900 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Clipboard"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
+#, no-javascript-format
 msgid "Search: %1"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/NotificationsView.qml
+#, no-javascript-format
 msgid "Clear all"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
+#, no-javascript-format
 msgid "All (%1)"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
+#, no-javascript-format
 msgid "★ Favorites (%1)"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
+#, no-javascript-format
 msgid "No results"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
+#, no-javascript-format
 msgid "No favorites saved (click ☆ on an item)"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
+#, no-javascript-format
 msgid "No items in clipboard"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml
+#, no-javascript-format
 msgid "[Image / Binary content]"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/DeviceRow.qml
+#, no-javascript-format
+msgid "Mute"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/DeviceRow.qml
+#, no-javascript-format
+msgid "Unmute"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/DimmedNotice.qml
+#, no-javascript-format
+msgid "Dimmed to %1% by the system"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/DimmedNotice.qml
+#, no-javascript-format
+msgid "%1 screen dimmed by the system"
+msgid_plural "%1 screens dimmed by the system"
+msgstr[0] ""
+msgstr[1] ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/DimmedNotice.qml
+#, no-javascript-format
+msgid "Restore"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/InputMethodsView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Input methods"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/InputMethodsView.qml
+#, no-javascript-format
 msgid "%1 copied"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/InputMethodsView.qml
+#, no-javascript-format
 msgid "Emoji or Unicode (e.g. heart, 2764)..."
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/InputMethodsView.qml
+#, no-javascript-format
 msgid "Recent"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/InputMethodsView.qml
+#, no-javascript-format
 msgid "Quick emojis"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/InputMethodsView.qml
+#, no-javascript-format
 msgid "Loading Unicode table..."
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/InputMethodsView.qml
+#, no-javascript-format
 msgid "No characters found"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/InputMethodsView.qml
+#, no-javascript-format
 msgid "Keyboard layout"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/MediaView.qml
+#, no-javascript-format
 msgid "Media controls"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/MediaView.qml
+#, no-javascript-format
 msgid "No media playing"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/MediaView.qml
+#, no-javascript-format
 msgid "Media"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/NotificationsView.qml
+#, no-javascript-format
 msgid "now"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/NotificationsView.qml
+#, no-javascript-format
 msgid "%1 m"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/NotificationsView.qml
+#, no-javascript-format
 msgid "%1 h"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/NotificationsView.qml
+#, no-javascript-format
 msgid "%1 d"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/NotificationsView.qml
+#, no-javascript-format
 msgid "No notifications"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/NotificationsView.qml
+#, no-javascript-format
 msgid "System"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Connect your phone"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Connect your phone via KDE Connect to share files, receive notifications, and locate your device."
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Get started"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Phone"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Locate"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "SMS"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Ping"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Files"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Share"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Recent on phone"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Mounting phone storage…"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Phone storage unavailable"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "No recent photos or downloads"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Checking phone storage…"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/PhoneHubView.qml
+#, no-javascript-format
 msgid "Retry"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Deep work"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Reading"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Review"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Wired + Wi-Fi"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Wired"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Off"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Tap to enable"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Not connected"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "No internet access"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
+#, no-javascript-format
 msgid "Connected"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Battery full"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "the computer is on your lap"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "the computer is too hot"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid ""
 "Screen\n"
 "capture"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid ""
 "Do not\n"
 "disturb"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "On"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Cast screen"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "%1 device"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "%1 devices"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "No devices"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Focus"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "%1 min left"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Nearby sharing"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Contacts"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Disconnected"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Turn the microphone off"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Turn the microphone on"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Power saver"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Balanced"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Performance"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Requested by %1"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Performance reduced: %1"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Performance unavailable: %1"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "The power profile could not be changed"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Lock"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Sleep"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Hibernate"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Sign out"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Restart"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Shut down"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "1 h"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
-msgid "2 h"
-msgstr ""
-
-#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "4 h"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Until tomorrow"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Indefinite"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "2 h"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Keep awake"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Screen unlocked"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Until %1"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Audio"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Output"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Speaker"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Input"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Microphone"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
+msgid "Applications"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Display"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Night Light"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Dark theme"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Network"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Available networks"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Wi-Fi is off"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "+  Pair new device"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Add a duration and a task"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Start"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Stop"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Timer"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "%1 minutes"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "What would you like to focus on?"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Only your own devices"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Your devices"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Only your approved contacts"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Hidden"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "No one can share with you"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Visible to everyone"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "For 10 minutes"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid ""
 "No Cast receiver found on the local network.\n"
 "Use Chrome or Chromium to cast a tab or your screen."
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Ready"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Ready for %1"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "VLC → Playback → Renderer"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Open VLC"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "mDNS discovery (_googlecast._tcp) · Select a device"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
+#, no-javascript-format
 msgid "Connect"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/QuickSettingsView.qml
+#, no-javascript-format
 msgid "Disconnect"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ScreenBrightness.qml
+#, no-javascript-format
 msgid "Built-in screen"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ToteView.qml
+#, no-javascript-format
 msgid "Pinned files"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ToteView.qml
+#, no-javascript-format
 msgid "You can pin important files from the suggested files list below (click ☆)."
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ToteView.qml
+#, no-javascript-format
 msgid "Suggested files"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/TrayView.qml
+#, no-javascript-format
 msgid "Background apps"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/TrayView.qml
+#, no-javascript-format
 msgid "No background apps"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/TrayView.qml
+#, no-javascript-format
 msgid "Left click: open  •  Right click: menu  •  ☆: pin to shelf"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
+#, no-javascript-format
 msgid "Connecting…"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
+#, no-javascript-format
 msgid "Disconnecting…"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
+#, no-javascript-format
 msgid "Saved · out of range"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
-#, javascript-format
+#, no-javascript-format
 msgid "Open · %1%"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
-#, javascript-format
+#, no-javascript-format
 msgid "Secured · %1%"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/WifiList.qml
+#, no-javascript-format
 msgid "Password"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Apr"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Feb"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Jan"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Jun"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Mar"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Aug"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Dec"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Jul"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Nov"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Oct"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Sep"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "AC power"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "%1 % - %2:%3 remaining"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "%1 % - %2:%3 until full"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "%1 %"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "%1 % (charging)"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Status tray icons"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "%1 background app(s)"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Recent and pinned files"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Active layout: %1"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Media player"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Playback controls"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "History and favorites"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "KDE Connect devices"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Screen kept awake"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Screen kept awake until %1"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Screen lock inhibited. Click to stop"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Do not disturb"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
+msgid "Do not disturb until %1"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Notifications go to the list without popups. Click to stop"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Notifications"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "%1 notification(s)"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Calendar"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Quick settings"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "%1  •  now"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/main.qml
+#, no-javascript-format
 msgid "Notification"
 msgstr ""

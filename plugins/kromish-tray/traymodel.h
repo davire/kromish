@@ -83,7 +83,6 @@ class TrayModel : public QAbstractListModel
     Q_PROPERTY(QVariantList keyboardLayouts READ keyboardLayouts NOTIFY keyboardLayoutsChanged)
     Q_PROPERTY(int currentLayoutIndex READ currentLayoutIndex NOTIFY currentLayoutChanged)
     Q_PROPERTY(QString currentLayoutCode READ currentLayoutCode NOTIFY currentLayoutChanged)
-    Q_PROPERTY(QString powerProfile READ powerProfile WRITE setPowerProfile NOTIFY powerProfileChanged)
     Q_PROPERTY(QColor accentColor READ accentColor NOTIFY accentColorChanged)
     Q_PROPERTY(QColor accentTextColor READ accentTextColor NOTIFY accentColorChanged)
     Q_PROPERTY(QColor accentPrimaryColor READ accentPrimaryColor NOTIFY accentColorChanged)
@@ -137,8 +136,6 @@ public:
     QColor accentTextColor() const { return m_accentTextColor; }
     QColor accentPrimaryColor() const { return m_accentPrimaryColor; }
 
-    QString powerProfile() const { return m_powerProfile; }
-    void setPowerProfile(const QString &profile);
 
     QVariantList keyboardLayouts() const { return m_keyboardLayouts; }
     int currentLayoutIndex() const { return m_currentLayoutIndex; }
@@ -157,7 +154,6 @@ signals:
     void screenLockInhibitedChanged();
     void keyboardLayoutsChanged();
     void currentLayoutChanged();
-    void powerProfileChanged();
     void accentColorChanged();
     void taskShortcutTriggered(int index);
     void clipboardShortcutTriggered();
@@ -191,7 +187,6 @@ private:
     std::shared_ptr<ScreenLockInhibitor> m_screenLock;
     QVariantList m_keyboardLayouts;
     int m_currentLayoutIndex = 0;
-    QString m_powerProfile = QStringLiteral("balanced");
     QColor m_accentColor = QColor(QStringLiteral("#A8C7FA"));
     QColor m_accentTextColor = QColor(QStringLiteral("#041E49"));
     QColor m_accentPrimaryColor = QColor(QStringLiteral("#0B57D0"));

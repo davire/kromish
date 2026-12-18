@@ -455,7 +455,7 @@ PlasmoidItem {
             PillArea {
                 id: dndMouse
                 active: !root.expanded
-                mainText: i18n("Do not disturb")
+                mainText: doNotDisturb.hasEnd ? i18n("Do not disturb until %1", Qt.formatDateTime(doNotDisturb.until, doNotDisturb.until - root.currentTime > 20 * 3600 * 1000 ? "ddd HH:mm" : "HH:mm")) : i18n("Do not disturb")
                 subText: i18n("Notifications go to the list without popups. Click to stop")
                 onClicked: doNotDisturb.toggle()
             }
