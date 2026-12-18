@@ -16,7 +16,7 @@
         "Id": "org.kromish.tasks",
         "License": "GPL-3.0+",
         "Name": "Kromish Taskbar",
-        "Version": "1.0.0",
+        "Version": "0.1.0",
         "Website": "https://github.com/davire/kromish",
         "BugReportUrl": "https://github.com/davire/kromish/issues"
     },
