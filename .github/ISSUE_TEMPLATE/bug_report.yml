@@ -1,0 +1,51 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: plasma
+    attributes:
+      label: Plasma version
+      description: "Output of: plasmashell --version"
+      placeholder: plasmashell 6.8.4
+    validations:
+      required: true
+  - type: input
+    id: qt
+    attributes:
+      label: Qt version
+      description: "Output of: /usr/lib/qt6/bin/qtpaths --qt-version (the path may differ)"
+      placeholder: "6.12.0"
+    validations:
+      required: true
+  - type: input
+    id: distribution
+    attributes:
+      label: Distribution
+      placeholder: KDE neon, Fedora 43, Arch…
+    validations:
+      required: true
+  - type: input
+    id: keyboard
+    attributes:
+      label: Keyboard layout and session language
+      placeholder: French AZERTY, English
+  - type: textarea
+    id: tests
+    attributes:
+      label: Test results
+      description: Output of ./tests/run.sh, if you can run it. It does not touch your desktop.
+      render: text
+  - type: textarea
+    id: journal
+    attributes:
+      label: Plasma messages
+      description: "Output of: journalctl --user -u plasma-plasmashell -b | grep -i kromish"
+      render: text

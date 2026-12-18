@@ -22,6 +22,12 @@ failed=0
 all=0
 [ $# -gt 0 ] || { all=1; set -- lint plugin tasks attention status tray shell keys rescue uninstall; }
 for test in "$@"; do
+    if [ ! -x "$TESTS/$test/run.sh" ]; then
+        echo "Unknown test: $test. Available: $(cd "$TESTS" && ls -d */run.sh | sed 's#/run.sh##' | tr '\n' ' ')" >&2
+        exit 2
+    fi
+done
+for test in "$@"; do
     echo "==> $test"
     export KROMISH_OUT="$TESTS/.out/$test"
     log="$KROMISH_OUT/session.log"

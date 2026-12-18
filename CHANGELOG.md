@@ -1,0 +1,28 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-18
+
+First public version.
+
+### Added
+- Light and dark Plasma themes, colour schemes and a rounded icon pack, with an accent colour taken
+  from the wallpaper.
+- A floating shelf with a launcher, an activity switcher, a taskbar and a status area.
+- Launcher: KRunner search, recent files, application grid, pinning to the shelf.
+- Taskbar: pinned apps per activity, window list, attention rings, a red outline for chosen apps,
+  shortcuts `Meta+1`…`Meta+9` (and the number row of French keyboards).
+- Status area: quick settings (network, Bluetooth, sound, brightness per screen, do not disturb,
+  keep awake, power profiles), calendar with world clocks, notifications, clipboard history with
+  search, files, phone through KDE Connect, and tray icons in grey or in colour.
+- `rescue.sh` to put the standard KDE panel back, and a check at login after a Plasma update.
+- `uninstall.sh`.
+- Tests that drive a real Plasma in isolated sessions.
+- French translation.
+
+[Unreleased]: https://github.com/davire/kromish/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/davire/kromish/releases/tag/v0.1.0

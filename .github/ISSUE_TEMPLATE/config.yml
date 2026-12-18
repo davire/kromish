@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Shelf broken after a Plasma update?
+    url: https://github.com/davire/kromish#installation
+    about: Run ./rescue.sh to get the standard KDE panel back, then report the bug with your versions.
