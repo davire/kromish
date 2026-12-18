@@ -22,13 +22,13 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            cmake ninja-build pkg-config libdbusmenu-qt6-dev qt6-base-dev qt6-declarative-dev \
-            qt6-declarative-dev-tools gettext dbus kwin-wayland spectacle wl-clipboard curl \
+            cmake g++ ninja-build pkg-config libdbusmenu-qt6-dev qt6-base-dev qt6-declarative-dev \
+            qt6-declarative-dev-tools gettext dbus kwin-wayland kde-spectacle wl-clipboard curl \
             python3-dbus python3-gi python3-pil python3-polib
 
       - name: Versions
         run: |
-          plasmashell --version
+          QT_QPA_PLATFORM=offscreen plasmashell --version # it needs a display, even for its version
           /usr/lib/qt6/bin/qtpaths --qt-version
 
       # The other tests drive a whole Plasma session and run on a desktop: ./tests/run.sh
