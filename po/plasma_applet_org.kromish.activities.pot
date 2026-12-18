@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 11:15+0100\n"
+"POT-Creation-Date: 2026-12-18 11:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,56 +19,69 @@ msgstr ""
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 #: plasma/plasmoids/org.kromish.activities/contents/config/config.qml
+#, no-javascript-format
 msgid "General"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 #: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
+#, no-javascript-format
 msgid "Activities"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
+#, no-javascript-format
 msgid "%1 activity · Alt+A / Alt+Q"
 msgid_plural "%1 activities · Alt+A / Alt+Q"
 msgstr[0] ""
 msgstr[1] ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
+#, no-javascript-format
 msgid "Cancel"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
+#, no-javascript-format
 msgid "New"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
+#, no-javascript-format
 msgid "Name of the new activity…"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
+#, no-javascript-format
 msgid "Create"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
+#, no-javascript-format
 msgid "Click to switch"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
+#, no-javascript-format
 msgid "Current activity"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
+#, no-javascript-format
 msgid "Delete?"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
 msgid "Show the activity name on the shelf (otherwise the icon only)"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
+#, no-javascript-format
 msgid "Activity: %1"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
+#, no-javascript-format
 msgid "Alt+A: previous · Alt+Q: switcher · Wheel: change"
 msgstr ""

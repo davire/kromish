@@ -2,115 +2,142 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 11:15+0100\n"
+"POT-Creation-Date: 2026-12-18 11:25+0100\n"
 "Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "  (%1 total)"
 msgstr "  (%1 au total)"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "%1 d %2 h"
 msgstr "%1 j %2 h"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "%1 h %2"
 msgstr "%1 h %2"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "%1 min"
 msgstr "%1 min"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "%1 windows"
 msgstr "%1 fenêtres"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "1 window"
 msgstr "1 fenêtre"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "CPU"
 msgstr "Processeur"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Command"
 msgstr "Programme"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Launcher"
 msgstr "Lanceur"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Measuring…"
 msgstr "Mesure…"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Memory"
 msgstr "Mémoire"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Not running"
 msgstr "Non lancée"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Pinned"
 msgstr "Épinglée"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Process"
 msgstr "Processus"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Running for"
 msgstr "Ouverte depuis"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Shelf"
 msgstr "Étagère"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "State"
 msgstr "État"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "Unpinned"
 msgstr "Non épinglée"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "less than a minute"
 msgstr "moins d'une minute"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskWindowsView.qml
+#, no-javascript-format
 msgid "Minimized · %1"
 msgstr "Réduite · %1"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
+#, no-javascript-format
 msgid "Clear highlight"
 msgstr "Ne plus signaler"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
+#, no-javascript-format
 msgid "Close"
 msgstr "Fermer"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
+#, no-javascript-format
 msgid "Highlight in red"
 msgstr "Signaler en rouge"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
+#, no-javascript-format
 msgid "Information"
 msgstr "Informations"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
+#, no-javascript-format
 msgid "New window"
 msgstr "Nouvelle fenêtre"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
+#, no-javascript-format
 msgid "Pin to shelf"
 msgstr "Épingler à l'étagère"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
+#, no-javascript-format
 msgid "Unpin from shelf"
 msgstr "Retirer de l'étagère"

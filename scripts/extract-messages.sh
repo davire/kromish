@@ -20,10 +20,13 @@ for widget in "$REPO"/plasma/plasmoids/*/; do
     pot="$REPO/po/$domain.pot"
     mapfile -t sources < <(cd "$REPO" && find "plasma/plasmoids/$id" -name '*.qml' -o -name '*.js' | sort)
 
-    # KDE's keywords; QML is read as JavaScript
+    # KDE's keywords; QML is read as JavaScript. KDE has its own placeholders (%1): they are no
+    # JavaScript formats, which a strict check would refuse.
     (cd "$REPO" && xgettext --from-code=UTF-8 --language=JavaScript --sort-by-file --package-name=Kromish \
         --msgid-bugs-address=https://github.com/davire/kromish/issues --no-wrap --add-location=file \
         -ki18n:1 -ki18nc:1c,2 -ki18np:1,2 -ki18ncp:1c,2,3 \
+        --flag=i18n:1:no-javascript-format --flag=i18nc:2:no-javascript-format --flag=i18np:1:no-javascript-format --flag=i18np:2:no-javascript-format \
+        --flag=i18ncp:2:no-javascript-format --flag=i18ncp:3:no-javascript-format \
         -o "$WORK/$domain.pot" "${sources[@]}" 2> "$WORK/xgettext.log") || { cat "$WORK/xgettext.log" >&2; exit 1; }
     [ -e "$WORK/$domain.pot" ] || continue # nothing to translate
 
