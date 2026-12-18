@@ -103,11 +103,13 @@ PlasmoidItem {
     // Kromish Launcher Card Popup
     fullRepresentation: Item {
         id: fullRoot
-        implicitWidth: 540
+        // 108 pixels a column of applications: 540 with the 5 of ChromeOS
+        readonly property int columns: Plasmoid.configuration.gridColumns || 5
+        implicitWidth: columns * 108
         implicitHeight: 620
-        Layout.minimumWidth: 500
+        Layout.minimumWidth: columns * 100
         Layout.minimumHeight: 540
-        Layout.preferredWidth: 540
+        Layout.preferredWidth: columns * 108
         Layout.preferredHeight: 620
 
         property string searchText: ""
@@ -207,7 +209,7 @@ PlasmoidItem {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8
-                visible: fullRoot.searchText.length === 0 && recentDocsModel.count > 0
+                visible: Plasmoid.configuration.showRecentFiles && fullRoot.searchText.length === 0 && recentDocsModel.count > 0
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -251,7 +253,7 @@ PlasmoidItem {
                         delegate: Rectangle {
                             required property int index
                             required property var model
-                            visible: index < 4
+                            visible: index < Plasmoid.configuration.recentFilesCount
                             readonly property string docUrl: String(model.url || "")
                             Layout.fillWidth: true
                             Layout.preferredHeight: visible ? 46 : 0
@@ -446,14 +448,14 @@ PlasmoidItem {
                 }
             }
 
-            // 5-Column ChromeOS App Grid (when not searching)
+            // App grid, 5 columns as on ChromeOS unless set otherwise (when not searching)
             GridView {
                 id: appGrid
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: fullRoot.searchText.length === 0
                 clip: true
-                cellWidth: Math.floor(width / 5)
+                cellWidth: Math.floor(width / fullRoot.columns)
                 cellHeight: 92
                 model: root.appsModel
 

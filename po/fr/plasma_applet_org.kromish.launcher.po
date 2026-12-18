@@ -2,10 +2,35 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 11:25+0100\n"
+"POT-Creation-Date: 2026-12-18 15:59+0100\n"
 "Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: plasma/plasmoids/org.kromish.launcher/contents/config/config.qml
+#, no-javascript-format
+msgid "General"
+msgstr "Général"
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Columns of applications:"
+msgstr "Colonnes d'applications :"
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Files shown:"
+msgstr "Fichiers affichés :"
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Recent files:"
+msgstr "Fichiers récents :"
+
+#: plasma/plasmoids/org.kromish.launcher/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show \"Pick up where you left off\""
+msgstr "Afficher « Reprendre où vous avez arrêté »"
 
 #: plasma/plasmoids/org.kromish.launcher/contents/ui/main.qml
 #, no-javascript-format
