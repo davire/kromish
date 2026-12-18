@@ -6,12 +6,17 @@ import org.kde.kirigami as Kirigami
 // Settings of the task bar. Its shortcuts are in System Settings → Shortcuts → Kromish Taskbar.
 Kirigami.FormLayout {
     property alias cfg_showAllActivities: activitiesCheck.checked
+    property alias cfg_showDesktopNumber: desktopNumberCheck.checked
     property bool cfg_newWindowOnNumberShortcut
 
     QQC2.CheckBox {
         id: activitiesCheck
         Kirigami.FormData.label: i18n("Windows:")
         text: i18n("Show the windows of every activity, not only the current one")
+    }
+    QQC2.CheckBox {
+        id: desktopNumberCheck
+        text: i18n("Show the number of the virtual desktop of a window open elsewhere")
     }
 
     Item { Kirigami.FormData.isSection: true }

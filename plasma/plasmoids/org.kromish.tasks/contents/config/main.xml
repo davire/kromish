@@ -17,5 +17,8 @@
     <entry name="newWindowOnNumberShortcut" type="Bool">
       <default>true</default>
     </entry>
+    <entry name="showDesktopNumber" type="Bool">
+      <default>true</default>
+    </entry>
   </group>
 </kcfg>

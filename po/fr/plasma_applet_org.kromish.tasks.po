@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 15:59+0100\n"
+"POT-Creation-Date: 2026-12-18 17:35+0100\n"
 "Language: fr\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -124,8 +124,15 @@ msgstr "Méta et un chiffre :"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
 #, no-javascript-format
+msgid "Show the number of the virtual desktop of a window open elsewhere"
+msgstr "Afficher le numéro du bureau virtuel d'une fenêtre ouverte ailleurs"
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
+#, no-javascript-format
 msgid "Show the windows of every activity, not only the current one"
-msgstr "Afficher les fenêtres de toutes les activités, pas seulement de l'activité courante"
+msgstr ""
+"Afficher les fenêtres de toutes les activités, pas seulement de l'activité "
+"courante"
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
 #, no-javascript-format

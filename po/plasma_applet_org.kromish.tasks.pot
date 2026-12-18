@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 15:59+0100\n"
+"POT-Creation-Date: 2026-12-18 17:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -130,6 +130,11 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
 #, no-javascript-format
 msgid "Show the windows of every activity, not only the current one"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the number of the virtual desktop of a window open elsewhere"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/configGeneral.qml

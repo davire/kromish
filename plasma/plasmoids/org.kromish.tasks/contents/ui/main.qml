@@ -395,12 +395,12 @@ PlasmoidItem {
                 // Bottom Status Indicator:
                 // 1) Active: long dark pill
                 // 2) Open on current desktop: short grey pill
-                // 3) Open only on another virtual desktop: compact VD number badge
+                // 3) Open only on another virtual desktop: compact VD number badge, unless the settings hide it
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 0
-                    visible: taskItem.isWindow && taskItem.otherVd === 0
+                    visible: taskItem.isWindow && (taskItem.otherVd === 0 || !Plasmoid.configuration.showDesktopNumber)
                     width: taskItem.isActive ? 14 : 6
                     height: 3
                     radius: 1.5
@@ -413,7 +413,7 @@ PlasmoidItem {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: -1
-                    visible: taskItem.isWindow && taskItem.otherVd > 0
+                    visible: taskItem.isWindow && taskItem.otherVd > 0 && Plasmoid.configuration.showDesktopNumber
                     width: 14
                     height: 13
                     radius: 6.5
