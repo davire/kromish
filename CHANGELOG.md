@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- A thin line in the calendar marks where each month begins.
 - The VPN page of the quick settings lists Cisco AnyConnect (or Secure Client) with its server and state: Connect opens Cisco's window, which asks for the password, and Disconnect stops the tunnel.
 - The calendar shows the number of each week (ISO 8601).
 - The calendar scrolls smoothly from week to week with the wheel, a touchpad or a finger, its title following the month shown; a saved time zone can carry the name of a city (Europe/Rome|Florence).

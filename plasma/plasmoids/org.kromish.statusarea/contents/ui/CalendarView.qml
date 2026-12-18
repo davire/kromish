@@ -523,6 +523,24 @@ Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
 
+                            // A thin line where a month begins: over its first seven days, and before
+                            // its first day when that is not a Monday, as a step between two weeks
+                            readonly property bool monthStarts: date.getDate() === 1 && index > 0
+                            Rectangle {
+                                visible: dayCell.date.getDate() <= 7
+                                x: dayCell.monthStarts ? -1 : 0
+                                width: parent.width + (dayCell.index < 6 ? weekRow.spacing : 0) - x
+                                height: 1
+                                color: Kromish.Theme.outline
+                            }
+                            Rectangle {
+                                visible: dayCell.monthStarts
+                                x: -1
+                                width: 1
+                                height: parent.height
+                                color: Kromish.Theme.outline
+                            }
+
                             Rectangle {
                                 anchors.centerIn: parent
                                 width: 32
