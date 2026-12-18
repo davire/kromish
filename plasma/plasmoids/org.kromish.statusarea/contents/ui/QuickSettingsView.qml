@@ -142,7 +142,13 @@ Item {
     Timer {
         interval: 3000
         repeat: true
-        triggeredOnStart: true
+        running: qsRoot.shown && dimming.available
+        onTriggered: dimming.refresh()
+    }
+    // The first look waits for the end of the opening: a size change during it is lost, and the panel
+    // would keep its height, its bottom cut by the shelf
+    Timer {
+        interval: 500
         running: qsRoot.shown && dimming.available
         onTriggered: dimming.refresh()
     }
