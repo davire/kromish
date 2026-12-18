@@ -80,8 +80,6 @@ class TrayModel : public QAbstractListModel
     Q_PROPERTY(QDateTime screenLockUntil READ screenLockUntil NOTIFY screenLockInhibitedChanged)
     // Draws the tray icons for a dark background
     Q_PROPERTY(bool darkIcons READ darkIcons WRITE setDarkIcons NOTIFY darkIconsChanged)
-    Q_PROPERTY(QVariantList wifiNetworks READ wifiNetworks NOTIFY wifiNetworksChanged)
-    Q_PROPERTY(bool wifiScanning READ wifiScanning NOTIFY wifiScanningChanged)
     Q_PROPERTY(QVariantList keyboardLayouts READ keyboardLayouts NOTIFY keyboardLayoutsChanged)
     Q_PROPERTY(int currentLayoutIndex READ currentLayoutIndex NOTIFY currentLayoutChanged)
     Q_PROPERTY(QString currentLayoutCode READ currentLayoutCode NOTIFY currentLayoutChanged)
@@ -116,8 +114,6 @@ public:
     Q_INVOKABLE void contextMenu(int index);
     Q_INVOKABLE void refresh();
     Q_INVOKABLE QString formatTimeZone(const QString &tzId) const;
-    Q_INVOKABLE void refreshWifiNetworks();
-    Q_INVOKABLE void connectWifi(const QString &ssid) const;
     Q_INVOKABLE QVariantList listVpnConnections() const;
     Q_INVOKABLE void toggleVpn(const QString &name, bool activate, const QString &type) const;
     Q_INVOKABLE QVariantList listCastDevices() const;
@@ -151,9 +147,6 @@ public:
     bool darkIcons() const { return m_darkIcons; }
     void setDarkIcons(bool dark);
 
-    QVariantList wifiNetworks() const { return m_wifiNetworks; }
-    bool wifiScanning() const { return m_wifiScanning; }
-
     bool screenLockInhibited() const;
     QDateTime screenLockUntil() const;
     void setScreenLockInhibited(bool inhibited);
@@ -161,8 +154,6 @@ public:
 signals:
     void countChanged();
     void darkIconsChanged();
-    void wifiNetworksChanged();
-    void wifiScanningChanged();
     void screenLockInhibitedChanged();
     void keyboardLayoutsChanged();
     void currentLayoutChanged();
@@ -186,7 +177,6 @@ private:
     void fetchItems();
     void addItem(const QString &serviceAndPath);
     void refreshItem(const QString &key);
-    void listWifi(const QString &rescan);
     void fetchProperties(const QString &key, const QString &service, const QString &path, const QString &iface);
     QImage pixmapArgToImage(const QDBusArgument &arg) const;
     QImage pixmapsToImage(const QList<SNIPixmap> &pixmaps) const;
@@ -197,8 +187,6 @@ private:
     QList<TrayItem> m_items;
     QHash<QString, TrayItemSignals *> m_registered; // by key: the items that exist, even before their properties arrive
     bool m_darkIcons = false;
-    QVariantList m_wifiNetworks;
-    bool m_wifiScanning = false;
     QPointer<DBusMenuImporter> m_menuImporter;
     std::shared_ptr<ScreenLockInhibitor> m_screenLock;
     QVariantList m_keyboardLayouts;

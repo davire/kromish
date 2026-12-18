@@ -674,68 +674,6 @@ void TrayModel::setScreenLockInhibited(bool inhibited)
     m_screenLock->setActive(inhibited);
 }
 
-// A scan takes several seconds: show the networks already known first, then the fresh ones.
-void TrayModel::refreshWifiNetworks()
-{
-    if (m_wifiScanning) return;
-    m_wifiScanning = true;
-    emit wifiScanningChanged();
-    listWifi(QStringLiteral("no"));
-}
-
-void TrayModel::listWifi(const QString &rescan)
-{
-    auto *proc = new QProcess(this);
-    const auto done = [this, proc, rescan](bool ok) {
-        proc->deleteLater();
-        if (ok) {
-            QVariantList networks;
-            QSet<QString> seen;
-            const QString output = QString::fromUtf8(proc->readAllStandardOutput());
-            for (const QString &line : output.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-                // SSID comes last because it is the only field that may contain colons
-                const QString ssid = line.section(QLatin1Char(':'), 3);
-                if (ssid.isEmpty() || seen.contains(ssid)) continue;
-                seen.insert(ssid);
-                const QString security = line.section(QLatin1Char(':'), 2, 2);
-                networks.append(QVariantMap{
-                    {QStringLiteral("ssid"), ssid},
-                    {QStringLiteral("signal"), line.section(QLatin1Char(':'), 1, 1).toInt()},
-                    {QStringLiteral("secured"), !security.isEmpty() && security != QLatin1String("--")},
-                    {QStringLiteral("active"), line.section(QLatin1Char(':'), 0, 0) == QLatin1String("yes")},
-                });
-            }
-            if (networks != m_wifiNetworks) {
-                m_wifiNetworks = networks;
-                emit wifiNetworksChanged();
-            }
-            if (rescan == QLatin1String("no")) {
-                listWifi(QStringLiteral("auto"));
-                return;
-            }
-        }
-        m_wifiScanning = false;
-        emit wifiScanningChanged();
-    };
-    connect(proc, &QProcess::finished, this, [done](int code, QProcess::ExitStatus status) {
-        done(status == QProcess::NormalExit && code == 0);
-    });
-    connect(proc, &QProcess::errorOccurred, this, [done](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart) done(false);
-    });
-    proc->start(QStringLiteral("nmcli"),
-                {QStringLiteral("-t"), QStringLiteral("-e"), QStringLiteral("no"), QStringLiteral("-f"),
-                 QStringLiteral("ACTIVE,SIGNAL,SECURITY,SSID"), QStringLiteral("dev"), QStringLiteral("wifi"),
-                 QStringLiteral("list"), QStringLiteral("--rescan"), rescan});
-}
-
-void TrayModel::connectWifi(const QString &ssid) const
-{
-    if (ssid.isEmpty()) return;
-    QProcess::startDetached(QStringLiteral("nmcli"),
-                            {QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("connect"), ssid});
-}
-
 QVariantList TrayModel::listVpnConnections() const
 {
     QVariantList result;

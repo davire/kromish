@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- The Wi-Fi list comes from Plasma's network module: a new secured network asks for its password in place, and each network shows whether it is connecting, saved or out of range.
+
 ### Fixed
 - The activity switcher closes when the shelf is clicked, like the other popups.
 

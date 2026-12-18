@@ -196,16 +196,6 @@ def test_tray(bus):
     check(named.reads == 2, "so does the icon of an application with a public name", f"read {named.reads} time(s)")
 
 
-def test_wifi():
-    """A slow scan must neither freeze the interface nor lose the list."""
-    lines = run_probe(HERE / "probe_wifi.qml")
-    lists = [" ".join(words[1:]) for words in lines if words[0] == "NETWORKS"]
-    freeze = next((int(words[1]) for words in lines if words[0] == "FREEZE"), None)
-    check(lists[:1] == ["maison/true"], "known networks are listed at once", lists)
-    check(lists[-1:] == ["maison/true|cafe: <b>gratuit</b>/false"], "a scan of more than 3 s completes the list", lists)
-    check(freeze is not None and freeze < 300, "the interface stays responsive during the scan", f"{freeze} ms")
-
-
 def test_calendar():
     """Every day of every month must be shown, in full weeks starting on Monday."""
     folder = pathlib.Path(os.environ["KROMISH_SESSION"], "calendar")
@@ -303,7 +293,6 @@ def main():
     bus = dbus.SessionBus()
     test_lock(bus)
     test_tray(bus)
-    test_wifi()
     test_calendar()
     test_theme()
     test_thumbnail()

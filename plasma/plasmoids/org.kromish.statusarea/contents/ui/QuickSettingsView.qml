@@ -98,8 +98,9 @@ Item {
     }
 
     onSubpageChanged: {
-        if (subpage === "network" && trayModel) {
-            trayModel.refreshWifiNetworks()
+        if (subpage === "network") {
+            wifiList.passwordFor = ""
+            wifiList.scan()
         } else if (subpage === "vpn") {
             refreshVpn()
         } else if (subpage === "cast") {
@@ -1160,7 +1161,7 @@ Item {
 
                 RowLayout {
                     Layout.fillWidth: true
-                    Text { Layout.fillWidth: true; text: qsRoot.trayModel.wifiScanning ? i18n("Scanning networks…") : i18n("Available networks"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
+                    Text { Layout.fillWidth: true; text: i18n("Available networks"); font.pixelSize: 12; font.weight: Font.Medium; color: Kromish.Theme.textSecondary }
                     Rectangle {
                         Layout.preferredWidth: 26; Layout.preferredHeight: 26; radius: 13
                         color: wifiRefMouse.containsMouse ? Kromish.Theme.control : "transparent"
@@ -1168,7 +1169,7 @@ Item {
                         MouseArea {
                             id: wifiRefMouse
                             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: qsRoot.trayModel.refreshWifiNetworks()
+                            onClicked: wifiList.scan()
                         }
                     }
                 }
@@ -1180,69 +1181,20 @@ Item {
                     color: Kromish.Theme.textMuted
                 }
 
-                ListView {
+                WifiList {
+                    id: wifiList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     visible: qsRoot.wifiEnabled
-                    clip: true
-                    spacing: 4
-                    model: qsRoot.trayModel.wifiNetworks
+                    handler: nmHandler
+                }
 
-                    delegate: Rectangle {
-                        required property var modelData
-                        width: ListView.view.width
-                        height: 44
-                        radius: 12
-                        color: wifiRowMouse.containsMouse ? Kromish.Theme.control : "transparent"
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 8
-                            anchors.rightMargin: 8
-                            spacing: 10
-                            ChromeIcons {
-                                name: "wifi"
-                                size: 18
-                                color: modelData.active ? qsRoot.accentPrimary : Kromish.Theme.text
-                            }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 1
-                                Text {
-                                    Layout.fillWidth: true
-                                    textFormat: Text.PlainText
-                                    text: modelData.ssid
-                                    font.pixelSize: 13
-                                    font.weight: modelData.active ? Font.Medium : Font.Normal
-                                    color: Kromish.Theme.text
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    text: modelData.active ? i18n("Connected") : (modelData.secured ? i18n("Secured • %1%", modelData.signal) : modelData.signal + "%")
-                                    font.pixelSize: 11
-                                    color: modelData.active ? Kromish.Theme.success : Kromish.Theme.textMuted
-                                }
-                            }
-                            Text {
-                                visible: modelData.secured
-                                text: "🔒"
-                                font.pixelSize: 11
-                                color: Kromish.Theme.textMuted
-                            }
-                        }
-
-                        MouseArea {
-                            id: wifiRowMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (!modelData.active && qsRoot.trayModel) {
-                                    qsRoot.trayModel.connectWifi(modelData.ssid)
-                                }
-                            }
-                        }
-                    }
+                // Networks appear and disappear: look again while the page is open
+                Timer {
+                    interval: 10000
+                    repeat: true
+                    running: qsRoot.shown && qsRoot.subpage === "network" && qsRoot.wifiEnabled
+                    onTriggered: wifiList.scan()
                 }
             }
         }
