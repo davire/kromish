@@ -220,11 +220,22 @@ shot calendar_month
 input move:1392,702 sleep:0.3 move:1390,700 sleep:0.3 wheel:-6 sleep:1.5
 shot calendar_next
 check "The wheel scrolls the calendar to the next month" python3 "$KROMISH_TESTS/lib/changed.py" "$KROMISH_OUT/calendar_month.png" "$KROMISH_OUT/calendar_next.png" 1220,478,140,30 0.1 # its title
-input move:1392,702 sleep:0.3 move:1390,700 sleep:0.3 wheel:6 sleep:1.5
+# The wheel accelerates: the today button brings the month back exactly
+input move:1488,501 click sleep:1.5 move:1390,700 sleep:0.5
 shot calendar_back
-check "and back" python3 "$KROMISH_TESTS/lib/same.py" "$KROMISH_OUT/calendar_month.png" "$KROMISH_OUT/calendar_back.png" 1210,600,380,200
+check "The today button brings it back" python3 "$KROMISH_TESTS/lib/same.py" "$KROMISH_OUT/calendar_month.png" "$KROMISH_OUT/calendar_back.png" 1210,600,380,200
 input key:1 sleep:0.8
 
+
+# --- What install.sh --apply carries over from the panel it replaces
+setting() { gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell --method org.kde.PlasmaShell.evaluateScript \
+    "panels().forEach(p => p.widgets('$1').forEach(w => { w.currentConfigGroup = ['General']; print(w.readConfig('$2')) }))"; }
+configure org.kromish.tasks launchers "['applications:org.kde.dolphin.desktop']"
+# As install.sh does: gdbus would read the escapes of the script as its own
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+    "$(python3 "$KROMISH_REPO/scripts/carry-over.py" "$KROMISH_TESTS/status/old-panel-appletsrc")" >/dev/null
+check "The time zones of the replaced clock come to the calendar" eval 'setting org.kromish.statusarea timeZones | grep -q "Europe/Lisbon,Asia/Ho_Chi_Minh" || { echo "  active: $(setting org.kromish.statusarea timeZones)"; false; }'
+check "Applications already pinned to Kromish are kept" eval 'setting org.kromish.tasks launchers | grep -q "(.applications:org.kde.dolphin.desktop.,)" || { echo "  active: $(setting org.kromish.tasks launchers)"; false; }'
 
 check "No QML error in the shell" eval '! grep -E "org\.kromish.*(TypeError|ReferenceError|is not|Cannot)" "$KROMISH_OUT/plasmashell.log"'
 echo "DONE"

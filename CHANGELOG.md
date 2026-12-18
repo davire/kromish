@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The Wi-Fi list comes from Plasma's network module: a new secured network asks for its password in place, and each network shows whether it is connecting, saved or out of range.
 
 ### Fixed
+- `install.sh --apply` carries over the time zones of Plasma's clock and the applications pinned to its task manager, which the new shelf used to lose.
 - A few texts of the quick settings were in French whatever the language; the switch "Visible to everyone" sits at the end of its row again.
 - The dark theme switch goes back to the light theme: it now uses KDE's own switch, between Kromish Light and Kromish Dark.
 - The activity switcher closes when the shelf is clicked, like the other popups.

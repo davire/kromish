@@ -106,6 +106,13 @@ if [[ "${1:-}" == "--apply" ]]; then
     plasma-apply-colorscheme KromishLight || true
     plasma-apply-desktoptheme Kromish-Light || true
     plasma-apply-lookandfeel -a org.kromish.light --resetLayout || true
+    # What the replaced widgets held: the time zones of the clock, the applications pinned to the task bar
+    carry="$(python3 "$REPO_DIR/scripts/carry-over.py" "$backup/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null || true)"
+    if [ -n "$carry" ]; then
+        echo "==> Carrying over the time zones and pinned applications of the replaced panel..."
+        qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$carry" >/dev/null 2>&1 || true
+        sleep 2 # Plasma writes the settings down before the restart below
+    fi
     kwriteconfig6 --file kdeglobals --group Icons --key Theme Kromish-Icons || true
     kwriteconfig6 --file breezerc --group Common --key OutlineIntensity OutlineOff || true
     kwriteconfig6 --file breezerc --group Windeco --key DrawBackgroundGradient false || true
