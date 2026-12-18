@@ -119,7 +119,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Activités"
+                        text: i18n("Activities")
                         font.pixelSize: 16
                         font.weight: Font.Medium
                         color: Kromish.Theme.text
@@ -128,8 +128,8 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: activitiesList.count > 1
-                              ? (activitiesList.count + " activités · Alt+A / Alt+Q")
-                              : "1 activité · Alt+A / Alt+Q"
+                              ? i18np("%1 activity · Alt+A / Alt+Q", "%1 activities · Alt+A / Alt+Q", activitiesList.count)
+                              : i18np("%1 activity · Alt+A / Alt+Q", "%1 activities · Alt+A / Alt+Q", 1)
                         font.pixelSize: 11
                         color: Kromish.Theme.textMuted
                     }
@@ -163,7 +163,7 @@ Item {
                     }
                 }
 
-                // "+ Nouvelle" button
+                // "+ New" button
                 Rectangle {
                     Layout.preferredWidth: newRow.implicitWidth + 18
                     Layout.preferredHeight: 30
@@ -188,7 +188,7 @@ Item {
                         }
 
                         Text {
-                            text: actRoot.creating ? "Annuler" : "Nouvelle"
+                            text: actRoot.creating ? i18n("Cancel") : i18n("New")
                             font.pixelSize: 12
                             font.weight: Font.Medium
                             color: actRoot.creating ? Kromish.Theme.accentText : Kromish.Theme.text
@@ -247,7 +247,7 @@ Item {
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
-                            text: "Nom de la nouvelle activité…"
+                            text: i18n("Name of the new activity…")
                             font.pixelSize: 13
                             color: Kromish.Theme.textMuted
                             visible: !createInput.text
@@ -266,7 +266,7 @@ Item {
                         Text {
                             id: createBtnText
                             anchors.centerIn: parent
-                            text: "Créer"
+                            text: i18n("Create")
                             font.pixelSize: 12
                             font.weight: Font.Medium
                             color: parent.canCreate ? Kromish.Theme.primaryText : Kromish.Theme.textDisabled
@@ -463,7 +463,7 @@ Item {
                                 opacity: card.isCurrent ? 0.85 : 1.0
                                 text: {
                                     if (card.description) return card.description
-                                    return card.isCurrent ? "Activité actuelle" : "Cliquer pour basculer"
+                                    return card.isCurrent ? i18n("Current activity") : i18n("Click to switch")
                                 }
                             }
                         }
@@ -531,7 +531,7 @@ Item {
                                     id: confirmDelText
                                     anchors.centerIn: parent
                                     visible: card.isConfirmingDelete
-                                    text: "Supprimer ?"
+                                    text: i18n("Delete?")
                                     font.pixelSize: 11
                                     font.weight: Font.Medium
                                     color: Kromish.Theme.textInverse

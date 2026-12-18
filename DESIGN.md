@@ -7,7 +7,7 @@ Review this document at each development cycle to catch regressions, broken beha
 
 ## 1. Project Identity, Repository & Workflow
 - **Project Name**: **Kromish** (pun on *Chrome* + *KDE* + *-ish*). All packages, themes, plasmoids, QML modules, and configs use `Kromish` / `org.kromish.*`.
-- **GitHub Repository**: Personal account **`davire`** (`https://github.com/davire/kromish`), not work account `mrm-david`.
+- **GitHub Repository**: `https://github.com/davire/kromish`.
 - **Workflow & Tracking**:
   - Maintain `DEVLOG.md`, `TODO.md`, and `DESIGN.md`.
   - One logical feature or fix per commit, after verification.
@@ -65,7 +65,7 @@ Review this document at each development cycle to catch regressions, broken beha
   - App in the background: brings its window forward, changing virtual desktop if needed. With several windows: the most recent one of the current desktop, else the most recent one elsewhere.
   - App already in front: a single window is minimized; several windows are **listed** (most recent first, with their desktop; mouse or arrows, Enter, Escape). A second click closes the list.
   - Middle click: new instance.
-- **Keyboard Shortcuts (`Meta+&`, `Meta+é`, `Meta+"`, … on AZERTY; `Meta+1`..`Meta+9` on QWERTY)**: always start a **new instance**, never raise an existing window.
+- **Keyboard Shortcuts (`Meta+1`..`Meta+9`, plus `Meta+&`, `Meta+é`, `Meta+"`, … when a French layout is configured)**: always start a **new instance**, never raise an existing window.
   - They follow the **position** on the shelf. Positions of pinned apps are stable: they come from the pinned list and do not move when apps open or close. Unpinned apps come after them.
 - **What calls for the user**: an app asking for attention gets an **orange ring**; a click goes straight to the window concerned, on its desktop.
 - **Signalled apps**: *Signaler en rouge* in the context menu outlines the whole Shelf in red while that app is in front. Meant for what must not be confused, such as a production terminal.

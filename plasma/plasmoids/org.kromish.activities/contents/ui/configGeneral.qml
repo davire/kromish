@@ -7,6 +7,6 @@ ColumnLayout {
 
     QQC2.CheckBox {
         id: showNameCheck
-        text: "Afficher le nom de l'activité sur l'étagère (sinon icône seule)"
+        text: i18n("Show the activity name on the shelf (otherwise the icon only)")
     }
 }

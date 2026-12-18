@@ -496,7 +496,7 @@ PlasmoidItem {
             }
         }
 
-        // 3. Date Pill ("15 déc.")
+        // 3. Date Pill ("15 Dec")
         Rectangle {
             Layout.preferredWidth: dateLabel.implicitWidth + 20
             Layout.preferredHeight: 32

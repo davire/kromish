@@ -15,7 +15,7 @@ Item {
             if (screen && screen.maxBrightness > 0) {
                 list.push({
                     displayName: screen.displayName,
-                    label: screen.isInternal ? "Écran intégré" : screen.label,
+                    label: screen.isInternal ? i18n("Built-in screen") : screen.label,
                     ratio: screen.brightness / screen.maxBrightness,
                     maxBrightness: screen.maxBrightness
                 })

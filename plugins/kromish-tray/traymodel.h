@@ -182,7 +182,7 @@ private slots:
 
 private:
     void registerHost();
-    void registerShortcut(const QStringList &actionId, int key);
+    void registerShortcut(const QStringList &actionId, const QList<int> &keys);
     void fetchItems();
     void addItem(const QString &serviceAndPath);
     void refreshItem(const QString &key);

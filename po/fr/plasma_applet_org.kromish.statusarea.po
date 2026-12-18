@@ -586,3 +586,6 @@ msgstr "Déconnecter"
 
 msgid "Connect"
 msgstr "Connecter"
+
+msgid "Built-in screen"
+msgstr "Écran intégré"

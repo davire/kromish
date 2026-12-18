@@ -9,11 +9,11 @@ A ChromeOS **Material You** look-and-feel, floating Shelf, launcher, taskbar, an
 - **Material You Light & Dark Themes** (`KromishLight` / `KromishDark`) with live **Monet** dynamic accent color extracted from your wallpaper (or KDE `AccentColor`), plus flat ChromeOS-style Breeze window borders.
 - **Floating ChromeOS Shelf** (`org.kromish.light`) with a centered custom taskbar, launcher on the left, and status pills on the right.
 - **Launcher (`org.kromish.launcher`)**:
-  - Local **KRunner** search (`Milou`), recent documents (*Reprendre où vous avez arrêté*), and a 5-column app grid with right-click pinning.
+  - Local **KRunner** search (`Milou`), recent documents (*Continue where you left off*), and a 5-column app grid with right-click pinning.
 - **Taskbar (`org.kromish.tasks`)**:
-  - Activity-scoped pinned apps, virtual desktop badges, attention rings, shelf outline for signaled apps, multi-window switcher, process/resource info popup, and keyboard shortcuts (`Meta+&`, `Meta+é`, … / `Meta+1..9`).
+  - Activity-scoped pinned apps, virtual desktop badges, attention rings, shelf outline for signaled apps, multi-window switcher, process/resource info popup, and keyboard shortcuts (`Meta+1`…`Meta+9`, and `Meta+&`, `Meta+é`… on French keyboards).
 - **Status Area (`org.kromish.statusarea`) & Native Tray (`org.kromish.tray`)**:
-  - **Quick Settings**: Wi-Fi list, Bluetooth, Audio output/input, Display brightness (multi-monitor) & Night Light / Dark Mode, Focus timer wired to Do Not Disturb, Power profiles, Screen-lock inhibition (*Garder allumé*), mDNS Cast discovery, VPN, and Power menu.
+  - **Quick Settings**: Wi-Fi list, Bluetooth, Audio output/input, Display brightness (multi-monitor) & Night Light / Dark Mode, Focus timer wired to Do Not Disturb, Power profiles, Screen-lock inhibition (*Keep awake*), mDNS Cast discovery, VPN, and Power menu.
   - **Calendar**: Month view with event dots (`PlasmaCalendar` + holidays), selected-day event card, and live world timezones.
   - **Clipboard**: Keyboard-driven (`Meta+V`) history with accent-insensitive search, favorites (`Ctrl+S`), and one-click send to KDE Connect.
   - **Tote**: Pinned & recent files with asynchronous background thumbnail previews (`QQuickAsyncImageProvider` for images, PDFs, and Freedesktop cache).

@@ -131,19 +131,6 @@ Item {
                a.getDate() === b.getDate()
     }
 
-    readonly property var fixedHolidays: ({
-        "1-1": i18n("New Year's Day"),
-        "5-1": i18n("Labour Day"),
-        "5-8": i18n("Victory Day"),
-        "7-14": i18n("Bastille Day"),
-        "8-15": i18n("Assumption"),
-        "11-1": i18n("All Saints' Day"),
-        "11-11": i18n("Armistice Day"),
-        "12-21": i18n("Winter Solstice"),
-        "12-25": i18n("Christmas"),
-        "12-31": i18n("New Year's Eve")
-    })
-
     function eventsFor(year, month, day, rev) {
         void rev
         var out = []
@@ -155,10 +142,6 @@ Item {
                     out.push(list[i])
                 }
             }
-        }
-        var key = (month + 1) + "-" + day
-        if (out.length === 0 && fixedHolidays[key]) {
-            out.push({ title: fixedHolidays[key], isAllDay: true, startDateTime: null })
         }
         return out
     }
@@ -172,7 +155,7 @@ Item {
         anchors.fill: parent
         spacing: 10
 
-        // Header: "décembre 2026" + Timezone config + Today icon + ^ v arrows
+        // Header: "December 2026" + Timezone config + Today icon + ^ v arrows
         RowLayout {
             id: calHeader
             Layout.fillWidth: true

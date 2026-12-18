@@ -54,7 +54,7 @@ PlasmoidItem {
         }
     }
 
-    readonly property string currentActivityName: taskActivityInfo.activityName(taskActivityInfo.currentActivity) || "Activités"
+    readonly property string currentActivityName: taskActivityInfo.activityName(taskActivityInfo.currentActivity) || i18n("Activities")
     readonly property string currentActivityIcon: taskActivityInfo.activityIcon(taskActivityInfo.currentActivity) || "activities"
 
     function cycleActivity(steps) {
@@ -86,8 +86,8 @@ PlasmoidItem {
         cycleActivity(-1)
     }
 
-    toolTipMainText: "Activité : " + root.currentActivityName
-    toolTipSubText: "Alt+A : précédente · Alt+Q : sélecteur · Molette : changer"
+    toolTipMainText: i18n("Activity: %1", root.currentActivityName)
+    toolTipSubText: i18n("Alt+A: previous · Alt+Q: switcher · Wheel: change")
 
     compactRepresentation: Item {
         id: compactRoot

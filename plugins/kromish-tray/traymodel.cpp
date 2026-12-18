@@ -25,6 +25,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTimeZone>
 #include <QUrl>
@@ -767,7 +768,11 @@ void TrayModel::toggleVpn(const QString &name, bool activate, const QString &typ
 {
     if (name.isEmpty()) return;
     if (type == QLatin1String("tun") && activate) {
-        QProcess::startDetached(QStringLiteral("/opt/cisco/secureclient/bin/vpnui"), {});
+        // Tunnels outside NetworkManager (Cisco Secure Client / AnyConnect) are started from their own client
+        const QString client = QStandardPaths::findExecutable(QStringLiteral("vpnui"),
+            {QStringLiteral("/opt/cisco/secureclient/bin"), QStringLiteral("/opt/cisco/anyconnect/bin")});
+        if (!client.isEmpty()) QProcess::startDetached(client, {});
+        else QProcess::startDetached(QStringLiteral("systemsettings"), {QStringLiteral("kcm_networkmanagement")});
         return;
     }
     QProcess::startDetached(QStringLiteral("nmcli"),
@@ -1346,7 +1351,7 @@ void TrayModel::refreshAccentColor()
 }
 
 // Registers and activates a global shortcut. A key chosen by the user in System Settings wins over ours.
-void TrayModel::registerShortcut(const QStringList &actionId, int key)
+void TrayModel::registerShortcut(const QStringList &actionId, const QList<int> &keys)
 {
     const auto call = [](const QString &method, const QVariantList &arguments) {
         QDBusMessage msg = QDBusMessage::createMethodCall(
@@ -1357,10 +1362,10 @@ void TrayModel::registerShortcut(const QStringList &actionId, int key)
     // Flags of KGlobalAccelD::SetShortcutFlag. Without setPresent, the key is recorded but never grabbed.
     constexpr uint setPresent = 2;
     constexpr uint isDefault = 8;
-    const QVariant keys = QVariant::fromValue(QList<int>{key});
+    const QVariant list = QVariant::fromValue(keys);
     call(QStringLiteral("doRegister"), {actionId});
-    call(QStringLiteral("setShortcut"), {actionId, keys, isDefault});
-    call(QStringLiteral("setShortcut"), {actionId, keys, setPresent});
+    call(QStringLiteral("setShortcut"), {actionId, list, isDefault});
+    call(QStringLiteral("setShortcut"), {actionId, list, setPresent});
 }
 
 void TrayModel::enableTaskShortcuts()
@@ -1370,22 +1375,17 @@ void TrayModel::enableTaskShortcuts()
 
     auto bus = QDBusConnection::sessionBus();
 
-    // Register AZERTY top-row shortcuts (Meta+&, Meta+é, Meta+", Meta+', Meta+(, Meta+-, Meta+è, Meta+_, Meta+ç)
-    static const Qt::Key azertyKeys[9] = {
-        Qt::Key_Ampersand,
-        Qt::Key_Eacute,
-        Qt::Key_QuoteDbl,
-        Qt::Key_Apostrophe,
-        Qt::Key_ParenLeft,
-        Qt::Key_Minus,
-        Qt::Key_Egrave,
-        Qt::Key_Underscore,
-        Qt::Key_Ccedilla
-    };
+    // The number row of French keyboards, without Shift
+    static const Qt::Key frenchKeys[9] = {Qt::Key_Ampersand, Qt::Key_Eacute, Qt::Key_QuoteDbl, Qt::Key_Apostrophe, Qt::Key_ParenLeft,
+                                          Qt::Key_Minus, Qt::Key_Egrave, Qt::Key_Underscore, Qt::Key_Ccedilla};
+    const QSettings keyboard(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/kxkbrc"),
+                             QSettings::IniFormat);
+    const QStringList layouts = keyboard.value(QStringLiteral("Layout/LayoutList")).toStringList(); // QSettings splits at commas
+    const bool frenchNumberRow = layouts.contains(QStringLiteral("fr"));
 
     for (int i = 0; i < 9; ++i) {
         const QString shortcutUnique = QStringLiteral("kromish-task-%1").arg(i + 1);
-        const QString shortcutFriendly = QStringLiteral("Lancer une nouvelle instance de l'appli %1").arg(i + 1);
+        const QString shortcutFriendly = QStringLiteral("Start a new instance of the app at position %1").arg(i + 1);
         const QStringList actionId = {
             QStringLiteral("kromish_tasks"),
             shortcutUnique,
@@ -1393,7 +1393,12 @@ void TrayModel::enableTaskShortcuts()
             shortcutFriendly
         };
 
-        registerShortcut(actionId, QKeyCombination(Qt::MetaModifier, azertyKeys[i]).toCombined());
+        // Meta and the number row. KDE does not translate Meta+1 into Meta+& on a French keyboard, where
+        // the digits need Shift: those keys are added as a second shortcut, only there, as on other
+        // layouts they belong to other actions (Meta+- zooms out). Keys chosen in System Settings are kept.
+        QList<int> keys{QKeyCombination(Qt::MetaModifier, Qt::Key(Qt::Key_1 + i)).toCombined()};
+        if (frenchNumberRow) keys.append(QKeyCombination(Qt::MetaModifier, frenchKeys[i]).toCombined());
+        registerShortcut(actionId, keys);
     }
 
     bus.connect(QStringLiteral("org.kde.kglobalaccel"),
@@ -1425,7 +1430,7 @@ void TrayModel::enableClipboardShortcut()
         QStringLiteral("plasmashell"),
         QStringLiteral("Show Clipboard Items at Mouse Position")
     };
-    registerShortcut(actionId, QKeyCombination(Qt::MetaModifier, Qt::Key_V).toCombined());
+    registerShortcut(actionId, {QKeyCombination(Qt::MetaModifier, Qt::Key_V).toCombined()});
 
     auto bus = QDBusConnection::sessionBus();
     bus.connect(QStringLiteral("org.kde.kglobalaccel"),
@@ -1447,7 +1452,7 @@ void TrayModel::enableActivityShortcuts()
         QStringLiteral("Kromish Activités"),
         QStringLiteral("Basculer vers l'activité précédente")
     };
-    registerShortcut(toggleAction, QKeyCombination(Qt::AltModifier, Qt::Key_A).toCombined());
+    registerShortcut(toggleAction, {QKeyCombination(Qt::AltModifier, Qt::Key_A).toCombined()});
 
     const QStringList openAction = {
         QStringLiteral("kromish_activities"),
@@ -1455,7 +1460,7 @@ void TrayModel::enableActivityShortcuts()
         QStringLiteral("Kromish Activités"),
         QStringLiteral("Ouvrir le sélecteur d'activités")
     };
-    registerShortcut(openAction, QKeyCombination(Qt::AltModifier, Qt::Key_Q).toCombined());
+    registerShortcut(openAction, {QKeyCombination(Qt::AltModifier, Qt::Key_Q).toCombined()});
 
     auto bus = QDBusConnection::sessionBus();
     bus.connect(QStringLiteral("org.kde.kglobalaccel"),

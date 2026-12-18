@@ -203,7 +203,7 @@ PlasmoidItem {
                 }
             }
 
-            // "Reprendre où vous avez arrêté" Recent Files Section
+            // "Continue where you left off": recent files
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 8

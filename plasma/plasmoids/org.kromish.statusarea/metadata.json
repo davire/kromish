@@ -3,7 +3,7 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "ChromeOS Plasma Theme"
+                "Name": "David Virebayre"
             }
         ],
         "Category": "System Information",
@@ -16,7 +16,9 @@
         "Id": "org.kromish.statusarea",
         "License": "GPL-3.0+",
         "Name": "Kromish Status Area",
-        "Version": "1.0.0"
+        "Version": "1.0.0",
+        "Website": "https://github.com/davire/kromish",
+        "BugReportUrl": "https://github.com/davire/kromish/issues"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }
