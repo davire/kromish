@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 17:35+0100\n"
+"POT-Creation-Date: 2026-12-18 18:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -149,6 +149,11 @@ msgstr ""
 #, no-javascript-format
 msgctxt "Thursday"
 msgid "T"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.statusarea/contents/ui/CalendarView.qml
+#, no-javascript-format
+msgid "Week %1"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.statusarea/contents/ui/ClipboardView.qml

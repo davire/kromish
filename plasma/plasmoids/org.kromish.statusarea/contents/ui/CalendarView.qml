@@ -132,6 +132,8 @@ Item {
         while (pendingWheel <= -120) { shiftMonth(1); pendingWheel += 120 }
     }
 
+    readonly property int weekColumn: 20 // the week numbers, left of the month
+
     function shiftMonth(delta) {
         displayDate = new Date(displayDate.getFullYear(), displayDate.getMonth() + delta, 1)
         calendarBackend.goToYearAndMonth(displayDate.getFullYear(), displayDate.getMonth() + 1)
@@ -410,7 +412,11 @@ Item {
                 }
             }
 
-            // Day-of-week headers
+            // Day-of-week headers, after the room of the week numbers
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 2
+            Item { Layout.preferredWidth: calRoot.weekColumn; Layout.maximumWidth: calRoot.weekColumn }
             GridLayout {
                 Layout.fillWidth: true
                 columns: 7
@@ -431,8 +437,37 @@ Item {
                     }
                 }
             }
+            }
 
-            // Current Month Grid. Scrolling it, with a wheel, a touchpad or a finger, goes through the months.
+            // Current Month Grid, with the number of each week before it. Scrolling it, with a wheel, a touchpad or a finger, goes through the months.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 2
+            ColumnLayout {
+                Layout.preferredWidth: calRoot.weekColumn
+                Layout.maximumWidth: calRoot.weekColumn
+                Layout.alignment: Qt.AlignTop
+                spacing: 3
+                Repeater {
+                    model: {
+                        var days = CalendarMath.monthDays(calRoot.displayDate.getFullYear(), calRoot.displayDate.getMonth(), calRoot.nowDate)
+                        var weeks = []
+                        for (var i = 0; i < days.length; i += 7) weeks.push(CalendarMath.isoWeek(days[i].year, days[i].month, days[i].day))
+                        return weeks
+                    }
+                    delegate: Text {
+                        required property int modelData
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 34
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: modelData
+                        font.pixelSize: 10
+                        color: Kromish.Theme.textMuted
+                        Accessible.name: i18n("Week %1", modelData)
+                    }
+                }
+            }
             GridLayout {
                 Layout.fillWidth: true
                 columns: 7
@@ -512,6 +547,7 @@ Item {
                         }
                     }
                 }
+            }
             }
 
             // Saved Timezones Cards (when any are configured)

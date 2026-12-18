@@ -203,7 +203,11 @@ def test_calendar():
     ui = pathlib.Path(os.environ["KROMISH_REPO"], "plasma/plasmoids/org.kromish.statusarea/contents/ui")
     shutil.copy(ui / "calendar.js", folder)
     shutil.copy(HERE / "probe_calendar.qml", folder)
-    months = [words[1:] for words in run_probe(folder / "probe_calendar.qml") if words[0] == "MONTH"]
+    lines = run_probe(folder / "probe_calendar.qml")
+    months = [words[1:] for words in lines if words[0] == "MONTH"]
+    weeks = {words[1]: int(words[2]) for words in lines if words[0] == "WEEK"}
+    wrong_weeks = [day for day, week in weeks.items() if datetime.date(*map(int, day.split("-"))).isocalendar()[1] != week]
+    check(len(weeks) > 3600 and not wrong_weeks, "the week numbers follow ISO 8601 over ten years", wrong_weeks[:5] or len(weeks))
     wrong = []
     for name, weeks, days, weekday, _today in months:
         year, month = map(int, name.split("-"))
