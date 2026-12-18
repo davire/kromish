@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- The activity switcher closes when the shelf is clicked, like the other popups.
+
 ## [0.1.0] - 2026-12-18
 
 First public version.

@@ -99,6 +99,13 @@ PlasmoidItem {
         Layout.maximumWidth: implicitWidth
         Layout.minimumHeight: 36
 
+        // A click elsewhere on the shelf closes the switcher, as for the other popups
+        Kromish.PanelClickWatcher {
+            target: compactRoot
+            active: root.expanded
+            onClickedOutside: root.expanded = false
+        }
+
         Rectangle {
             id: pillRect
             anchors.verticalCenter: parent.verticalCenter
