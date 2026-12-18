@@ -90,7 +90,8 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Input Methods Pill (`FR` / `US`…)**: Displays active layout code, opens layout switcher (`org.kde.keyboard /Layouts`) + emoji picker shortcut (`plasma-emojier`).
 - **Media Pill (`MediaView.qml`)**: Dedicated ChromeOS media pill (replacing hover media tooltips) with album art, track/artist, playback controls, interactive seek bar, and pin toggle (`📌`).
 - **Clipboard Pill (`ClipboardView.qml`)**: opens with **Meta+V** (or the key chosen in System Settings) and works from the keyboard: Up/Down to move, Left/Right to switch between history and favourites, Enter to copy, Delete to remove. Typing filters the list, without regard to case or accents; Escape clears the search. ChromeOS-styled clipboard history with **Tout / ★ Favoris** filter and per-card bookmark star (`☆`/`★`).
-- **Phone Hub (`PhoneHubView.qml`)**: Integrated with KDE Connect showing device battery/status, ChromeOS quick actions (**Localiser**, **Messages SMS**, **Ping**), and **Parcourir les fichiers**.
+- **No Google product names in the interface** (they are trademarks): *Nearby sharing*, not Quick Share; *Phone*, not Phone Hub. Code identifiers may keep the old names.
+- **Phone (`PhoneHubView.qml`)**: Integrated with KDE Connect showing device battery/status, ChromeOS quick actions (**Localiser**, **Messages SMS**, **Ping**), and **Parcourir les fichiers**.
 - **Notifications (`NotificationsView.qml` & Floating Toasts)**:
   - Floating ChromeOS toast positioned cleanly **above** the bottom Shelf via `LayerShell` for 5 seconds, then accessible via the reactive counter pill (`notifCount`).
   - Dynamic relative timestamps (`maintenant`, `1 m`, `16 m`), expandable cards (`^`/`v`), action buttons, and working **Tout effacer**.
@@ -113,7 +114,7 @@ Review this document at each development cycle to catch regressions, broken beha
   - **Wi-Fi**: Full available network list (signal, lock icon, connect on click via `nmcli`).
   - **Audio**: Selectable Output/Input devices with `✓` and integrated volume bars.
   - **Sans distractions (Focus)**: Timer with calculated end time (*« Jusqu'à HH:MM »*) and quick task chips.
-  - **Quick Share**: *« Visible par tous (Pendant 10 min) »* toggle.
+  - **Nearby sharing**: *« Visible par tous (Pendant 10 min) »* toggle.
   - **VPN (Optional)**: Shown only when a NetworkManager/AnyConnect VPN (`nmcli`) is present.
   - **Network tile**: single-line title (`Filaire + Wi-Fi` with the Wi-Fi name below when both are connected).
   - **Caster l'écran** (tile hidden when `avahi-browse` is not installed): mDNS discovery (`avahi-browse -t -r -p _googlecast._tcp`); selecting a device highlights it inline and offers **Ouvrir VLC** (avoiding broken Chromium).

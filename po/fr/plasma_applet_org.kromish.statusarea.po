@@ -223,8 +223,8 @@ msgstr "Chargement de la table Unicode..."
 msgid "Keyboard layout"
 msgstr "Carte des touches"
 
-msgid "Enable Phone Hub"
-msgstr "Activer Phone Hub"
+msgid "Connect your phone"
+msgstr "Connecter votre téléphone"
 
 msgid "Connect your phone via KDE Connect to share files, receive notifications, and locate your device."
 msgstr "Connectez votre téléphone via KDE Connect pour partager vos fichiers, recevoir vos notifications et localiser votre appareil."
@@ -589,3 +589,6 @@ msgstr "Connecter"
 
 msgid "Built-in screen"
 msgstr "Écran intégré"
+
+msgid "Nearby sharing"
+msgstr "Partage à proximité"

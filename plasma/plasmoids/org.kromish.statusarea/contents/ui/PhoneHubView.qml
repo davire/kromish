@@ -108,7 +108,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: i18n("Enable Phone Hub")
+                text: i18n("Connect your phone")
                 font.pixelSize: 15
                 font.weight: Font.Medium
                 color: Kromish.Theme.text

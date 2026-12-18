@@ -405,7 +405,7 @@ PlasmoidItem {
             PillArea {
                 id: phMouse
                 active: !root.expanded
-                mainText: "Phone Hub"
+                mainText: i18n("Phone")
                 subText: i18n("KDE Connect devices")
                 onClicked: root.toggleView("phonehub")
             }

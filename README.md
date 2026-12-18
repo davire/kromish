@@ -18,7 +18,7 @@ A look and feel **inspired by ChromeOS** for **KDE Plasma 6** (Wayland): Materia
   - **Clipboard**: Keyboard-driven (`Meta+V`) history with accent-insensitive search, favorites (`Ctrl+S`), and one-click send to KDE Connect.
   - **Tote**: Pinned & recent files with asynchronous background thumbnail previews (`QQuickAsyncImageProvider` for images, PDFs, and Freedesktop cache).
   - **Input Methods**: Layout switcher, recent emojis, integrated emoji & Unicode character search, and keyboard map (`tastenbrett`).
-  - **Phone Hub & Notifications**: KDE Connect integration (battery, cellular network, locate/ping/SMS/SFTP/clipboard), floating LayerShell notification toasts with hover-pause and action buttons.
+  - **Phone & Notifications**: KDE Connect integration (battery, cellular network, locate/ping/SMS/SFTP/clipboard), floating LayerShell notification toasts with hover-pause and action buttons.
 
 ## Gallery
 
@@ -35,7 +35,7 @@ A look and feel **inspired by ChromeOS** for **KDE Plasma 6** (Wayland): Materia
 ### Prerequisites
 - KDE Plasma 6 (Wayland), Qt 6 (`Core`, `Gui`, `Widgets`, `DBus`, `Qml`, `Quick`)
 - `cmake`, `ninja-build`, `pkg-config`, `libdbusmenu-qt6-dev`, `qt6-declarative-dev` (Debian and Ubuntu package names)
-- Optional: `pdftoppm` (PDF thumbnails in Tote), `tastenbrett` (keyboard map), `kdeconnect` (Phone Hub), `avahi-browse` (Cast discovery)
+- Optional: `pdftoppm` (PDF thumbnails in Tote), `tastenbrett` (keyboard map), `kdeconnect` (Phone and Nearby sharing), `avahi-browse` (Cast discovery)
 
 ### Install
 

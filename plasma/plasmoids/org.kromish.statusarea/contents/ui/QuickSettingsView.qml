@@ -516,7 +516,7 @@ Item {
                         spacing: 1
                         Text {
                             Layout.fillWidth: true
-                            text: "Quick Share"
+                            text: i18n("Nearby sharing")
                             font.pixelSize: 13
                             font.weight: Font.Medium
                             color: qsRoot.quickShareEnabled ? qsRoot.accentFg : Kromish.Theme.text
@@ -1534,7 +1534,7 @@ Item {
         visible: qsRoot.subpage === "quickshare"
 
         SubpageHeader {
-            title: "Quick Share"
+            title: i18n("Nearby sharing")
             onBackClicked: qsRoot.subpage = "main"
             onSettingsClicked: {
                 qsRoot.closeRequested()
