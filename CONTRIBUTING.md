@@ -21,7 +21,8 @@ Install the prerequisites listed in the [README](README.md#prerequisites), then:
 ./reinstall.sh             # install your changes on your desktop and restart Plasma
 ```
 
-The tests drive a real Plasma in a virtual KWin, with real key presses and clicks. They need
+The tests drive a real Plasma in a virtual KWin, with real key presses, clicks, drags and touches
+(`tests/lib/fakeinput.py`). They need
 `kwin_wayland`, `spectacle`, `wl-clipboard`, `python3-dbus`, `python3-gi` and `python3-pil`.
 Each test has its own session, so up to four run at once. Rather than wait a fixed time, a test
 can wait until the screen stops changing with `settle` (`tests/lib/shell.sh`): it stays right on a busy

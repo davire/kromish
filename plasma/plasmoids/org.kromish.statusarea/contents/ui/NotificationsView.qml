@@ -79,19 +79,64 @@ Item {
                 width: notifList.width
                 implicitHeight: cardCol.implicitHeight + 24
                 radius: 18
-                color: openMouse.containsMouse ? Kromish.Theme.control : Kromish.Theme.card
+                color: openHover.hovered ? Kromish.Theme.control : Kromish.Theme.card
 
-                // Below the buttons, which keep their own clicks
-                MouseArea {
-                    id: openMouse
-                    anchors.fill: parent
-                    enabled: notifRoot.opener.canOpen(model)
-                    hoverEnabled: true
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: {
+                // Swiped sideways, by a finger or the held button, the card fades and goes away
+                property real swipeX: 0
+                transform: Translate { x: notifCard.swipeX }
+                opacity: 1 - 0.8 * Math.min(1, Math.abs(swipeX) / width)
+
+                function dismiss() {
+                    notifRoot.notificationsModel.close(notifRoot.notificationsModel.index(index, 0))
+                }
+
+                // Handlers of the card itself, not areas over it: they share the press, so a tap opens
+                // the notification and a sideways move swipes it. The buttons keep their own clicks.
+                DragHandler {
+                    target: null
+                    yAxis.enabled: false
+                    onActiveTranslationChanged: if (active) notifCard.swipeX = activeTranslation.x
+                    onActiveChanged: {
+                        if (active) {
+                            swipeBack.stop()
+                            return
+                        }
+                        var fast = Math.abs(centroid.velocity.x) > 900 && centroid.velocity.x * notifCard.swipeX > 0
+                        if (fast || Math.abs(notifCard.swipeX) > notifCard.width * 0.35) {
+                            swipeAway.to = (notifCard.swipeX < 0 ? -1.2 : 1.2) * notifCard.width
+                            swipeAway.start()
+                        } else {
+                            swipeBack.start()
+                        }
+                    }
+                }
+                HoverHandler {
+                    id: openHover
+                    enabled: notifRoot.opener.canOpen(notifCard.model)
+                    cursorShape: Qt.PointingHandCursor
+                }
+                TapHandler {
+                    enabled: openHover.enabled
+                    onTapped: {
                         notifRoot.closeRequested()
                         notifRoot.opener.open(notifCard.index, notifCard.model)
                     }
+                }
+                NumberAnimation {
+                    id: swipeAway
+                    target: notifCard
+                    property: "swipeX"
+                    duration: Kirigami.Units.shortDuration
+                    easing.type: Easing.InCubic
+                    onFinished: notifCard.dismiss()
+                }
+                NumberAnimation {
+                    id: swipeBack
+                    target: notifCard
+                    property: "swipeX"
+                    to: 0
+                    duration: Kirigami.Units.longDuration
+                    easing.type: Easing.OutCubic
                 }
 
                 ColumnLayout {
@@ -140,7 +185,7 @@ Item {
                             MouseArea {
                                 id: dismissMouse
                                 anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: notifRoot.notificationsModel.close(notifRoot.notificationsModel.index(index, 0))
+                                onClicked: notifCard.dismiss()
                             }
                         }
                     }

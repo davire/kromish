@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- A notification of the list goes away when swiped sideways, with a finger or the pointer.
 - A thin line in the calendar marks where each month begins.
 - The VPN page of the quick settings lists Cisco AnyConnect (or Secure Client) with its server and state: Connect opens Cisco's window, which asks for the password, and Disconnect stops the tunnel.
 - The calendar shows the number of each week (ISO 8601).
