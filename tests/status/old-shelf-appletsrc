@@ -1,0 +1,10 @@
+[Containments][3]
+plugin=org.kde.panel
+
+[Containments][3][Applets][7]
+plugin=org.kromish.statusarea
+
+[Containments][3][Applets][7][Configuration][General]
+showPhonePill=false
+timeZones=Europe/Rome|Florence,Asia/Tokyo
+volumeStep=10

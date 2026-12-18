@@ -32,7 +32,7 @@ Review this document at each development cycle to catch regressions, broken beha
 ---
 
 ## 3. Bottom Shelf (Panel)
-- **Replacing Plasma's panel** (`install.sh --apply`): what its widgets held comes along, through `scripts/carry-over.py`: the time zones of the clock go to the calendar, the applications pinned to the task manager to the Kromish task bar. A Kromish setting already filled is kept.
+- **Replacing Plasma's panel** (`install.sh --apply`): what its widgets held comes along, through `scripts/carry-over.py`: the Kromish widgets of a former shelf get their settings back (each to the new widget of the same kind, the keys their `main.xml` declares); the time zones of Plasma's clock go to the calendar and the applications pinned to its task manager to the Kromish task bar, where Kromish has nothing yet. For an update, `./reinstall.sh` keeps the shelf as it is.
 - **Floating & Rounded**: `48px` tall floating bottom Shelf with `16px` rounded corners on all sides.
 - **Symmetric Layout**:
   - Left: `org.kromish.launcher`

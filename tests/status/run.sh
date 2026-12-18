@@ -236,6 +236,10 @@ qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
     "$(python3 "$KROMISH_REPO/scripts/carry-over.py" "$KROMISH_TESTS/status/old-panel-appletsrc")" >/dev/null
 check "The time zones of the replaced clock come to the calendar" eval 'setting org.kromish.statusarea timeZones | grep -q "Europe/Lisbon,Asia/Ho_Chi_Minh" || { echo "  active: $(setting org.kromish.statusarea timeZones)"; false; }'
 check "Applications already pinned to Kromish are kept" eval 'setting org.kromish.tasks launchers | grep -q "(.applications:org.kde.dolphin.desktop.,)" || { echo "  active: $(setting org.kromish.tasks launchers)"; false; }'
+# A shelf that was already Kromish: its widgets keep their settings
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+    "$(python3 "$KROMISH_REPO/scripts/carry-over.py" "$KROMISH_TESTS/status/old-shelf-appletsrc")" >/dev/null
+check "The settings of a former Kromish shelf come back" eval 'setting org.kromish.statusarea timeZones | grep -q "Europe/Rome|Florence,Asia/Tokyo" && setting org.kromish.statusarea showPhonePill | grep -q false && setting org.kromish.statusarea volumeStep | grep -q 10 || { echo "  active: $(setting org.kromish.statusarea timeZones) $(setting org.kromish.statusarea showPhonePill) $(setting org.kromish.statusarea volumeStep)"; false; }'
 
 check "No QML error in the shell" eval '! grep -E "org\.kromish.*(TypeError|ReferenceError|is not|Cannot)" "$KROMISH_OUT/plasmashell.log"'
 echo "DONE"
