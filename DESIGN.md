@@ -152,5 +152,8 @@ A daemon (`kromish-dictationd`, Python standard library only) captures the micro
 - **Never recording into the void**: a lost engine is reopened, then restarted, and hears the audio kept meanwhile; if it stays away the dictation stops and says why. At the stop, the engine is flushed so the last words are not lost.
 - **Sentences** (engines that take whole ones) are cut at the pauses, with a level that follows the noise of the room, 300 ms kept before the voice, and never in the middle of a word when one grows too long.
 - **Privacy**: what is dictated is not written to the log (only its length; `KROMISH_DICTATION_LOG_TEXT=1` to debug), and the logs are readable by the user alone. Downloads are checked against the published checksums.
-- **The view** shows what is heard, the words still changing in grey; with *Auto-type* off this is where the text is read and copied.
+- **The view** follows the quick settings: filled cards without frames, one large button (the same drawn microphone as on the Shelf, `MicGlyph.qml`), the language as three equal chips, plain words. No "tier", "daemon", "injection" or "JSON" on the main page.
+  - One line under the title says where the dictation stands; the level of the voice shows only while listening.
+  - *Type what I say* is a switch. *Engine* and *Vocabulary* stay folded and unfold in place; the engine part opens by itself when the engine is not installed. Engines are chosen by the graphics memory to use (*Auto*, *None*, 2, 6, 12 GB), not by tier numbers; the technical names of the microphone and typing tools are in one grey line there.
+  - It shows what is heard, the words still changing in grey; with *Type what I say* off this is where the text is read and copied.
 - Language, tier, engine and *Auto-type* are kept (`~/.config/kromish/dictation.json`).

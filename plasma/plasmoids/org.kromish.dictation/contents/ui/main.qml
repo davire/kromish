@@ -107,66 +107,17 @@ PlasmoidItem {
 
             Behavior on color { ColorAnimation { duration: 130 } }
 
-            // Minimal outline microphone icon matching ChromeOS / Material style
-            Canvas {
-                id: micGlyph
+            MicGlyph {
                 anchors.centerIn: parent
-                width: 18
-                height: 18
-                readonly property color strokeColor: root.isRecording
-                                                     ? Kromish.Theme.textInverse
-                                                     : (root.isStarting
-                                                        ? Kromish.Theme.primaryText
-                                                        : (root.expanded
-                                                           ? Kromish.Theme.accentText
-                                                           : (root.isReady ? Kromish.Theme.text : Kromish.Theme.textMuted)))
-                readonly property bool recording: root.isRecording
-                readonly property bool ready: root.isReady
-
-                onStrokeColorChanged: requestPaint()
-                onRecordingChanged: requestPaint()
-                onReadyChanged: requestPaint()
-
-                onPaint: {
-                    var ctx = getContext("2d")
-                    ctx.reset()
-                    ctx.strokeStyle = strokeColor
-                    ctx.fillStyle = strokeColor
-                    ctx.lineWidth = 1.6
-                    ctx.lineCap = "round"
-                    ctx.lineJoin = "round"
-
-                    if (recording) {
-                        ctx.beginPath()
-                        ctx.roundedRect(5, 5, 8, 8, 1.5, 1.5)
-                        ctx.fill()
-                        return
-                    }
-
-                    // Capsule
-                    ctx.beginPath()
-                    ctx.roundedRect(6.5, 2.2, 5, 8.2, 2.5, 2.5)
-                    ctx.stroke()
-
-                    // U-shaped cradle
-                    ctx.beginPath()
-                    ctx.arc(9, 8.2, 4.9, 0.08 * Math.PI, 0.92 * Math.PI, false)
-                    ctx.stroke()
-
-                    // Vertical stem
-                    ctx.beginPath()
-                    ctx.moveTo(9, 13.1)
-                    ctx.lineTo(9, 16.0)
-                    ctx.stroke()
-
-                    // Subtle diagonal slash when setup is incomplete
-                    if (!ready) {
-                        ctx.beginPath()
-                        ctx.moveTo(3.5, 15.0)
-                        ctx.lineTo(14.5, 3.0)
-                        ctx.stroke()
-                    }
-                }
+                recording: root.isRecording
+                ready: root.isReady
+                color: root.isRecording
+                       ? Kromish.Theme.textInverse
+                       : (root.isStarting
+                          ? Kromish.Theme.primaryText
+                          : (root.expanded
+                             ? Kromish.Theme.accentText
+                             : (root.isReady ? Kromish.Theme.text : Kromish.Theme.textMuted)))
             }
 
             // The engine is loading (the first dictation, or one after a long pause): an arc turns
@@ -218,10 +169,10 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         id: popupRoot
-        implicitWidth: 400
+        implicitWidth: 376 // as the views of the status area
         implicitHeight: dictationView.desiredHeight
         Layout.minimumWidth: 360
-        Layout.preferredWidth: 400
+        Layout.preferredWidth: 376
         Layout.minimumHeight: implicitHeight
         Layout.maximumHeight: implicitHeight
         Layout.preferredHeight: implicitHeight

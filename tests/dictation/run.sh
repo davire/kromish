@@ -43,6 +43,7 @@ toggles() { grep -c '"cmd": *"toggle"' "$KROMISH_OUT/fake_daemon.log"; }
 probe() { QT_QPA_PLATFORM=offscreen timeout 10 qml6 "$KROMISH_TESTS/dictation/probe_shortcut.qml" -- "$@" 2>&1 | grep SHORTCUT; }
 input key:125+32 sleep:1.5
 check "Meta+D is not taken from the action that holds it" test "$(toggles)" = 0
+input key:125+32 sleep:1 # KWin showed the desktop, as asked: the same key brings the windows back
 input key:56+42+32 sleep:1.5
 check "Alt+Shift+D stops the dictation" test "$(toggles)" = 1
 probe > "$KROMISH_OUT/probe_before.log"
@@ -55,6 +56,20 @@ input key:125+32 sleep:1.5
 check "Meta+D starts the dictation once it was given" test "$(toggles)" = 2
 input key:56+42+32 sleep:1.5
 check "Alt+Shift+D still works" test "$(toggles)" = 3
+
+# The view at rest, then with the engine part unfolded, in both themes
+input move:566,468 rclick sleep:1 move:1300,800
+settle 10
+shot view_rest
+input move:112,799 click sleep:1 move:1300,880 # "Engine" unfolds
+settle 10
+shot view_engine
+check "The engine part unfolds" changed view_rest view_engine 0,0,500,900 0.02
+plasma-apply-colorscheme KromishDark >/dev/null 2>&1
+plasma-apply-desktoptheme Kromish-Dark >/dev/null 2>&1
+settle 10
+shot view_dark
+check "The view follows the dark theme" changed view_engine view_dark 0,0,500,900 0.2
 check "No QML error in the widget" bash -c '! grep -E "\.qml:[0-9]+.*(Error|is not defined|Cannot|Unable)" "$1"' _ "$KROMISH_OUT/widget.log"
 
 kill "$widget" "$daemon" 2>/dev/null
