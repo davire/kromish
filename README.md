@@ -19,6 +19,8 @@ A look and feel **inspired by ChromeOS** for **KDE Plasma 6** (Wayland): Materia
   - **Tote**: Pinned & recent files with asynchronous background thumbnail previews (`QQuickAsyncImageProvider` for images, PDFs, and Freedesktop cache).
   - **Input Methods**: Layout switcher, recent emojis, integrated emoji & Unicode character search, and keyboard map (`tastenbrett`).
   - **Phone & Notifications**: KDE Connect integration (battery, cellular network, locate/ping/SMS/SFTP/clipboard), floating LayerShell notification toasts with hover-pause and action buttons.
+- **Dictation (`org.kromish.dictation`)**:
+  - Streaming EN/FR voice dictation backed by `kromish-dictationd` (`sherpa-onnx` Nemotron 3.5 & Zipformer FR, or Kyutai STT on CUDA), live partial transcript, editable glossary, `Alt+Shift+D` / `Meta+D` shortcut, and a centered click-through pastel status overlay (blue while loading, green while listening, red on error).
 
 ## Gallery
 
@@ -29,6 +31,10 @@ A look and feel **inspired by ChromeOS** for **KDE Plasma 6** (Wayland): Materia
 | Clipboard | Tote (File Previews) | Input Methods & Emoji Search |
 | :---: | :---: | :---: |
 | ![Clipboard](docs/screenshots/clipboard.png) | ![Tote](docs/screenshots/tote.png) | ![Input Methods](docs/screenshots/input.png) |
+
+| Dictation (Listening) | Dictation (Dark Theme) | Dictation Overlay (Loading / Ready) |
+| :---: | :---: | :---: |
+| ![Dictation](docs/screenshots/dictation.png) | ![Dictation Dark](docs/screenshots/dictation-dark.png) | ![Dictation Overlay](docs/screenshots/dictation-overlay.png) |
 
 ## Installation
 
