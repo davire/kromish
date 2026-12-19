@@ -32,6 +32,6 @@ shot uninstalled
 check "Nothing of Kromish is left" eval '[ -z "$(installed | grep -v "/state/kromish")" ] || { installed | sed "s/^/  active: left /"; false; }'
 check "The standard panel is in place" grep -q '^plugin=org.kde.plasma.icontasks' "$CONFIG/plasma-org.kde.plasma.desktop-appletsrc"
 check "The Kromish colours are no longer used" eval '! grep -q "^ColorScheme=Kromish" "$CONFIG/kdeglobals"'
-check "Plasma still runs" pgrep -u "$(id -u)" -f "plasmashell --no-respawn" >/dev/null
+check "Plasma still runs" eval 'pgrep -u "$(id -u)" -f "plasmashell --no-respawn" >/dev/null'
 check "The shelf configuration is kept for a return" test -e "$XDG_STATE_HOME/kromish/rescue-appletsrc"
 echo "DONE"
