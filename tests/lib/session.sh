@@ -59,5 +59,29 @@ sleep 1
 
 "$2"
 result=$?
+
+# The applications of the session leave before their compositor. One whose compositor disappears
+# tries to reconnect and crashes (kcalc in QWaylandDisplay::reconnect): a core dump on the user's
+# system for each test. They are those started once WAYLAND_DISPLAY pointed to this KWin.
+session_clients() {
+    local pid
+    for pid in $(pgrep -u "$(id -u)"); do
+        [ "$pid" = "$kwin_pid" ] || [ "$pid" = "$$" ] && continue
+        tr '\0' '\n' 2>/dev/null < "/proc/$pid/environ" | grep -qxF "WAYLAND_DISPLAY=kromish-test" \
+            && tr '\0' '\n' 2>/dev/null < "/proc/$pid/environ" | grep -qxF "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" \
+            && echo "$pid"
+    done
+}
+clients="$(session_clients)"
+if [ -n "$clients" ]; then
+    kill $clients 2>/dev/null
+    for _ in $(seq 30); do # 3 s to quit properly, then no more
+        alive=""
+        for pid in $clients; do kill -0 "$pid" 2>/dev/null && alive="$alive $pid"; done
+        [ -z "$alive" ] && break
+        sleep 0.1
+    done
+    [ -n "$alive" ] && kill -KILL $alive 2>/dev/null
+fi
 kill $(jobs -p) 2>/dev/null
 exit "$result"
