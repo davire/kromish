@@ -37,9 +37,24 @@ settle 10
 shot view_heard # "Heard (not typed…)": the final sentence, then the words still changing
 check "The view shows what is heard, final and still changing" changed view_idle view_heard 0,0,1600,900 0.003
 
-# Alt+Shift+D stops the dictation in progress: the fake daemon goes back to idle
+# Meta+D belongs to KWin ("Peek at Desktop") in a standard KDE: the dictation leaves it alone and
+# answers to Alt+Shift+D, which stops the dictation in progress.
+toggles() { grep -c '"cmd": *"toggle"' "$KROMISH_OUT/fake_daemon.log"; }
+probe() { QT_QPA_PLATFORM=offscreen timeout 10 qml6 "$KROMISH_TESTS/dictation/probe_shortcut.qml" -- "$@" 2>&1 | grep SHORTCUT; }
+input key:125+32 sleep:1.5
+check "Meta+D is not taken from the action that holds it" test "$(toggles)" = 0
 input key:56+42+32 sleep:1.5
-check "The shortcut stops the dictation" grep -q '"cmd": *"toggle"' "$KROMISH_OUT/fake_daemon.log"
+check "Alt+Shift+D stops the dictation" test "$(toggles)" = 1
+probe > "$KROMISH_OUT/probe_before.log"
+check "The settings name who holds Meta+D" grep -q 'before known=true held=false holder=..*' "$KROMISH_OUT/probe_before.log"
+
+# The settings move the key when asked: Meta+D then starts the dictation
+probe claim > "$KROMISH_OUT/probe_claim.log"
+check "The settings give Meta+D to the dictation" grep -q 'after known=true held=true holder=$' "$KROMISH_OUT/probe_claim.log"
+input key:125+32 sleep:1.5
+check "Meta+D starts the dictation once it was given" test "$(toggles)" = 2
+input key:56+42+32 sleep:1.5
+check "Alt+Shift+D still works" test "$(toggles)" = 3
 check "No QML error in the widget" bash -c '! grep -E "\.qml:[0-9]+.*(Error|is not defined|Cannot|Unable)" "$1"' _ "$KROMISH_OUT/widget.log"
 
 kill "$widget" "$daemon" 2>/dev/null

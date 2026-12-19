@@ -1,5 +1,7 @@
 #include "traymodel.h"
 
+#include "dictationshortcut.h"
+
 #include "screenlockinhibitor.h"
 
 #include <QAction>
@@ -1400,10 +1402,11 @@ void TrayModel::enableDictationShortcut()
     if (m_dictationShortcutEnabled) return;
     m_dictationShortcutEnabled = true;
 
-    // Alt+Shift, as the other keys of Kromish; a dictation must start without leaving the keyboard
-    registerShortcut({QStringLiteral("kromish_dictation"), QStringLiteral("toggle"), QStringLiteral("Kromish Dictation"),
-                      QStringLiteral("Start or stop the dictation")},
-                     {QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_D).toCombined()});
+    // Meta+D, as on ChromeOS (Search+D), where it is free: KDE gives it to "Peek at Desktop" by
+    // default, and the shortcut service leaves a key to the action that already holds it. Nothing is
+    // taken from anybody: Alt+Shift+D, as the other keys of Kromish, works everywhere, and the
+    // settings of the widget offer to move Meta+D (DictationShortcut).
+    registerShortcut(DictationShortcut::actionId(), {DictationShortcut::preferredKey(), DictationShortcut::fallbackKey()});
 
     QDBusConnection::sessionBus().connect(QStringLiteral("org.kde.kglobalaccel"),
                                           QStringLiteral("/component/kromish_dictation"),

@@ -36,6 +36,8 @@ qt_add_qml_module(kromishtray
         ciscovpn.cpp
         dictationclient.h
         dictationclient.cpp
+        dictationshortcut.h
+        dictationshortcut.cpp
     QML_FILES
         Theme.qml
 )

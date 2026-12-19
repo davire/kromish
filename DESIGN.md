@@ -143,7 +143,7 @@ Review this document at each development cycle to catch regressions, broken beha
 ## 8. Dictation (`org.kromish.dictation`, `dictation/`)
 A daemon (`kromish-dictationd`, Python standard library only) captures the microphone, runs a speech engine and types the text; the widget talks to it over a socket. Tested in `tests/dictation`, with fake engines, microphone, keyboard and daemon: nothing there listens or types.
 - **The microphone pill tells when to speak**: blue with an arc that turns while the engine loads (the first dictation, or one after a long pause), red once it listens. Every engine loads at the start, not at the first sentence, so red always means "heard".
-- **Start and stop**: the microphone pill, or **Alt+Shift+D** (component *Kromish Dictation*, changeable in System Settings → Shortcuts).
+- **Start and stop**: the microphone pill, or **Alt+Shift+D** (component *Kromish Dictation*, changeable in System Settings → Shortcuts). **Meta+D**, the key of the dictation on ChromeOS, works too where it is free. KDE gives it to *Peek at Desktop*: Kromish never takes a key from another action. The settings of the widget say who holds Meta+D and move it to the dictation with one button; the other action keeps its other keys.
 - **Engines** are ranked in tiers by what the machine can run. Only an NVIDIA card raises the tier: no engine here uses another kind of GPU. An engine says it streams only if it does (`StreamingAsrEngine`); the others type at each pause.
   - The engine must understand the language: a French-only model is never the choice for English or *Auto*.
   - In automatic mode, an engine that will not start gives way to the next one that fits, and the view says so. Kyutai is not loaded without the video memory it needs (2.7 GB free).

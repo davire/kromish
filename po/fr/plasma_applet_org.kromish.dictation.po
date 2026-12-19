@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-19 11:11+0100\n"
+"POT-Creation-Date: 2026-12-19 11:29+0100\n"
 "PO-Revision-Date: 2026-12-18 21:20+0100\n"
 "Last-Translator: Kromish\n"
 "Language-Team: French\n"
@@ -193,6 +193,39 @@ msgstr "aucun micro"
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
 #, no-javascript-format
+msgid ""
+"Alt+Shift+D starts and stops the dictation. Meta+D, its key on ChromeOS, "
+"belongs to “%1”."
+msgstr ""
+"Alt+Maj+D démarre et arrête la dictée. Meta+D, sa touche sur ChromeOS, "
+"appartient à « %1 »."
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid ""
+"Alt+Shift+D starts and stops the dictation. Meta+D, its key on ChromeOS, is "
+"free."
+msgstr ""
+"Alt+Maj+D démarre et arrête la dictée. Meta+D, sa touche sur ChromeOS, est "
+"libre."
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Both keys can be changed in System Settings, under Shortcuts."
+msgstr "Les deux touches se changent dans Configuration du système, sous Raccourcis."
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Give Meta+D to the dictation instead"
+msgstr "Donner plutôt Meta+D à la dictée"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Meta+D or Alt+Shift+D starts and stops the dictation."
+msgstr "Meta+D ou Alt+Maj+D démarre et arrête la dictée."
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
 msgid "Show the active language badge (FR / EN) on the shelf"
 msgstr "Afficher le badge de langue active (FR / EN) sur l'étagère"
 
@@ -200,6 +233,11 @@ msgstr "Afficher le badge de langue active (FR / EN) sur l'étagère"
 #, no-javascript-format
 msgid "Start the dictation daemon automatically when the widget loads"
 msgstr "Démarrer automatiquement le démon de dictée au chargement du widget"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Use Meta+D too"
+msgstr "Utiliser aussi Meta+D"
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
 #, no-javascript-format

@@ -34,7 +34,7 @@ PlasmoidItem {
         onDictationShortcutTriggered: root.toggleDictation()
     }
 
-    // What the microphone pill and the shortcut (Alt+Shift+D by default) do: start or stop,
+    // What the microphone pill and the shortcut (Alt+Shift+D, and Meta+D where it is free) do: start or stop,
     // or show what is missing when a dictation cannot start.
     function toggleDictation() {
         if (!root.isReady && !root.isRecording) {

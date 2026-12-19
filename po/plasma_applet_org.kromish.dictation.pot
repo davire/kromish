@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-19 11:11+0100\n"
+"POT-Creation-Date: 2026-12-19 11:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -198,6 +198,36 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
 #, no-javascript-format
 msgid "Start the dictation daemon automatically when the widget loads"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Meta+D or Alt+Shift+D starts and stops the dictation."
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Alt+Shift+D starts and stops the dictation. Meta+D, its key on ChromeOS, belongs to “%1”."
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Alt+Shift+D starts and stops the dictation. Meta+D, its key on ChromeOS, is free."
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Give Meta+D to the dictation instead"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Use Meta+D too"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Both keys can be changed in System Settings, under Shortcuts."
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
