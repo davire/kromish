@@ -34,6 +34,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A Kromish Dark global theme, and a Kromish splash screen when the session starts.
 
 ### Changed
+- Task bar: context menu, window switcher, and Information popup now float cleanly above the shelf with rounded corners and a subtle border; the context menu includes the app header, a divider, and a red hover state on Close, and the Information popup shows a live CPU sparkline, memory card, desktop pill badges, and all process metadata without clipping.
 - Activities: default shortcuts are now **Meta+A** and **Meta+Q** (releasing them from Plasma's built-in activity actions so `Alt+A` and `Alt+Q` stay free for other apps), with sequential shortcut registration to avoid startup races.
 - The refresh button of the phone's recent files turns while they are read.
 - Power profiles come from Plasma: they follow changes made elsewhere, and say which application holds one or why performance is reduced. The panel no longer waits for `powerprofilesctl` when it starts.

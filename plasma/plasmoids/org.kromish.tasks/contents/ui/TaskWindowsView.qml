@@ -72,11 +72,22 @@ ListView {
                 elide: Text.ElideRight
             }
 
-            Text {
-                text: row.modelData.minimized ? i18n("Minimized · %1", row.modelData.desktop) : row.modelData.desktop
-                textFormat: Text.PlainText
-                font.pixelSize: 11
-                color: Kromish.Theme.textSecondary
+            Rectangle {
+                visible: Boolean(row.modelData.desktop)
+                Layout.preferredHeight: 20
+                Layout.preferredWidth: winVdText.implicitWidth + 12
+                radius: 10
+                color: Kromish.Theme.pill
+
+                Text {
+                    id: winVdText
+                    anchors.centerIn: parent
+                    text: row.modelData.minimized ? i18n("Minimized · %1", row.modelData.desktop) : row.modelData.desktop
+                    textFormat: Text.PlainText
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                    color: Kromish.Theme.textSecondary
+                }
             }
         }
 

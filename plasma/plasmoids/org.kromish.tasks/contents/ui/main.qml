@@ -608,10 +608,16 @@ PlasmoidItem {
         }
         ctxDialog.visible = false
         ctxDialog.visualParent = targetItem
+        var roles = TaskManager.AbstractTasksModel
+        var modelIdx = tasksModel.index(idx, 0)
+        var pid = tasksModel.data(modelIdx, roles.AppPid) || 0
         ctxDialog.taskIndex = tasksModel.makePersistentModelIndex(idx)
         ctxDialog.isWindow = isWin
         ctxDialog.isLauncher = isPinnedFlag
         ctxDialog.launcherUrl = url
+        ctxDialog.appName = String(tasksModel.data(modelIdx, roles.AppName) || tasksModel.data(modelIdx, Qt.DisplayRole) || "")
+        ctxDialog.genericName = String(tasksModel.data(modelIdx, roles.GenericName) || "")
+        ctxDialog.appIcon = shortcutHelper.resolveTaskIcon(tasksModel.data(modelIdx, Qt.DecorationRole), pid, String(url || ""))
         ctxOpenTimer.restart()
     }
 
@@ -631,12 +637,16 @@ PlasmoidItem {
         flags: Qt.Popup
         hideOnWindowDeactivate: true
         location: PlasmaCore.Types.BottomEdge
+        backgroundHints: PlasmaCore.Types.NoBackground
 
         // Persistent: rows may shift while the menu is open
         property var taskIndex
         property bool isWindow: false
         property bool isLauncher: false
         property var launcherUrl: ""
+        property string appName: ""
+        property string genericName: ""
+        property var appIcon: "application-x-executable"
 
         // The entries never change, only their text and visibility: the dialog asks for its size at any
         // moment, and Qt crashes when a layout is measured while its items are being replaced.
@@ -654,68 +664,178 @@ PlasmoidItem {
 
         mainItem: Item {
             id: menuContent
-            readonly property int entryHeight: 40
-            readonly property int hiddenEntries: (ctxDialog.isWindow ? 0 : 1) + (String(ctxDialog.launcherUrl).length > 0 ? 0 : 1)
-            width: 210
-            height: (5 - hiddenEntries) * entryHeight
+            readonly property int entryHeight: 34
+            readonly property int bottomGap: 14
+            readonly property bool hasHeader: ctxDialog.appName.length > 0
+            readonly property int headerHeight: hasHeader ? 52 : 0
+            readonly property int visibleCount: (ctxDialog.isWindow ? 1 : 0) + (String(ctxDialog.launcherUrl).length > 0 ? 1 : 0) + 3
+            readonly property int cardHeight: 12 + headerHeight + visibleCount * entryHeight + Math.max(0, visibleCount - 1) * 2 + (ctxDialog.isWindow ? 9 : 0)
+            implicitWidth: 232
+            implicitHeight: cardHeight + bottomGap
+            width: implicitWidth
+            height: implicitHeight
             Layout.minimumWidth: width
             Layout.maximumWidth: width
             Layout.minimumHeight: height
             Layout.maximumHeight: height
 
-            Column {
+            Rectangle {
+                id: menuCard
                 width: parent.width
+                height: menuContent.cardHeight
+                radius: 18
+                color: KromishTray.Theme.surface
+                border.width: 1
+                border.color: Qt.rgba(KromishTray.Theme.text.r, KromishTray.Theme.text.g, KromishTray.Theme.text.b, root.isDark ? 0.14 : 0.10)
 
-                Repeater {
-                    model: ["new", "pin", "signal", "info", "close"]
+                Column {
+                    id: menuCol
+                    x: 6
+                    y: 6
+                    width: parent.width - 12
+                    spacing: 2
 
-                    delegate: Rectangle {
-                        required property string modelData
-                        readonly property string label: ctxDialog.labelOf(modelData)
-                        width: parent ? parent.width : 0
-                        height: menuContent.entryHeight
-                        radius: 12
-                        visible: (modelData !== "close" || ctxDialog.isWindow) && (modelData !== "signal" || String(ctxDialog.launcherUrl).length > 0)
-                        color: rowMouse.containsMouse ? KromishTray.Theme.hover : "transparent"
+                    // App header merged from Information popup.
+                    Item {
+                        visible: menuContent.hasHeader
+                        width: menuCol.width
+                        height: 50
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
+                            anchors.bottomMargin: 6
                             spacing: 10
 
-                            Kirigami.Icon {
-                                Layout.preferredWidth: 18
-                                Layout.preferredHeight: 18
-                                source: ctxDialog.iconOf(modelData)
+                            Rectangle {
+                                Layout.preferredWidth: 32
+                                Layout.preferredHeight: 32
+                                radius: 8
+                                color: KromishTray.Theme.field
+                                clip: true
+
+                                Kirigami.Icon {
+                                    anchors.centerIn: parent
+                                    width: 24
+                                    height: 24
+                                    source: ctxDialog.appIcon
+                                }
                             }
 
-                            Text {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                text: label
-                                font.pixelSize: 13
-                                color: KromishTray.Theme.text
+                                spacing: 0
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: ctxDialog.appName
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 13
+                                    font.weight: Font.Medium
+                                    color: KromishTray.Theme.text
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    visible: text !== "" && text !== ctxDialog.appName
+                                    text: ctxDialog.genericName
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 11
+                                    color: KromishTray.Theme.textMuted
+                                    elide: Text.ElideRight
+                                }
                             }
                         }
 
-                        MouseArea {
-                            id: rowMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                ctxDialog.visible = false
-                                var idx = ctxDialog.taskIndex
-                                if (modelData === "new") {
-                                    tasksModel.requestNewInstance(idx)
-                                } else if (modelData === "pin") {
-                                    root.setPinned(ctxDialog.launcherUrl, !ctxDialog.isLauncher)
-                                } else if (modelData === "signal") {
-                                    root.toggleSignaled(ctxDialog.launcherUrl)
-                                } else if (modelData === "info") {
-                                    root.openTaskInfo(ctxDialog.visualParent, idx, ctxDialog.isLauncher)
-                                } else if (modelData === "close") {
-                                    tasksModel.requestClose(idx)
+                        Rectangle {
+                            x: 6
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 2
+                            width: parent.width - 12
+                            height: 1
+                            color: KromishTray.Theme.text
+                            opacity: 0.12
+                        }
+                    }
+
+                    Repeater {
+                        model: ["new", "pin", "signal", "info", "close"]
+
+                        delegate: Item {
+                            id: entryWrap
+                            required property string modelData
+                            readonly property bool isClose: modelData === "close"
+                            readonly property bool isVisible: (modelData !== "close" || ctxDialog.isWindow) && (modelData !== "signal" || String(ctxDialog.launcherUrl).length > 0)
+                            readonly property string label: ctxDialog.labelOf(modelData)
+                            width: menuCol.width
+                            height: isVisible ? (menuContent.entryHeight + (isClose ? 9 : 0)) : 0
+                            visible: isVisible
+
+                            // Subtle separator before destructive Close action.
+                            Rectangle {
+                                visible: entryWrap.isClose
+                                x: 8
+                                y: 4
+                                width: parent.width - 16
+                                height: 1
+                                color: KromishTray.Theme.text
+                                opacity: 0.12
+                            }
+
+                            Rectangle {
+                                y: entryWrap.isClose ? 9 : 0
+                                width: parent.width
+                                height: menuContent.entryHeight
+                                radius: 12
+                                color: rowMouse.containsMouse
+                                       ? (entryWrap.isClose
+                                          ? Qt.rgba(KromishTray.Theme.danger.r, KromishTray.Theme.danger.g, KromishTray.Theme.danger.b, 0.14)
+                                          : KromishTray.Theme.hover)
+                                       : "transparent"
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 10
+
+                                    Kirigami.Icon {
+                                        Layout.preferredWidth: 16
+                                        Layout.preferredHeight: 16
+                                        source: ctxDialog.iconOf(entryWrap.modelData)
+                                        color: entryWrap.isClose && rowMouse.containsMouse ? KromishTray.Theme.danger : KromishTray.Theme.text
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: entryWrap.label
+                                        font.pixelSize: 13
+                                        color: entryWrap.isClose && rowMouse.containsMouse ? KromishTray.Theme.danger : KromishTray.Theme.text
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: rowMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ctxDialog.visible = false
+                                        var idx = ctxDialog.taskIndex
+                                        if (entryWrap.modelData === "new") {
+                                            tasksModel.requestNewInstance(idx)
+                                        } else if (entryWrap.modelData === "pin") {
+                                            root.setPinned(ctxDialog.launcherUrl, !ctxDialog.isLauncher)
+                                        } else if (entryWrap.modelData === "signal") {
+                                            root.toggleSignaled(ctxDialog.launcherUrl)
+                                        } else if (entryWrap.modelData === "info") {
+                                            root.openTaskInfo(ctxDialog.visualParent, idx, ctxDialog.isLauncher)
+                                        } else if (entryWrap.modelData === "close") {
+                                            tasksModel.requestClose(idx)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -749,14 +869,38 @@ PlasmoidItem {
         flags: Qt.Popup
         hideOnWindowDeactivate: true
         location: PlasmaCore.Types.BottomEdge
+        backgroundHints: PlasmaCore.Types.NoBackground
 
-        mainItem: TaskWindowsView {
-            id: windowsView
-            onChosen: function(modelIndex) {
-                windowsDialog.visible = false
-                tasksModel.requestActivate(modelIndex)
+        mainItem: Item {
+            readonly property int bottomGap: 14
+            implicitWidth: windowsView.width + 12
+            implicitHeight: windowsView.height + 12 + bottomGap
+            width: implicitWidth
+            height: implicitHeight
+            Layout.minimumWidth: width
+            Layout.maximumWidth: width
+            Layout.minimumHeight: height
+            Layout.maximumHeight: height
+
+            Rectangle {
+                width: parent.width
+                height: windowsView.height + 12
+                radius: 18
+                color: KromishTray.Theme.surface
+                border.width: 1
+                border.color: Qt.rgba(KromishTray.Theme.text.r, KromishTray.Theme.text.g, KromishTray.Theme.text.b, root.isDark ? 0.14 : 0.10)
+
+                TaskWindowsView {
+                    id: windowsView
+                    x: 6
+                    y: 6
+                    onChosen: function(modelIndex) {
+                        windowsDialog.visible = false
+                        tasksModel.requestActivate(modelIndex)
+                    }
+                    onDismissed: windowsDialog.visible = false
+                }
             }
-            onDismissed: windowsDialog.visible = false
         }
     }
 
@@ -766,22 +910,35 @@ PlasmoidItem {
         flags: Qt.Popup
         hideOnWindowDeactivate: true
         location: PlasmaCore.Types.BottomEdge
+        backgroundHints: PlasmaCore.Types.NoBackground
 
         // A plain item around the layout, for the reason given in ctxDialog
         mainItem: Item {
-            width: infoView.width
-            height: infoView.implicitHeight
+            readonly property int bottomGap: 14
+            implicitWidth: infoView.width
+            implicitHeight: infoView.implicitHeight + bottomGap
+            width: implicitWidth
+            height: implicitHeight
             Layout.minimumWidth: width
             Layout.maximumWidth: width
             Layout.minimumHeight: height
             Layout.maximumHeight: height
 
-            TaskInfoView {
-                id: infoView
-                tasksModel: tasksModel
-                processHelper: shortcutHelper
-                isDark: root.isDark
-                active: infoDialog.visible
+            Rectangle {
+                width: parent.width
+                height: infoView.implicitHeight
+                radius: 20
+                color: KromishTray.Theme.surface
+                border.width: 1
+                border.color: Qt.rgba(KromishTray.Theme.text.r, KromishTray.Theme.text.g, KromishTray.Theme.text.b, root.isDark ? 0.14 : 0.10)
+
+                TaskInfoView {
+                    id: infoView
+                    tasksModel: tasksModel
+                    processHelper: shortcutHelper
+                    isDark: root.isDark
+                    active: infoDialog.visible
+                }
             }
         }
     }
