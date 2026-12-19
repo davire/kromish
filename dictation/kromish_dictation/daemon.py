@@ -26,6 +26,7 @@ MAX_LINE_BYTES = 1024 * 1024  # 1 MiB
 STREAM_BACKLOG_CHUNKS = 600  # one minute of audio kept while a lost engine restarts
 LOG_MAX_BYTES = 512 * 1024
 DEFAULT_IDLE_UNLOAD_S = 900.0  # engines are stopped after this long without dictating, 0 to keep them
+CORRECTOR_WAIT_S = 8.0  # how long, from its start, sentences wait for the corrector before going as heard
 
 
 def default_socket_path() -> str:
@@ -95,6 +96,7 @@ class DictationDaemon:
         self.corrector = corrector or SentenceCorrector(*corrector_paths())
         self.correct_sentences: bool = True
         self._corrector_task: asyncio.Task[None] | None = None
+        self._corrector_ready_by: float = 0.0  # loop time: past it, sentences no longer wait for it
         self._previous_sentence: str = ""  # context for the corrector
         self.glossary = Glossary(glossary_path)
         self.registry: list[AsrEngine] = registry or create_engine_registry()
@@ -606,9 +608,22 @@ class DictationDaemon:
             self._install_task = None
             await self.broadcast({"event": "status", **self.status_payload()})
 
-    async def _start_corrector(self, speech_uses_gpu: bool) -> None:
+    def _ensure_corrector(self, engine: AsrEngine, engine_loaded: bool) -> None:
+        """Start the corrector unless it runs or starts: with the daemon, when the view opens, and
+        at the start of a dictation, so that it is mostly ready before the first sentence."""
+        if not (self.correct_sentences and self.corrector.available()):
+            return
+        if self.corrector.running() or self._corrector_task is not None:
+            return
+        uses_gpu = engine.tier >= 1
+        # Before the engine is loaded, the graphics card keeps the room the engine will need
+        reserve = 500 if engine_loaded or not uses_gpu else getattr(engine, "VRAM_NEEDED_MB", 0) + 500
+        self._corrector_ready_by = asyncio.get_running_loop().time() + CORRECTOR_WAIT_S
+        self._corrector_task = asyncio.create_task(self._start_corrector(uses_gpu, reserve))
+
+    async def _start_corrector(self, speech_uses_gpu: bool, reserve_mb: int) -> None:
         try:
-            await asyncio.to_thread(self.corrector.start, speech_uses_gpu)
+            await asyncio.to_thread(self.corrector.start, speech_uses_gpu, reserve_mb)
             device = self.corrector.device.name if self.corrector.device else "processor"
             _append_log(f"CORRECTOR_STARTED on {device}")
         except Exception as exc:
@@ -618,7 +633,19 @@ class DictationDaemon:
         await self.broadcast({"event": "status", **self.status_payload()})
 
     async def _corrected(self, sentence: str) -> str:
-        """The sentence, corrected if the corrector runs (it falls back on the sentence itself)."""
+        """The sentence, corrected if the corrector runs (it falls back on the sentence itself).
+
+        While the corrector starts, the sentence waits for it, shown underlined through the input
+        method; at most until CORRECTOR_WAIT_S after it began to start.
+        """
+        task = self._corrector_task
+        if self.correct_sentences and task is not None and not task.done():
+            remaining = self._corrector_ready_by - asyncio.get_running_loop().time()
+            if remaining > 0:
+                try:
+                    await asyncio.wait_for(asyncio.shield(task), remaining)
+                except asyncio.TimeoutError:
+                    pass
         if not (self.correct_sentences and self.corrector.running()):
             return sentence
         protected = self.glossary.terms + list(self.glossary.replacements.values())
@@ -742,14 +769,8 @@ class DictationDaemon:
             self._previous_sentence = ""
             self._im_pending = []
             self._im_partial = ""
-            if (
-                self.correct_sentences
-                and self.corrector.available()
-                and not self.corrector.running()
-                and self._corrector_task is None
-            ):
-                # Never waited for: the sentences said before it is ready go out as heard
-                self._corrector_task = asyncio.create_task(self._start_corrector(candidate.tier >= 1))
+            # The engine is loaded: its memory is counted out already
+            self._ensure_corrector(candidate, engine_loaded=True)
             self.state = "recording"
             await self.broadcast({"event": "state", "state": self.state, "error": notice})
             return self.status_payload()
@@ -793,6 +814,13 @@ class DictationDaemon:
 
     async def handle_request(self, req: dict[str, Any]) -> dict[str, Any]:
         cmd = str(req.get("cmd", "")).strip()
+        if cmd == "prepare":
+            # The view opened: a dictation may follow
+            if self.state == "idle" and not self.installing:
+                self._ensure_corrector(self._active_engine(), engine_loaded=False)
+                if self._corrector_task is not None:
+                    self._schedule_idle_unload()
+            return {"ok": True}
         if cmd == "status":
             return {"ok": True, **self.status_payload()}
         if cmd == "start":
@@ -968,6 +996,10 @@ class DictationDaemon:
                 pass
 
         self._emit_task = asyncio.create_task(self._emit_worker())
+        # Ready before the first dictation; stopped like the engines if none comes
+        self._ensure_corrector(self._active_engine(), engine_loaded=False)
+        if self._corrector_task is not None:
+            self._schedule_idle_unload()
         try:
             await self._stop_event.wait()
         finally:

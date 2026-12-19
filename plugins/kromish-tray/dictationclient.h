@@ -110,6 +110,8 @@ public:
     Q_INVOKABLE void setAutoInject(bool enabled);
     Q_INVOKABLE void setCorrectSentences(bool enabled);
     Q_INVOKABLE void installCorrector();
+    // The view opened, a dictation may follow: the daemon gets the corrector ready
+    Q_INVOKABLE void prepare();
     Q_INVOKABLE void saveGlossary(const QStringList &terms, const QVariantMap &replacements);
     Q_INVOKABLE void reloadHardware();
     Q_INVOKABLE void installEngine(const QString &engineId = {});

@@ -259,11 +259,15 @@ class FakeCorrector:
 
     device = None
 
-    def __init__(self, fixes: dict[str, str] | None = None, delay: float = 0.0, installed: bool = True) -> None:
+    def __init__(
+        self, fixes: dict[str, str] | None = None, delay: float = 0.0, installed: bool = True, start_delay: float = 0.0
+    ) -> None:
         self.fixes = fixes or {}
         self.delay = delay
+        self.start_delay = start_delay
         self.installed = installed
         self.started_with: list[bool] = []
+        self.reserves: list[int] = []
         self.asked: list[tuple[str, str]] = []  # (sentence, context)
 
     def available(self) -> bool:
@@ -272,7 +276,9 @@ class FakeCorrector:
     def running(self) -> bool:
         return bool(self.started_with)
 
-    def start(self, speech_uses_gpu: bool) -> None:
+    def start(self, speech_uses_gpu: bool, reserve_mb: int = 500) -> None:
+        time.sleep(self.start_delay)
+        self.reserves.append(reserve_mb)
         self.started_with.append(speech_uses_gpu)
 
     def stop(self) -> None:
@@ -525,6 +531,47 @@ class TestRecording(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(corrector.asked[1], ("Merci.", "Voici le fichier ci-joint."), "the sentence before is its context")
         self.assertEqual(self.injector.typed, [])
         await daemon._stop_and_transcribe()
+
+    async def test_a_sentence_waits_for_the_corrector_that_starts(self) -> None:
+        engine = FakeStreamingEngine()
+        corrector = FakeCorrector({"il son partis.": "Ils sont partis."}, start_delay=0.4)
+        daemon = self.make_daemon(engine, corrector)
+        input_method = FakeInputMethod()
+        daemon._im_writer, daemon._im_active = input_method, True
+        await daemon._start_recording()
+        daemon._consume_stream_output(engine, "", ["il son partis."], on_loop=True)  # said at once
+        await asyncio.sleep(0.2)
+        self.assertEqual(input_method.commits(), [], "it waits, shown underlined")
+        self.assertEqual(input_method.preedits()[-1], "il son partis.")
+        await daemon._finish_emitting()
+        self.assertEqual(input_method.commits(), ["Ils sont partis."])
+        await daemon._stop_and_transcribe()
+
+    async def test_a_sentence_does_not_wait_for_ever(self) -> None:
+        engine = FakeStreamingEngine()
+        corrector = FakeCorrector({"il son partis.": "Ils sont partis."}, start_delay=0.5)
+        daemon = self.make_daemon(engine, corrector)
+        original_wait = daemon_module.CORRECTOR_WAIT_S
+        daemon_module.CORRECTOR_WAIT_S = 0.1
+        self.addCleanup(setattr, daemon_module, "CORRECTOR_WAIT_S", original_wait)
+        await daemon._start_recording()
+        daemon._consume_stream_output(engine, "", ["il son partis."], on_loop=True)
+        await daemon._finish_emitting()
+        self.assertEqual(self.injector.typed, ["il son partis."], "written as heard")
+        await daemon._stop_and_transcribe()
+
+    async def test_the_corrector_starts_when_the_view_opens(self) -> None:
+        engine = FakeStreamingEngine()
+        engine.tier = 1  # on the graphics card, not loaded yet
+        engine.VRAM_NEEDED_MB = 2700
+        corrector = FakeCorrector()
+        daemon = self.make_daemon(engine, corrector)
+        await daemon.handle_request({"cmd": "prepare"})
+        await asyncio.sleep(0.05)
+        self.assertEqual(corrector.started_with, [True])
+        self.assertEqual(corrector.reserves, [3200], "the card keeps the room the engine will need")
+        self.assertIsNotNone(daemon._idle_task, "stopped like the engines if no dictation comes")
+        daemon._idle_task.cancel()
 
     async def test_words_already_typed_are_not_sent_to_the_corrector(self) -> None:
         engine = FakeStreamingEngine()
@@ -863,7 +910,8 @@ class TestDaemonSocket(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as tmp:
             sock_path = os.path.join(tmp, "dict.sock")
             glossary_path = os.path.join(tmp, "glossary.json")
-            daemon = DictationDaemon(socket_path=sock_path, glossary_path=glossary_path)
+            # A real corrector, if installed on the machine, is no test's to start
+            daemon = DictationDaemon(socket_path=sock_path, glossary_path=glossary_path, corrector=FakeCorrector(installed=False))
             task = asyncio.create_task(daemon.run())
             try:
                 for _ in range(50):

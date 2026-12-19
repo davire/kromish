@@ -213,6 +213,11 @@ void DictationClient::installCorrector()
     sendCommand(QStringLiteral("install_corrector"));
 }
 
+void DictationClient::prepare()
+{
+    sendCommand(QStringLiteral("prepare"));
+}
+
 void DictationClient::saveGlossary(const QStringList &terms, const QVariantMap &replacements)
 {
     QJsonArray termsArr;

@@ -91,11 +91,14 @@ def parse_devices(output: str) -> list[Device]:
     return devices
 
 
-def choose_device(devices: list[Device], speech_uses_gpu: bool, needed_mb: int) -> Device | None:
+def choose_device(
+    devices: list[Device], speech_uses_gpu: bool, needed_mb: int, reserve_mb: int = 500
+) -> Device | None:
     """Where the corrector runs; None for the processor.
 
     The speech engine comes first: when it runs on the graphics card, the corrector goes to an
-    integrated GPU if there is one, so as not to take the memory the engine needs. Otherwise it
+    integrated GPU if there is one, so as not to take the memory the engine needs; on the card, it
+    leaves ``reserve_mb`` free (the engine's whole need when it is not loaded yet). Otherwise it
     goes where the most memory is free, as long as it fits.
     """
     fitting = [d for d in devices if d.free_mb >= needed_mb]
@@ -105,9 +108,7 @@ def choose_device(devices: list[Device], speech_uses_gpu: bool, needed_mb: int) 
         integrated = [d for d in fitting if d.integrated]
         if integrated:
             return integrated[0]
-        # The engine is loaded already, and counted out of the free memory: the card only keeps
-        # some room for what the engine and the desktop may still ask
-        fitting = [d for d in fitting if d.free_mb >= needed_mb + 500]
+        fitting = [d for d in fitting if d.free_mb >= needed_mb + reserve_mb]
         if not fitting:
             return None
     return max(fitting, key=lambda d: (not d.integrated, d.free_mb))
@@ -171,12 +172,12 @@ class SentenceCorrector:
             return []
         return parse_devices(proc.stdout + "\n" + proc.stderr)
 
-    def start(self, speech_uses_gpu: bool, timeout: float = 60.0) -> None:
+    def start(self, speech_uses_gpu: bool, reserve_mb: int = 500, timeout: float = 60.0) -> None:
         """Start llama-server, on the device chosen for it. Blocks until it answers."""
         with self._lock:
             if self.running():
                 return
-            self.device = choose_device(self.list_devices(), speech_uses_gpu, self.needed_mb)
+            self.device = choose_device(self.list_devices(), speech_uses_gpu, self.needed_mb, reserve_mb)
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                 s.bind(("127.0.0.1", 0))
                 self._port = int(s.getsockname()[1])
