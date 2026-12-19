@@ -31,6 +31,10 @@ class DictationClient : public QObject
     Q_PROPERTY(QString captureBackend READ captureBackend NOTIFY stateChanged)
     Q_PROPERTY(QString injectionBackend READ injectionBackend NOTIFY stateChanged)
     Q_PROPERTY(bool autoInject READ autoInject NOTIFY stateChanged)
+    // The small model that corrects each sentence: wanted, installed, and where it runs ("" when not)
+    Q_PROPERTY(bool correctSentences READ correctSentences NOTIFY stateChanged)
+    Q_PROPERTY(bool correctorInstalled READ correctorInstalled NOTIFY stateChanged)
+    Q_PROPERTY(QString correctorDevice READ correctorDevice NOTIFY stateChanged)
     Q_PROPERTY(QString engineId READ engineId NOTIFY stateChanged)
     Q_PROPERTY(QString engineName READ engineName NOTIFY stateChanged)
     Q_PROPERTY(bool engineAvailable READ engineAvailable NOTIFY stateChanged)
@@ -71,6 +75,9 @@ public:
     QString captureBackend() const { return m_captureBackend; }
     QString injectionBackend() const { return m_injectionBackend; }
     bool autoInject() const { return m_autoInject; }
+    bool correctSentences() const { return m_correctSentences; }
+    bool correctorInstalled() const { return m_correctorInstalled; }
+    QString correctorDevice() const { return m_correctorDevice; }
     QString engineId() const { return m_engineId; }
     QString engineName() const { return m_engineName; }
     bool engineAvailable() const { return m_engineAvailable; }
@@ -101,6 +108,8 @@ public:
     Q_INVOKABLE void setTierMode(const QString &mode);
     Q_INVOKABLE void setEngine(const QString &engineId);
     Q_INVOKABLE void setAutoInject(bool enabled);
+    Q_INVOKABLE void setCorrectSentences(bool enabled);
+    Q_INVOKABLE void installCorrector();
     Q_INVOKABLE void saveGlossary(const QStringList &terms, const QVariantMap &replacements);
     Q_INVOKABLE void reloadHardware();
     Q_INVOKABLE void installEngine(const QString &engineId = {});
@@ -142,6 +151,9 @@ private:
     QString m_captureBackend;
     QString m_injectionBackend;
     bool m_autoInject = true;
+    bool m_correctSentences = true;
+    bool m_correctorInstalled = false;
+    QString m_correctorDevice;
     QString m_engineId;
     QString m_engineName;
     bool m_engineAvailable = false;

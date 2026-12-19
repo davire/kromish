@@ -26,6 +26,8 @@ from kromish_dictation import engines as engines_module
 from kromish_dictation import injector as injector_module
 from kromish_dictation import installer as installer_module
 from kromish_dictation.audio import SpeechSegmenter, compute_rms
+from kromish_dictation.corrector import Device as CorrectorDevice
+from kromish_dictation.corrector import accept_correction, choose_device, parse_devices
 from kromish_dictation.daemon import DictationDaemon
 from kromish_dictation.engines import (
     AsrEngine,
@@ -133,6 +135,62 @@ class TestGlossary(unittest.TestCase):
             self.assertIn("Frenglish", prompt)
 
 
+class TestCorrector(unittest.TestCase):
+    """What the corrector keeps of a model's answer, and where it runs."""
+
+    def test_a_correction_is_kept(self) -> None:
+        self.assertEqual(accept_correction("Voici le fichier si jointe.", "Voici le fichier ci-joint."), "Voici le fichier ci-joint.")
+        self.assertEqual(accept_correction("il son partis", "Ils sont partis."), "Ils sont partis.")
+
+    def test_quotes_and_thoughts_around_the_answer_are_removed(self) -> None:
+        self.assertEqual(accept_correction("il son partis", "« Ils sont partis. »"), "Ils sont partis.")
+        self.assertEqual(accept_correction("il son partis", "<think>\nhmm\n</think>\nIls sont partis."), "Ils sont partis.")
+
+    def test_a_rewrite_is_thrown_away(self) -> None:
+        heard = "je pense qu'on devrait livrer vendredi"
+        self.assertEqual(accept_correction(heard, "Nous livrerons le produit en fin de semaine."), heard)
+        self.assertEqual(accept_correction(heard, "Voici la phrase corrigée :\nJe pense qu'on devrait livrer vendredi."), heard)
+        self.assertEqual(accept_correction(heard, ""), heard)
+
+    def test_a_question_is_not_answered(self) -> None:
+        # Seen with Luth-2 0.8B on a real run
+        heard = "Est-ce que tu peux redémarrer le pod Kubernetes sur le cluster de prod ?"
+        self.assertEqual(accept_correction(heard, "Oui, tu peux redémarrer le pod Kubernetes sur le cluster de prod."), heard)
+        self.assertEqual(accept_correction("tu viens demain ?", "Tu viens demain ?"), "Tu viens demain ?")
+
+    def test_numbers_and_vocabulary_are_not_the_models_to_change(self) -> None:
+        self.assertEqual(accept_correction("rendez-vous à 15 heures", "Rendez-vous à 16 heures."), "rendez-vous à 15 heures")
+        heard = "on déploie sur Kubernetes demain"
+        self.assertEqual(accept_correction(heard, "On déploie sur Kubernète demain.", ["Kubernetes"]), heard)
+        self.assertEqual(accept_correction(heard, "On déploie sur Kubernetes demain.", ["Kubernetes"]), "On déploie sur Kubernetes demain.")
+
+    def test_devices_are_read_from_llama_server(self) -> None:
+        listing = (
+            "Available devices:\n"
+            "  Vulkan0: Intel(R) Iris(R) Xe Graphics (ADL GT2) (31890 MiB, 28000 MiB free)\n"
+            "  Vulkan1: NVIDIA GeForce RTX 3050 Ti Laptop GPU (4096 MiB, 3900 MiB free)\n"
+            "  Vulkan2: llvmpipe (LLVM 20.1.2, 256 bits) (64000 MiB, 64000 MiB free)\n"
+        )
+        devices = parse_devices(listing)
+        self.assertEqual([d.id for d in devices], ["Vulkan0", "Vulkan1"], "a software renderer is not a GPU")
+        self.assertTrue(devices[0].integrated)
+        self.assertFalse(devices[1].integrated)
+
+    def test_the_corrector_leaves_the_graphics_card_to_the_speech_engine(self) -> None:
+        intel = CorrectorDevice("Vulkan0", "Intel(R) Iris(R) Xe Graphics", 31890, 28000)
+        nvidia = CorrectorDevice("Vulkan1", "NVIDIA GeForce RTX 3050 Ti Laptop GPU", 4096, 3900)
+        amd = CorrectorDevice("Vulkan0", "AMD Radeon RX 7600 (RADV NAVI33)", 8192, 8000)
+        self.assertIs(choose_device([intel, nvidia], speech_uses_gpu=False, needed_mb=900), nvidia)
+        self.assertIs(choose_device([intel, nvidia], speech_uses_gpu=True, needed_mb=900), intel)
+        # Kyutai loaded on a 4 GB card: 1.3 GB left
+        nvidia_with_kyutai = dataclasses.replace(nvidia, free_mb=1300)
+        self.assertIsNone(choose_device([nvidia_with_kyutai], speech_uses_gpu=True, needed_mb=900), "no room: the processor")
+        self.assertIs(choose_device([nvidia], speech_uses_gpu=True, needed_mb=900), nvidia, "room enough beside the engine")
+        self.assertIs(choose_device([amd], speech_uses_gpu=False, needed_mb=900), amd)
+        self.assertIs(choose_device([intel], speech_uses_gpu=False, needed_mb=900), intel)
+        self.assertIsNone(choose_device([], speech_uses_gpu=False, needed_mb=900))
+
+
 class TestAudioRms(unittest.TestCase):
     def test_silence_and_signal(self) -> None:
         self.assertEqual(compute_rms(b"\x00\x00" * 160), 0.0)
@@ -194,6 +252,36 @@ class FakeInjector:
 
     def close(self) -> None:
         pass
+
+
+class FakeCorrector:
+    """Stands in for llama-server: knows a few corrections, and can take its time."""
+
+    device = None
+
+    def __init__(self, fixes: dict[str, str] | None = None, delay: float = 0.0, installed: bool = True) -> None:
+        self.fixes = fixes or {}
+        self.delay = delay
+        self.installed = installed
+        self.started_with: list[bool] = []
+        self.asked: list[tuple[str, str]] = []  # (sentence, context)
+
+    def available(self) -> bool:
+        return self.installed
+
+    def running(self) -> bool:
+        return bool(self.started_with)
+
+    def start(self, speech_uses_gpu: bool) -> None:
+        self.started_with.append(speech_uses_gpu)
+
+    def stop(self) -> None:
+        self.started_with = []
+
+    def correct(self, sentence: str, language: str, context: str = "", protected=None) -> str:
+        self.asked.append((sentence, context))
+        time.sleep(self.delay)
+        return self.fixes.get(sentence, sentence)
 
 
 class FakeInputMethod:
@@ -287,12 +375,13 @@ class TestRecording(unittest.IsolatedAsyncioTestCase):
         self.notified: list[str] = []
         self.injector = FakeInjector()
 
-    def make_daemon(self, engine: FakeStreamingEngine) -> DictationDaemon:
+    def make_daemon(self, engine: AsrEngine, corrector: FakeCorrector | None = None) -> DictationDaemon:
         daemon = DictationDaemon(
             socket_path=os.path.join(self.tmp.name, "dict.sock"),
             glossary_path=os.path.join(self.tmp.name, "glossary.json"),
             injector=self.injector,
             registry=[engine],
+            corrector=corrector or FakeCorrector(installed=False),
         )
         daemon.selected_engine_id = engine.id
         daemon._capture = FakeCapture()
@@ -413,6 +502,56 @@ class TestRecording(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(input_method.commits(), [])
         await daemon._stop_and_transcribe()
 
+    async def test_the_corrector_fixes_the_sentence_before_it_is_written(self) -> None:
+        engine = FakeStreamingEngine()
+        corrector = FakeCorrector({"Voici le fichier si jointe.": "Voici le fichier ci-joint."}, delay=0.2)
+        daemon = self.make_daemon(engine, corrector)
+        input_method = FakeInputMethod()
+        daemon._im_writer, daemon._im_active = input_method, True
+        await daemon._start_recording()
+        await asyncio.sleep(0.05)  # the corrector starts beside the recording
+        self.assertEqual(corrector.started_with, [False], "the engine runs on the processor")
+        daemon._consume_stream_output(engine, "", ["Voici le fichier si jointe."], on_loop=True)
+        await asyncio.sleep(0.05)
+        # The next words come while the sentence is being corrected: it stays shown before them
+        daemon._consume_stream_output(engine, "merci", [], on_loop=True)
+        await asyncio.sleep(0)
+        self.assertEqual(input_method.preedits()[-1], "Voici le fichier si jointe. merci")
+        daemon._consume_stream_output(engine, "", ["Merci."], on_loop=True)
+        await daemon._finish_emitting()
+        await asyncio.sleep(0)
+
+        self.assertEqual("".join(input_method.commits()), "Voici le fichier ci-joint. Merci.")
+        self.assertEqual(corrector.asked[1], ("Merci.", "Voici le fichier ci-joint."), "the sentence before is its context")
+        self.assertEqual(self.injector.typed, [])
+        await daemon._stop_and_transcribe()
+
+    async def test_words_already_typed_are_not_sent_to_the_corrector(self) -> None:
+        engine = FakeStreamingEngine()
+        corrector = FakeCorrector()
+        daemon = self.make_daemon(engine, corrector)  # no input method: the words are pasted
+        await daemon._start_recording()
+        await asyncio.sleep(0.05)
+        for partial in ("il son", "il son partis", "il son partis hier"):
+            daemon._consume_stream_output(engine, partial, [], on_loop=True)
+        daemon._consume_stream_output(engine, "", ["Il son partis hier."], on_loop=True)
+        daemon._consume_stream_output(engine, "", ["À demain."], on_loop=True)
+        await daemon._finish_emitting()
+        self.assertEqual([sentence for sentence, _ in corrector.asked], ["À demain."], "only a sentence of its own")
+        await daemon._stop_and_transcribe()
+
+    async def test_without_the_corrector_the_sentence_goes_as_heard(self) -> None:
+        engine = FakeStreamingEngine()
+        corrector = FakeCorrector({"bonjour": "Bonjour."})
+        daemon = self.make_daemon(engine, corrector)
+        daemon.correct_sentences = False
+        await daemon._start_recording()
+        daemon._consume_stream_output(engine, "", ["bonjour"], on_loop=True)
+        await daemon._finish_emitting()
+        self.assertEqual(corrector.started_with, [])
+        self.assertEqual(self.injector.typed, ["bonjour"])
+        await daemon._stop_and_transcribe()
+
     async def test_a_stuck_server_is_restarted(self) -> None:
         engine = FakeStreamingEngine(fail_at=2, restarts_that_fail=1)
         daemon = self.make_daemon(engine)
@@ -492,6 +631,7 @@ class TestEngineChoice(unittest.IsolatedAsyncioTestCase):
             glossary_path=os.path.join(self.tmp.name, "glossary.json"),
             injector=FakeInjector(),
             registry=registry,
+            corrector=FakeCorrector(installed=False),
         )
         daemon._capture = FakeCapture()
         daemon._loop = asyncio.get_running_loop()

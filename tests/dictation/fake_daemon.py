@@ -85,6 +85,8 @@ async def main() -> None:
 
     async def logged(req: dict) -> dict:
         print(json.dumps({"cmd": req.get("cmd")}), flush=True)  # what the widget asks, for the test
+        if str(req.get("cmd", "")).startswith("install_"):
+            return {"ok": True, "started": False}  # nothing is downloaded in a test
         return await handle(req)
 
     daemon.handle_request = logged

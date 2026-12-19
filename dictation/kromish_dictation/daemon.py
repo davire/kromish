@@ -18,7 +18,8 @@ from .engines import AsrEngine, StreamingAsrEngine, create_engine_registry, defa
 from .glossary import Glossary
 from .hardware import HardwareProfile, probe_hardware
 from .injector import TextInjector
-from .installer import install_engine_by_id
+from .corrector import SentenceCorrector
+from .installer import corrector_paths, install_engine_by_id
 
 
 MAX_LINE_BYTES = 1024 * 1024  # 1 MiB
@@ -87,8 +88,14 @@ class DictationDaemon:
         glossary_path: str | None = None,
         injector: TextInjector | None = None,
         registry: list[AsrEngine] | None = None,
+        corrector: SentenceCorrector | None = None,
     ) -> None:
         self.socket_path = socket_path or default_socket_path()
+        # A small model that fixes each sentence before it is written (corrector.py)
+        self.corrector = corrector or SentenceCorrector(*corrector_paths())
+        self.correct_sentences: bool = True
+        self._corrector_task: asyncio.Task[None] | None = None
+        self._previous_sentence: str = ""  # context for the corrector
         self.glossary = Glossary(glossary_path)
         self.registry: list[AsrEngine] = registry or create_engine_registry()
         self.hardware: HardwareProfile = probe_hardware()
@@ -122,13 +129,19 @@ class DictationDaemon:
         self._emitted_any_segment: bool = False
         self._streaming_active: bool = False
         self._injector = injector or TextInjector()
-        self._emit_queue: asyncio.Queue[tuple[AsrEngine, str]] = asyncio.Queue()
+        # (engine, text, whole): whole when the text is a sentence of its own, which the corrector
+        # may then read; not when it ends a sentence whose first words were already typed.
+        self._emit_queue: asyncio.Queue[tuple[AsrEngine, str, bool]] = asyncio.Queue()
         self._emit_task: asyncio.Task[None] | None = None
         # The input method of Kromish (kromish-input-method), when KWin runs it: the words still
         # changing show in the text field as text being composed, and only the final sentence is
         # written. It says whether the field that has the keyboard accepts it.
         self._im_writer: asyncio.StreamWriter | None = None
         self._im_active: bool = False
+        # Shown in the field while composed: the sentences waiting to be written (their correction
+        # may take a moment), then the words still changing. Changed on the loop only.
+        self._im_pending: list[str] = []
+        self._im_partial: str = ""
         # The streaming engine of the recording in progress, and what its loss needs:
         # the audio kept meanwhile, and a number that tells this recording from the next.
         self._stream_engine: StreamingAsrEngine | None = None
@@ -165,6 +178,8 @@ class DictationDaemon:
             self.tier_mode = data["tier_mode"]
         if isinstance(data.get("auto_inject"), bool):
             self.auto_inject = data["auto_inject"]
+        if isinstance(data.get("correct_sentences"), bool):
+            self.correct_sentences = data["correct_sentences"]
         if any(e.id == data.get("engine_id") for e in self.registry):
             self.selected_engine_id = data["engine_id"]
 
@@ -173,6 +188,7 @@ class DictationDaemon:
             "language": self.language,
             "tier_mode": self.tier_mode,
             "auto_inject": self.auto_inject,
+            "correct_sentences": self.correct_sentences,
             "engine_id": self.selected_engine_id,
         }
         tmp_path = self.settings_path + ".tmp"
@@ -212,6 +228,9 @@ class DictationDaemon:
             "tier_mode": self.tier_mode,
             "effective_tier": self._effective_tier(),
             "auto_inject": self.auto_inject,
+            "correct_sentences": self.correct_sentences,
+            "corrector_installed": self.corrector.available(),
+            "corrector_device": self.corrector.device.name if self.corrector.device and self.corrector.running() else "",
             "mic_level": self.mic_level,
             "installing": self.installing,
             "install_progress": self.install_progress,
@@ -252,11 +271,18 @@ class DictationDaemon:
             self._im_active = False
             return False
 
-    def _schedule_im(self, payload: dict[str, Any]) -> None:
-        loop = self._loop
-        if loop is None or loop.is_closed():
-            return
-        loop.call_soon_threadsafe(lambda: asyncio.create_task(self._im_send(payload)))
+    def _im_compose(self, partial: str, final: str | None) -> None:
+        """On the loop: a sentence that ends (final), or the words still changing (partial)."""
+        if final is not None:
+            self._im_pending.append(final)
+            self._im_partial = ""
+        else:
+            self._im_partial = partial
+        self._im_show()
+
+    def _im_show(self) -> None:
+        text = " ".join(self._im_pending + ([self._im_partial] if self._im_partial else []))
+        asyncio.create_task(self._im_send({"event": "im_preedit", "text": self._spaced(text) if text else ""}))
 
     def _on_audio_level(self, rms: float) -> None:
         self.mic_level = round(rms, 4)
@@ -281,19 +307,29 @@ class DictationDaemon:
     def _consume_stream_output(
         self, engine: StreamingAsrEngine, partial: str, finals: list[str], *, on_loop: bool = False
     ) -> None:
-        def enqueue(text: str) -> None:
+        def on_loop_do(callback: Any, *args: Any) -> None:
             if on_loop:
-                self._emit_queue.put_nowait((engine, text))
+                callback(*args)
             else:
-                self._call_on_loop(self._emit_queue.put_nowait, (engine, text))
+                self._call_on_loop(callback, *args)
 
-        if partial and self._im_ready() and self._partial_committed_count == 0:
-            # Shown in the field, and replaced at will: nothing is written before the sentence
-            # ends. (A sentence already begun by pasting goes on that way.)
+        def enqueue(text: str, whole: bool) -> None:
+            on_loop_do(self._emit_queue.put_nowait, (engine, text, whole))
+
+        # Through the input method, nothing is written before the sentence ends: the words show in
+        # the field, and are replaced at will. (A sentence already begun by pasting goes on that way.)
+        composing = self._im_ready() and self._partial_committed_count == 0
+        if partial and composing:
             self._schedule_broadcast({"event": "partial", "text": partial})
-            self._schedule_im({"event": "im_preedit", "text": self._spaced(partial)})
+            on_loop_do(self._im_compose, partial, None)
             self._partial_prev_words = []
             partial = ""
+        if composing:
+            for text in finals:
+                if text.strip():
+                    on_loop_do(self._im_compose, "", text.strip())
+                    enqueue(text.strip(), True)
+            return
         if partial:
             self._schedule_broadcast({"event": "partial", "text": partial})
             words = partial.split()
@@ -308,17 +344,18 @@ class DictationDaemon:
                 chunk = " ".join(words[self._partial_committed_count : stable])
                 self._partial_committed_count = stable
                 if chunk:
-                    enqueue(chunk)
+                    enqueue(chunk, False)
             self._partial_prev_words = words
         for text in finals:
             # The words typed from the partials cannot be taken back: the final sentence only
             # adds what follows them. Comparing them would retype the whole sentence as soon as
             # the engine changes one of them (a comma, a capital, a corrected word).
+            whole = self._partial_committed_count == 0
             remaining = " ".join(text.split()[self._partial_committed_count :])
             self._partial_prev_words = []
             self._partial_committed_count = 0
             if remaining:
-                enqueue(remaining)
+                enqueue(remaining, whole)
 
     def _on_audio_chunk(self, pcm: bytes) -> None:
         engine = self._stream_engine
@@ -359,8 +396,7 @@ class DictationDaemon:
                     return
                 pcm = self._stream_backlog.popleft()
             _, finals = engine.push_pcm16(pcm)
-            for text in finals:
-                self._call_on_loop(self._emit_queue.put_nowait, (engine, text))
+            self._consume_stream_output(engine, "", finals)
 
     async def _recover_stream(self, generation: int, reason: str) -> None:
         engine = self._stream_engine
@@ -427,18 +463,33 @@ class DictationDaemon:
                 for _ in batch:
                     self._emit_queue.task_done()
 
-    async def _emit_batch(self, batch: list[tuple[AsrEngine, str]]) -> None:
+    async def _emit_batch(self, batch: list[tuple[AsrEngine, str, bool]]) -> None:
         engine = batch[0][0]
-        raw_clean = " ".join(text.strip() for _, text in batch if text.strip())
+        raw_clean = " ".join(text.strip() for _, text, _ in batch if text.strip())
         if not raw_clean:
             return
-        final_text = self.glossary.apply(raw_clean) if engine.uses_glossary_map else raw_clean
+        parts = []
+        for _, text, whole in batch:
+            text = text.strip()
+            if not text:
+                continue
+            text = self.glossary.apply(text) if engine.uses_glossary_map else text
+            parts.append(await self._corrected(text) if whole else text)
+        final_text = " ".join(parts)
         append_space = self._emitted_any_segment
         to_inject = f" {final_text}" if append_space else final_text
+
+        # The sentences of the batch are no longer waiting: the field shows what follows them
+        for _, text, _ in batch:
+            if self._im_pending and self._im_pending[0] == text.strip():
+                self._im_pending.pop(0)
 
         injected_via = "none"
         if self._im_ready() and await self._im_send({"event": "im_commit", "text": to_inject}):
             injected_via = "input-method"
+            self._emitted_any_segment = True  # what follows is spaced from it
+            if self._im_pending or self._im_partial:
+                self._im_show()
         elif self.auto_inject:
             result = await asyncio.to_thread(self._injector.inject, to_inject)
             if result.ok:
@@ -481,7 +532,7 @@ class DictationDaemon:
             self.error_message = str(exc)
             await self.broadcast({"event": "error", "message": self.error_message})
             return
-        self._emit_queue.put_nowait((engine, raw_text))
+        self._emit_queue.put_nowait((engine, raw_text, True))
 
     async def _segment_worker(self) -> None:
         while True:
@@ -555,6 +606,31 @@ class DictationDaemon:
             self._install_task = None
             await self.broadcast({"event": "status", **self.status_payload()})
 
+    async def _start_corrector(self, speech_uses_gpu: bool) -> None:
+        try:
+            await asyncio.to_thread(self.corrector.start, speech_uses_gpu)
+            device = self.corrector.device.name if self.corrector.device else "processor"
+            _append_log(f"CORRECTOR_STARTED on {device}")
+        except Exception as exc:
+            _append_log(f"CORRECTOR_ERROR {exc}")
+        finally:
+            self._corrector_task = None
+        await self.broadcast({"event": "status", **self.status_payload()})
+
+    async def _corrected(self, sentence: str) -> str:
+        """The sentence, corrected if the corrector runs (it falls back on the sentence itself)."""
+        if not (self.correct_sentences and self.corrector.running()):
+            return sentence
+        protected = self.glossary.terms + list(self.glossary.replacements.values())
+        started = asyncio.get_running_loop().time()
+        corrected = await asyncio.to_thread(
+            self.corrector.correct, sentence, self.language, self._previous_sentence, protected
+        )
+        elapsed_ms = (asyncio.get_running_loop().time() - started) * 1000
+        _append_log(f"CORRECTION {'changed' if corrected != sentence else 'unchanged'} in {elapsed_ms:.0f} ms")
+        self._previous_sentence = corrected
+        return corrected
+
     def _schedule_idle_unload(self) -> None:
         """Engines stay loaded between two dictations, for a start without delay, but not for ever:
         a model left in memory keeps gigabytes of it, video memory included."""
@@ -571,6 +647,7 @@ class DictationDaemon:
                 return
             for engine in self.registry:
                 await asyncio.to_thread(engine.close)
+            await asyncio.to_thread(self.corrector.stop)
             _append_log(f"ENGINES_UNLOADED after {self.idle_unload_s:.0f} s without dictation")
 
     async def _start_recording(self) -> dict[str, Any]:
@@ -662,6 +739,17 @@ class DictationDaemon:
                 raise
             if not self._streaming_active:
                 self._worker_task = asyncio.create_task(self._segment_worker())
+            self._previous_sentence = ""
+            self._im_pending = []
+            self._im_partial = ""
+            if (
+                self.correct_sentences
+                and self.corrector.available()
+                and not self.corrector.running()
+                and self._corrector_task is None
+            ):
+                # Never waited for: the sentences said before it is ready go out as heard
+                self._corrector_task = asyncio.create_task(self._start_corrector(candidate.tier >= 1))
             self.state = "recording"
             await self.broadcast({"event": "state", "state": self.state, "error": notice})
             return self.status_payload()
@@ -784,6 +872,21 @@ class DictationDaemon:
                 return {"ok": False, "error": engine.status().hint or f"Cannot auto-install '{engine_id}'"}
             self._install_task = asyncio.create_task(self._run_install(engine_id))
             return {"ok": True, "started": True, "engine_id": engine_id}
+        if cmd == "set_correct_sentences":
+            self.correct_sentences = bool(req.get("enabled", True))
+            self._save_settings()
+            if not self.correct_sentences:
+                await asyncio.to_thread(self.corrector.stop)
+            payload = self.status_payload()
+            await self.broadcast({"event": "status", **payload})
+            return {"ok": True, **payload}
+        if cmd == "install_corrector":
+            if self.installing:
+                return {"ok": False, "error": "Another installation is already running"}
+            if self.state in ("recording", "transcribing"):
+                return {"ok": False, "error": f"Busy ({self.state})"}
+            self._install_task = asyncio.create_task(self._run_install("corrector"))
+            return {"ok": True, "started": True}
         if cmd == "shutdown":
             self._stop_event.set()
             return {"ok": True, "shutting_down": True}
@@ -874,6 +977,7 @@ class DictationDaemon:
             if self._idle_task is not None:
                 self._idle_task.cancel()
             self._injector.close()
+            self.corrector.stop()
             for engine in self.registry:
                 try:
                     engine.close()

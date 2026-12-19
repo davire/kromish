@@ -61,7 +61,12 @@ check "Alt+Shift+D still works" test "$(toggles)" = 3
 input move:566,468 rclick sleep:1 move:1300,800
 settle 10
 shot view_rest
-input move:112,799 click sleep:1 move:1300,880 # "Engine" unfolds
+row() { python3 "$KROMISH_TESTS/dictation/view_row.py" "$KROMISH_OUT/view_rest.png" "$@"; }
+# Not installed, the corrector says what it would download; its switch asks for it (the fake
+# daemon downloads nothing)
+input move:"$(row 143 385)" click sleep:1 move:1300,880
+check "The switch of the corrector asks to install it" grep -q '"install_corrector"' "$KROMISH_OUT/fake_daemon.log"
+input move:"$(row 91)" click sleep:1 move:1300,880 # "Engine" unfolds
 settle 10
 shot view_engine
 check "The engine part unfolds" changed view_rest view_engine 0,0,500,900 0.02

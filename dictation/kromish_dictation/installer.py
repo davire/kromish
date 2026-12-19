@@ -51,7 +51,22 @@ WHISPER_MODEL_URL = (
     "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
     "ggml-large-v3-turbo-q5_0.bin"
 )
-ZIPFORMER_FR_DIR_NAME = "sherpa-onnx-streaming-zipformer-fr-2023-04-14"
+# The corrector of sentences: llama.cpp built for Vulkan (NVIDIA, AMD and Intel cards, or the
+# processor alone), from the build of its stable release v1.2.0, and a small model trained for French.
+LLAMA_RUNTIME = {  # by platform.machine(), checksums published by GitHub
+    "x86_64": (
+        "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-vulkan-x64.tar.gz",
+        "cf3808175fe69d93f2b5283a9585638603cb61a7b4e6bb7e03fc2f8994ebddd5",
+    ),
+}
+# Luth-2 2B (Qwen3.5 2B trained for French, Apache 2.0). On misheard sentences, against Luth-2 0.8B
+# and Qwen3.5 0.8B, it was the only one never to make a sentence worse (0.8B models changed a
+# tense, or answered a question); see DEVLOG.
+CORRECTOR_MODEL_FILE = "Luth-2-2B-Q4_K_M.gguf"
+CORRECTOR_MODEL_URL = "https://huggingface.co/kurakurai/Luth-2-2B-GGUF/resolve/main/Luth-2-2B-Q4_K_M.gguf"
+CORRECTOR_MODEL_SHA256 = "c2209df72b47fe4c5de4e56eeda892814b1fe31aa4de6b5f8a17b3590b0b627d"
+CORRECTOR_VRAM_MB = 1600  # the model, its context and the buffers of llama.cpp
+ZIPFORMER_FR_DIR_NAME ="sherpa-onnx-streaming-zipformer-fr-2023-04-14"
 ZIPFORMER_FR_URL = (
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
     "sherpa-onnx-streaming-zipformer-fr-2023-04-14.tar.bz2"
@@ -433,7 +448,52 @@ def install_kyutai_stt(progress_cb: ProgressCallback) -> None:
     progress_cb(100, "Installed (weights download on first start)")
 
 
+def llama_dir() -> str:
+    return os.path.join(base_data_dir(), "llama")
+
+
+def corrector_paths() -> tuple[str, str, int]:
+    """(llama-server, model, video memory needed in MiB) for SentenceCorrector."""
+    from .corrector import find_server  # corrector does not need the installer, nor the reverse
+
+    return find_server(base_data_dir()), os.path.join(models_dir(), CORRECTOR_MODEL_FILE), CORRECTOR_VRAM_MB
+
+
+def install_corrector(progress_cb: ProgressCallback) -> None:
+    """Download llama-server (Vulkan build) unless there is one, then the model."""
+    server, model, _ = corrector_paths()
+    if not os.access(server, os.X_OK):
+        build = LLAMA_RUNTIME.get(platform.machine())
+        if build is None:
+            raise RuntimeError(
+                f"No llama.cpp build is published for this kind of machine ({platform.machine()}): "
+                "install llama-server yourself, in the PATH"
+            )
+        archive = os.path.join(base_data_dir(), "llama-runtime.tar.gz")
+        extract_tmp = os.path.join(base_data_dir(), ".llama-tmp")
+        try:
+            _download_file(build[0], archive, "Downloading llama.cpp", progress_cb, 1, 8, sha256=build[1])
+            shutil.rmtree(extract_tmp, ignore_errors=True)
+            _safe_extract_tar(archive, extract_tmp)
+            # The archive holds one folder: llama-server, the other programs and their libraries
+            (top,) = os.listdir(extract_tmp)
+            shutil.rmtree(llama_dir(), ignore_errors=True)
+            shutil.move(os.path.join(extract_tmp, top), llama_dir())
+        finally:
+            shutil.rmtree(extract_tmp, ignore_errors=True)
+            if os.path.exists(archive):
+                os.unlink(archive)
+    if not os.path.isfile(model):
+        _download_file(
+            CORRECTOR_MODEL_URL, model, "Downloading the corrector", progress_cb, 10, 99, sha256=CORRECTOR_MODEL_SHA256
+        )
+    progress_cb(100, "Installed")
+
+
 def install_engine_by_id(engine_id: str, progress_cb: ProgressCallback) -> None:
+    if engine_id == "corrector":
+        install_corrector(progress_cb)
+        return
     if engine_id == "nemotron-3.5-asr-streaming-0.6b":
         install_nemotron(progress_cb)
         return

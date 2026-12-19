@@ -201,6 +201,18 @@ void DictationClient::setAutoInject(bool enabled)
     sendCommand(QStringLiteral("set_auto_inject"), extra);
 }
 
+void DictationClient::setCorrectSentences(bool enabled)
+{
+    QJsonObject extra;
+    extra.insert(QStringLiteral("enabled"), enabled);
+    sendCommand(QStringLiteral("set_correct_sentences"), extra);
+}
+
+void DictationClient::installCorrector()
+{
+    sendCommand(QStringLiteral("install_corrector"));
+}
+
 void DictationClient::saveGlossary(const QStringList &terms, const QVariantMap &replacements)
 {
     QJsonArray termsArr;
@@ -301,6 +313,10 @@ void DictationClient::applyStatus(const QJsonObject &obj)
     m_tierMode = obj.value(QStringLiteral("tier_mode")).toString(m_tierMode);
     m_effectiveTier = obj.value(QStringLiteral("effective_tier")).toInt(m_effectiveTier);
     m_autoInject = obj.value(QStringLiteral("auto_inject")).toBool(m_autoInject);
+    m_correctSentences = obj.value(QStringLiteral("correct_sentences")).toBool(m_correctSentences);
+    m_correctorInstalled = obj.value(QStringLiteral("corrector_installed")).toBool(m_correctorInstalled);
+    if (obj.contains(QStringLiteral("corrector_device")))
+        m_correctorDevice = obj.value(QStringLiteral("corrector_device")).toString();
 
     const QString newRaw = obj.value(QStringLiteral("last_raw")).toString();
     const QString newText = obj.value(QStringLiteral("last_text")).toString();

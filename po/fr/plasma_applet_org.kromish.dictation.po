@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-19 11:44+0100\n"
+"POT-Creation-Date: 2026-12-19 21:59+0100\n"
 "PO-Revision-Date: 2026-12-18 21:20+0100\n"
 "Last-Translator: Kromish\n"
 "Language-Team: French\n"
@@ -55,6 +55,11 @@ msgstr "Auto"
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
 #, no-javascript-format
+msgid "Correct mistakes"
+msgstr "Corriger les fautes"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
 msgid "Dictation"
 msgstr "Dictée"
 
@@ -72,6 +77,16 @@ msgstr "Télécharger et installer (%1)"
 #, no-javascript-format
 msgid "Downloading…"
 msgstr "Téléchargement…"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Each sentence is checked before it is written"
+msgstr "Chaque phrase est relue avant d'être écrite"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Each sentence is checked, on %1"
+msgstr "Chaque phrase est relue, sur %1"
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
 #, no-javascript-format
@@ -111,13 +126,19 @@ msgstr "Entendu (non saisi : sélectionnez pour copier)"
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
 #, no-javascript-format
+msgid "Homophones and agreement, by a small model: %1 to download"
+msgstr "Homophones et accords, par un petit modèle : %1 à télécharger"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
 msgid "Into the window that has the keyboard"
 msgstr "Dans la fenêtre qui a le clavier"
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
 #, no-javascript-format
 msgid "It listens to the microphone and types for you, on this computer only."
-msgstr "Elle écoute le micro et saisit à votre place, sur cet ordinateur seulement."
+msgstr ""
+"Elle écoute le micro et saisit à votre place, sur cet ordinateur seulement."
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
@@ -150,6 +171,11 @@ msgstr "Aucun outil micro"
 #, no-javascript-format
 msgid "None"
 msgstr "Aucun"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Off: sentences are written as heard"
+msgstr "Désactivé : les phrases sont écrites telles qu'entendues"
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
 #, no-javascript-format

@@ -578,6 +578,60 @@ Item {
                 }
             }
 
+            // A small model corrects each sentence before it is written (homophones, agreement)
+            RowLayout {
+                id: correctRow
+                readonly property bool installed: viewRoot.dictation.correctorInstalled
+                readonly property bool on: installed && viewRoot.dictation.correctSentences
+                Layout.fillWidth: true
+                Layout.leftMargin: 10
+                Layout.rightMargin: 10
+                Layout.topMargin: 6
+                Layout.bottomMargin: 6
+                spacing: 8
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+
+                    Text {
+                        text: i18n("Correct mistakes")
+                        textFormat: Text.PlainText
+                        font.pixelSize: 13
+                        color: Kromish.Theme.text
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: !correctRow.installed
+                              ? (viewRoot.dictation.installing ? (viewRoot.dictation.installMessage || i18n("Downloading…"))
+                                                                : i18n("Homophones and agreement, by a small model: %1 to download", "1.3 GB"))
+                              : !correctRow.on ? i18n("Off: sentences are written as heard")
+                              : viewRoot.dictation.correctorDevice.length > 0
+                                ? i18n("Each sentence is checked, on %1", viewRoot.dictation.correctorDevice)
+                                : i18n("Each sentence is checked before it is written")
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: 11
+                        color: Kromish.Theme.textMuted
+                    }
+                }
+
+                PillSwitch {
+                    checked: correctRow.on
+                    enabled: !viewRoot.dictation.installing
+                    onToggled: {
+                        if (!correctRow.installed) {
+                            // The switch says so in its line: turning it on downloads the model
+                            viewRoot.dictation.setCorrectSentences(true)
+                            viewRoot.dictation.installCorrector()
+                        } else {
+                            viewRoot.dictation.setCorrectSentences(!viewRoot.dictation.correctSentences)
+                        }
+                    }
+                }
+            }
+
             FoldRow {
                 title: i18n("Engine")
                 detail: viewRoot.dictation.engineAvailable

@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Dictation: *Correct mistakes* has a small language model read each sentence before it is written, to fix what was misheard (« si jointe » becomes « ci-jointe »). It runs on NVIDIA, AMD or Intel graphics, or on the processor, leaving the graphics card to the speech engine; a correction that rewrites the sentence is thrown away.
 - Dictation: an input method of Kromish writes the dictation into the text field, the words still changing underlined until the sentence is final, then written once, corrected and punctuated, without the clipboard. It is installed only where no other input method is set; elsewhere, and in applications that do not support it, the dictation pastes as before.
 - Hardware-adaptive EN/FR dictation widget (`org.kromish.dictation`) backed by a local Unix-socket daemon (`kromish-dictationd`) with PipeWire capture, `wtype` injection, user-editable Frenglish tech glossary, and Tiers 0–3 auto-selection (`wtype` listed as a required runtime dependency for future `.deb` packaging).
 - Dictation: a centered, click-through microphone overlay shows when to speak (pastel blue with rotating arcs while getting ready, pastel green while listening, pastel red briefly on error), with settings to turn it off or show it on all monitors.

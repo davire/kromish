@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-19 11:44+0100\n"
+"POT-Creation-Date: 2026-12-19 21:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -123,6 +123,36 @@ msgstr ""
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
 #, no-javascript-format
+msgid "Correct mistakes"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Downloading…"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Homophones and agreement, by a small model: %1 to download"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Off: sentences are written as heard"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Each sentence is checked, on %1"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Each sentence is checked before it is written"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
 msgid "Engine"
 msgstr ""
 
@@ -144,11 +174,6 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
 #, no-javascript-format
 msgid "Download & install"
-msgstr ""
-
-#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
-#, no-javascript-format
-msgid "Downloading…"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
