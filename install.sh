@@ -50,10 +50,14 @@ mkdir -p "$DATA/kromish/dictation"
 rm -rf "$DATA/kromish/dictation/kromish_dictation"
 cp -r "$REPO_DIR/dictation/kromish_dictation" "$DATA/kromish/dictation/"
 install -m 755 "$REPO_DIR/dictation/kromish-dictationd" "$DATA/kromish/dictation/kromish-dictationd"
-# Stop a running daemon so the next dictation uses the newly installed code instead of the old one.
+# The next dictation must use the newly installed code. A daemon run by systemd is restarted by
+# systemd: asked to exit, it would stay stopped, as Restart=on-failure does not count a clean exit.
+# One started by the widget is asked to exit: the widget starts it again (automatically, if set so).
 dictation_sock="${XDG_RUNTIME_DIR:-}/kromish-dictation.sock"
 [ -n "${XDG_RUNTIME_DIR:-}" ] || dictation_sock="/tmp/kromish-dictation-$(id -u).sock"
-if [ -S "$dictation_sock" ] && command -v python3 >/dev/null 2>&1; then
+if systemctl --user is-active --quiet kromish-dictation.service 2>/dev/null; then
+    restart_dictation_service=1
+elif [ -S "$dictation_sock" ] && command -v python3 >/dev/null 2>&1; then
     python3 -c 'import socket, sys, time
 s = socket.socket(socket.AF_UNIX)
 s.settimeout(1.5)
@@ -75,6 +79,10 @@ if command -v ydotoold >/dev/null 2>&1; then
 else
     systemctl --user daemon-reload 2>/dev/null || true
     echo "    Note: 'ydotool' and 'ydotoold' are required for Wayland dictation typing on KWin 6 (falling back to wl-copy)."
+fi
+# After daemon-reload, so a changed unit file is used too
+if [ -n "${restart_dictation_service:-}" ]; then
+    systemctl --user restart kromish-dictation.service 2>/dev/null || true
 fi
 
 echo "==> Installing the check for Plasma updates..."
