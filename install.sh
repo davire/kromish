@@ -50,6 +50,22 @@ mkdir -p "$DATA/kromish/dictation"
 rm -rf "$DATA/kromish/dictation/kromish_dictation"
 cp -r "$REPO_DIR/dictation/kromish_dictation" "$DATA/kromish/dictation/"
 install -m 755 "$REPO_DIR/dictation/kromish-dictationd" "$DATA/kromish/dictation/kromish-dictationd"
+# Stop a running daemon so the next dictation uses the newly installed code instead of the old one.
+dictation_sock="${XDG_RUNTIME_DIR:-}/kromish-dictation.sock"
+[ -n "${XDG_RUNTIME_DIR:-}" ] || dictation_sock="/tmp/kromish-dictation-$(id -u).sock"
+if [ -S "$dictation_sock" ] && command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import socket, sys, time
+s = socket.socket(socket.AF_UNIX)
+s.settimeout(1.5)
+s.connect(sys.argv[1])
+s.sendall(b"{\"cmd\":\"shutdown\"}\n")
+try:
+    s.recv(65536)
+except OSError:
+    pass
+s.close()
+time.sleep(0.3)' "$dictation_sock" 2>/dev/null || true
+fi
 mkdir -p "$CONFIG/systemd/user"
 cp -f "$REPO_DIR/dictation/kromish-dictation.service" "$CONFIG/systemd/user/kromish-dictation.service"
 if command -v ydotoold >/dev/null 2>&1; then

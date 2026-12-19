@@ -131,6 +131,8 @@ class DictationDaemon:
         self._stream_lock = threading.Lock()
         self._stream_recovering: bool = False
         self._stream_backlog: collections.deque[bytes] = collections.deque(maxlen=STREAM_BACKLOG_CHUNKS)
+        self._partial_prev_words: list[str] = []
+        self._partial_committed_count: int = 0
 
         self._loop: asyncio.AbstractEventLoop | None = None
         self._lock = asyncio.Lock()
@@ -244,6 +246,47 @@ class DictationDaemon:
 
     # --- Streaming: audio goes to the engine as it comes, from the capture thread ---
 
+    def _consume_stream_output(
+        self, engine: StreamingAsrEngine, partial: str, finals: list[str], *, on_loop: bool = False
+    ) -> None:
+        def enqueue(text: str) -> None:
+            if on_loop:
+                self._emit_queue.put_nowait((engine, text))
+            else:
+                self._call_on_loop(self._emit_queue.put_nowait, (engine, text))
+
+        if partial:
+            self._schedule_broadcast({"event": "partial", "text": partial})
+            words = partial.split()
+            common = 0
+            for a, b in zip(self._partial_prev_words, words):
+                if a != b:
+                    break
+                common += 1
+            # Hold back the newest matched word so a word still forming is not emitted half-baked.
+            stable = max(0, common - 1)
+            if stable > self._partial_committed_count:
+                chunk = " ".join(words[self._partial_committed_count : stable])
+                self._partial_committed_count = stable
+                if chunk:
+                    enqueue(chunk)
+            self._partial_prev_words = words
+        for text in finals:
+            final_words = text.split()
+            if self._partial_committed_count > 0:
+                skip = 0
+                for a, b in zip(self._partial_prev_words[: self._partial_committed_count], final_words):
+                    if a.lower() != b.lower():
+                        break
+                    skip += 1
+                remaining = " ".join(final_words[skip:])
+            else:
+                remaining = text
+            self._partial_prev_words = []
+            self._partial_committed_count = 0
+            if remaining:
+                enqueue(remaining)
+
     def _on_audio_chunk(self, pcm: bytes) -> None:
         engine = self._stream_engine
         if not self._streaming_active or engine is None or not pcm:
@@ -264,10 +307,7 @@ class DictationDaemon:
                 self._stream_backlog.append(pcm)
             self._call_on_loop(self._start_stream_recovery, self._stream_generation, str(exc))
             return
-        if partial:
-            self._schedule_broadcast({"event": "partial", "text": partial})
-        for text in finals:
-            self._call_on_loop(self._emit_queue.put_nowait, (engine, text))
+        self._consume_stream_output(engine, partial, finals)
 
     def _call_on_loop(self, callback: Any, *args: Any) -> None:
         loop = self._loop
@@ -530,6 +570,8 @@ class DictationDaemon:
                     break
             await asyncio.to_thread(self._injector.begin)
             self._stream_generation += 1
+            self._partial_prev_words = []
+            self._partial_committed_count = 0
             with self._stream_lock:
                 self._stream_recovering = False
                 self._stream_backlog.clear()
@@ -570,6 +612,8 @@ class DictationDaemon:
                 _append_log(f"START_FALLBACK engine={candidate.id}")
             try:
                 self._capture.start()
+                if hasattr(self._capture, "wait_ready"):
+                    await asyncio.to_thread(self._capture.wait_ready, 1.0)
             except Exception as exc:
                 self._streaming_active = False
                 if self._stream_engine is not None:
@@ -602,8 +646,7 @@ class DictationDaemon:
                     finals = []
                     self.error_message = str(exc)
                     _append_log(f"STOP_ERROR {self.error_message}")
-                for text in finals:
-                    self._emit_queue.put_nowait((engine, text))
+                self._consume_stream_output(engine, "", finals, on_loop=True)
             else:
                 if pcm:
                     self._segment_queue.put_nowait(pcm)

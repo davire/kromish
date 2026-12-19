@@ -93,6 +93,7 @@ public:
 
     Q_INVOKABLE void connectToDaemon();
     Q_INVOKABLE void startDaemon();
+    Q_INVOKABLE void restartDaemon();
     Q_INVOKABLE void toggle();
     Q_INVOKABLE void start();
     Q_INVOKABLE void stop();

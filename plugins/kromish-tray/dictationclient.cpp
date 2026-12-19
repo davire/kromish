@@ -125,6 +125,22 @@ void DictationClient::startDaemon()
     QTimer::singleShot(450, this, &DictationClient::connectToDaemon);
 }
 
+void DictationClient::restartDaemon()
+{
+    if (!m_connected) {
+        startDaemon();
+        return;
+    }
+    sendCommand(QStringLiteral("shutdown"));
+    m_socket->flush();
+    QTimer::singleShot(600, this, [this]() {
+        m_connected = false;
+        if (m_socket->state() != QLocalSocket::UnconnectedState)
+            m_socket->abort();
+        startDaemon();
+    });
+}
+
 void DictationClient::sendCommand(const QString &cmd, const QJsonObject &extra)
 {
     if (!m_connected) {

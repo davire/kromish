@@ -30,7 +30,6 @@ from kromish_dictation.daemon import DictationDaemon
 from kromish_dictation.engines import (
     AsrEngine,
     KyutaiSttEngine,
-    SherpaParakeetEngine,
     SherpaStreamingFrEngine,
     StreamingAsrEngine,
     create_engine_registry,
@@ -139,13 +138,6 @@ class TestAudioRms(unittest.TestCase):
         self.assertEqual(compute_rms(b"\x00\x00" * 160), 0.0)
         loud = struct.pack("<" + "h" * 160, *([16000] * 160))
         self.assertGreater(compute_rms(loud), 0.5)
-
-
-class TestSherpaJsonParsing(unittest.TestCase):
-    def test_extracts_text_field_from_websocket_json(self) -> None:
-        raw = '{"lang": "", "emotion": "", "text": " C\'est un nouveau test de dictée.", "tokens": []}'
-        self.assertEqual(SherpaParakeetEngine._extract_sherpa_text(raw), "C'est un nouveau test de dictée.")
-        self.assertEqual(SherpaParakeetEngine._extract_sherpa_text('{"text": ""}'), "")
 
 
 class TestKyutaiHelpers(unittest.TestCase):
@@ -332,6 +324,26 @@ class TestRecording(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(engine.heard, words)
         self.assertEqual("".join(self.injector.typed), " ".join(words))
         self.assertEqual(daemon.error_message, "")
+
+    async def test_stable_partials_type_words_live_without_duplicates(self) -> None:
+        engine = FakeStreamingEngine()
+        daemon = self.make_daemon(engine)
+        await daemon._start_recording()
+        # Simulate progressive partials where the newest word is held back until stable
+        daemon._consume_stream_output(engine, "Vérifier", [], on_loop=True)
+        await asyncio.sleep(0.01)
+        daemon._consume_stream_output(engine, "Vérifier la", [], on_loop=True)
+        await asyncio.sleep(0.01)
+        daemon._consume_stream_output(engine, "Vérifier la PR", [], on_loop=True)
+        await asyncio.sleep(0.01)
+        daemon._consume_stream_output(engine, "Vérifier la PR et", [], on_loop=True)
+        await asyncio.sleep(0.01)
+        daemon._consume_stream_output(engine, "", ["Vérifier la PR et donne moi"], on_loop=True)
+        await daemon._finish_emitting()
+        self.assertEqual(daemon.last_text, "Vérifier la PR et donne moi")
+        self.assertEqual("".join(self.injector.typed), "Vérifier la PR et donne moi")
+        self.assertGreater(len(self.injector.typed), 1, "words should be emitted incrementally")
+        await daemon._stop_and_transcribe()
 
     async def test_a_stuck_server_is_restarted(self) -> None:
         engine = FakeStreamingEngine(fail_at=2, restarts_that_fail=1)
@@ -658,7 +670,7 @@ class TestDaemonSocket(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(init["event"], "status")
                 self.assertIn("hardware", init)
                 self.assertIn("engines", init)
-                self.assertEqual(len(init["engines"]), 8)
+                self.assertEqual(len(init["engines"]), 3)
 
                 async def rpc(payload: dict) -> dict:
                     writer.write((json.dumps(payload) + "\n").encode("utf-8"))
@@ -673,10 +685,10 @@ class TestDaemonSocket(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(r1["ok"])
                 self.assertEqual(r1["language"], "en")
 
-                r2 = await rpc({"id": 2, "cmd": "set_tier", "tier_mode": "2"})
+                r2 = await rpc({"id": 2, "cmd": "set_tier", "tier_mode": "1"})
                 self.assertTrue(r2["ok"])
-                self.assertEqual(r2["effective_tier"], 2)
-                self.assertEqual(r2["engine"]["id"], "qwen3-asr-1.7b")
+                self.assertEqual(r2["effective_tier"], 1)
+                self.assertEqual(r2["engine"]["id"], "kyutai-stt-1b-en-fr")
 
                 r3 = await rpc({"id": 3, "cmd": "set_auto_inject", "enabled": False})
                 self.assertTrue(r3["ok"])

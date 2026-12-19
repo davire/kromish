@@ -22,21 +22,27 @@ PARAKEET_MODEL_URL = (
 )
 # Checksums are the ones GitHub and Hugging Face publish for these files.
 PARAKEET_MODEL_SHA256 = "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1"
-SHERPA_RUNTIME_BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.15/"
-SHERPA_RUNTIMES = {  # by platform.machine()
+SHERPA_RUNTIME_BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/"
+SHERPA_RUNTIMES = {  # by platform.machine(), checksums published by GitHub
     "x86_64": (
-        "sherpa-onnx-v1.12.15-linux-x64-shared.tar.bz2",
-        "be6a1f660622f98169ce8667773d1cc3e34eec16a0ae63aecf126f571b67e500",
+        "sherpa-onnx-v2.0.4-linux-x64-shared-no-tts.tar.bz2",
+        "cfcec5d93bf52bd3d4653fe766a6cf6018ca2986563a4245617b9353c1eb1327",
     ),
     "aarch64": (
-        "sherpa-onnx-v1.12.15-linux-aarch64-shared-cpu.tar.bz2",
-        "97d61fe8527f94d835d065dbfe9ea1e8a175acb22da89e8f00902e7d60aa459c",
+        "sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu.tar.bz2",
+        "e17a7c8a8871863f7d6ea5521d33b1ac9700dbf5ee131772834fbe17a1eced4e",
     ),
     "riscv64": (
-        "sherpa-onnx-v1.12.15-linux-riscv64-shared.tar.bz2",
-        "006e69a53a9a5301401ca8139da52d650b739b39b0ca9f02d184abfdb9f1c141",
+        "sherpa-onnx-v2.0.4-linux-riscv64-shared.tar.bz2",
+        "f1a739be7f842faedb840bde71ea74c9b6aa66cccaa1dd9389d07326bf405dae",
     ),
 }
+NEMOTRON_DIR_NAME = "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11"
+NEMOTRON_URL = (
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
+    "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11.tar.bz2"
+)
+NEMOTRON_SHA256 = "c6bf5e0df765f9d5b43bc9e0536d4b4b3e7d40bdf5ecf13e45f134c51c05ae3a"
 WHISPER_MODEL_SHA256 = "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
 # No checksum is published for this one: its size at least tells a download cut short.
 ZIPFORMER_FR_SIZE = 398444115
@@ -262,6 +268,31 @@ def install_whisper_model(progress_cb: ProgressCallback) -> None:
     progress_cb(100, "Installed")
 
 
+def install_nemotron(progress_cb: ProgressCallback) -> None:
+    """Download sherpa-onnx v2.0.4 (if missing) and Nemotron-3.5 ASR Streaming 0.6B INT8 (FR/EN/auto)."""
+    mdir = models_dir()
+    os.makedirs(mdir, exist_ok=True)
+    _ensure_sherpa_runtime("sherpa-onnx-online-websocket-server", progress_cb)
+    target_dir = os.path.join(mdir, NEMOTRON_DIR_NAME)
+    required = ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
+    if not all(os.path.exists(os.path.join(target_dir, f)) for f in required):
+        archive = os.path.join(mdir, f"{NEMOTRON_DIR_NAME}.tar.bz2")
+        try:
+            progress_cb(5, "Downloading Nemotron 3.5 Streaming model…")
+            _download_file(
+                NEMOTRON_URL, archive, "Downloading Nemotron 3.5 Streaming", progress_cb, 30, 90, sha256=NEMOTRON_SHA256
+            )
+            progress_cb(92, "Extracting Nemotron 3.5 Streaming model…")
+            _safe_extract_tar(archive, mdir, progress_cb=progress_cb, pct_start=92, pct_end=99)
+        finally:
+            try:
+                if os.path.exists(archive):
+                    os.unlink(archive)
+            except OSError:
+                pass
+    progress_cb(100, "Installed")
+
+
 def install_zipformer_fr(progress_cb: ProgressCallback) -> None:
     """Download the sherpa-onnx programs (if missing) and the streaming French Zipformer model."""
     mdir = models_dir()
@@ -403,16 +434,13 @@ def install_kyutai_stt(progress_cb: ProgressCallback) -> None:
 
 
 def install_engine_by_id(engine_id: str, progress_cb: ProgressCallback) -> None:
-    if engine_id == "parakeet-tdt-0.6b-v3":
-        install_parakeet(progress_cb)
+    if engine_id == "nemotron-3.5-asr-streaming-0.6b":
+        install_nemotron(progress_cb)
         return
     if engine_id == "zipformer-fr-streaming":
         install_zipformer_fr(progress_cb)
         return
     if engine_id == "kyutai-stt-1b-en-fr":
         install_kyutai_stt(progress_cb)
-        return
-    if engine_id == "whisper-large-v3-turbo-q5":
-        install_whisper_model(progress_cb)
         return
     raise RuntimeError(f"Automatic installation is not supported for '{engine_id}'")

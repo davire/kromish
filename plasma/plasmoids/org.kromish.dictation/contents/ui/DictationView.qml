@@ -231,6 +231,49 @@ Item {
             }
 
             Rectangle {
+                id: restartButton
+                visible: viewRoot.dictation.connected
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: Kromish.Theme.hit(32)
+                implicitHeight: Kromish.Theme.hit(32)
+                radius: height / 2
+                color: restartMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+
+                Canvas {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    readonly property color stroke: Kromish.Theme.textSecondary
+                    onStrokeChanged: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d")
+                        ctx.reset()
+                        ctx.strokeStyle = stroke
+                        ctx.lineWidth = 1.5
+                        ctx.lineCap = "round"
+                        ctx.lineJoin = "round"
+                        ctx.beginPath()
+                        ctx.arc(8, 8, 5.2, -Math.PI * 0.2, Math.PI * 1.35)
+                        ctx.stroke()
+                        // arrowhead
+                        ctx.beginPath()
+                        ctx.moveTo(4.0, 2.2)
+                        ctx.lineTo(5.6, 5.2)
+                        ctx.lineTo(2.4, 5.2)
+                        ctx.stroke()
+                    }
+                }
+
+                MouseArea {
+                    id: restartMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: viewRoot.dictation.restartDaemon()
+                }
+            }
+
+            Rectangle {
                 id: configureButton
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: Kromish.Theme.hit(32)

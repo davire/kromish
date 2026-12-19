@@ -137,6 +137,7 @@ class AudioCapture:
         self._proc: subprocess.Popen[bytes] | None = None
         self._thread: threading.Thread | None = None
         self._stop_event = threading.Event()
+        self._ready = threading.Event()
         self._lock = threading.Lock()
         self._chunks: list[bytes] = []  # everything, when nobody asked for sentences
         self.backend = self._detect_backend()
@@ -174,6 +175,7 @@ class AudioCapture:
         self.stop()
         cmd = self._build_cmd()
         self._stop_event.clear()
+        self._ready.clear()
         with self._lock:
             self._chunks = []
             self._segmenter.reset()
@@ -185,15 +187,22 @@ class AudioCapture:
         self._thread = threading.Thread(target=self._reader_loop, daemon=True)
         self._thread.start()
 
+    def wait_ready(self, timeout: float = 1.0) -> bool:
+        """Wait until the microphone delivers its first PCM chunk (or exits)."""
+        return self._ready.wait(timeout=timeout)
+
     def _reader_loop(self) -> None:
         proc = self._proc
         if proc is None or proc.stdout is None:
+            self._ready.set()
             return
         try:
             while not self._stop_event.is_set():
                 data = proc.stdout.read(CHUNK_BYTES)
                 if not data:
                     break
+                if not self._ready.is_set():
+                    self._ready.set()
                 rms = compute_rms(data)
                 if self._on_level is not None:
                     self._on_level(rms)
@@ -211,6 +220,7 @@ class AudioCapture:
             if self._on_error is not None:
                 self._on_error(str(exc))
         finally:
+            self._ready.set()
             if not self._stop_event.is_set() and proc.poll() not in (None, 0):
                 stderr_text = ""
                 if proc.stderr is not None:

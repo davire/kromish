@@ -68,6 +68,7 @@ DEFAULT_REPLACEMENTS: dict[str, str] = {
     "cuda": "CUDA",
     "qml": "QML",
     "vllm": "vLLM",
+    "comit": "commit",
 }
 
 

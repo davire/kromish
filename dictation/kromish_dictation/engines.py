@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import array
+import base64
 import io
 import json
 import os
@@ -241,340 +242,6 @@ class StreamingAsrEngine(AsrEngine):
         if hard:
             self.close()
         self.start_stream()
-
-
-class SherpaParakeetEngine(AsrEngine):
-    """Tier 0: parakeet-tdt-0.6b-v3 INT8 via persistent sherpa-onnx WebSocket server (or CLI fallback)."""
-
-    id = "parakeet-tdt-0.6b-v3"
-    name = "Parakeet TDT 0.6B v3 (INT8)"
-    tier = 0
-    backend = "sherpa-onnx-server"
-    supports_streaming = False  # it transcribes each sentence once it is said
-    supports_prompt = False
-    uses_glossary_map = True
-    description = "Fast CPU INT8 EN/FR model kept warm in memory via native C++ sherpa-onnx server; types at each pause."
-    can_auto_install = True
-    install_size_hint = "~670 MB"
-
-    def __init__(self) -> None:
-        self._proc: subprocess.Popen[bytes] | None = None
-        self._port: int = 0
-        self._lock = threading.Lock()
-
-    @staticmethod
-    def _find_server_bin() -> str | None:
-        return _local_bin("sherpa-onnx-offline-websocket-server")
-
-    @staticmethod
-    def _find_bin() -> str | None:
-        return _local_bin("sherpa-onnx-offline")
-
-    def model_dir(self) -> str:
-        return os.environ.get(
-            "KROMISH_PARAKEET_DIR",
-            os.path.join(_models_dir(), "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"),
-        )
-
-    def _sherpa_env(self) -> dict[str, str]:
-        env = dict(os.environ)
-        local_lib = os.path.join(_data_dir(), "lib")
-        if os.path.isdir(local_lib):
-            prev = env.get("LD_LIBRARY_PATH", "")
-            env["LD_LIBRARY_PATH"] = f"{local_lib}:{prev}" if prev else local_lib
-        return env
-
-    @staticmethod
-    def _pick_free_port() -> int:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            s.bind(("127.0.0.1", 0))
-            return int(s.getsockname()[1])
-
-    def _ensure_server(self) -> tuple[str, int]:
-        with self._lock:
-            if self._proc is not None and self._proc.poll() is None and self._port > 0:
-                return "127.0.0.1", self._port
-            server_bin = self._find_server_bin()
-            if not server_bin:
-                raise RuntimeError("sherpa-onnx-offline-websocket-server not found")
-            mdir = self.model_dir()
-            port = self._pick_free_port()
-            cmd = [
-                server_bin,
-                f"--encoder={os.path.join(mdir, 'encoder.int8.onnx')}",
-                f"--decoder={os.path.join(mdir, 'decoder.int8.onnx')}",
-                f"--joiner={os.path.join(mdir, 'joiner.int8.onnx')}",
-                f"--tokens={os.path.join(mdir, 'tokens.txt')}",
-                "--model-type=nemo_transducer",
-                f"--num-threads={max(1, min(8, physical_core_count() - 1))}",
-                f"--port={port}",
-            ]
-            self._proc = subprocess.Popen(
-                cmd,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                env=self._sherpa_env(),
-            )
-            self._port = port
-
-        # Wait until the TCP port accepts connections (model loads once).
-        deadline = time.monotonic() + 30.0
-        while time.monotonic() < deadline:
-            if self._proc is None or self._proc.poll() is not None:
-                raise RuntimeError("sherpa-onnx-offline-websocket-server exited during startup")
-            try:
-                with socket.create_connection(("127.0.0.1", port), timeout=0.3):
-                    return "127.0.0.1", port
-            except OSError:
-                time.sleep(0.15)
-        self.close()
-        raise RuntimeError("Timed out waiting for sherpa-onnx-offline-websocket-server to load model")
-
-    def prepare(self) -> None:
-        if self._find_server_bin():  # without it, a program is run for each sentence: nothing to load
-            self._ensure_server()
-
-    def close(self) -> None:
-        with self._lock:
-            proc = self._proc
-            self._proc = None
-            self._port = 0
-        if proc is not None and proc.poll() is None:
-            try:
-                proc.terminate()
-                proc.wait(timeout=2.0)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=1.0)
-            except OSError:
-                pass
-        if self._log_file is not None:
-            try:
-                self._log_file.close()
-            except OSError:
-                pass
-            self._log_file = None
-
-    def check_availability(self) -> tuple[bool, str]:
-        if not self._find_server_bin() and not self._find_bin():
-            return False, "Install native sherpa-onnx-offline-websocket-server (or sherpa-onnx-offline)"
-        mdir = self.model_dir()
-        required = ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
-        missing = [f for f in required if not os.path.exists(os.path.join(mdir, f))]
-        if missing:
-            return False, f"Missing model files in {mdir}: {', '.join(missing)}"
-        return True, ""
-
-    @staticmethod
-    def _pcm16_to_sherpa_packet(pcm16_bytes: bytes, sample_rate: int = 16000) -> bytes:
-        samples_i16 = array.array("h")
-        samples_i16.frombytes(pcm16_bytes[: (len(pcm16_bytes) // 2) * 2])
-        samples_f32 = array.array("f", (s / 32768.0 for s in samples_i16))
-        f32_bytes = samples_f32.tobytes()
-        return struct.pack("<ii", sample_rate, len(f32_bytes)) + f32_bytes
-
-    @staticmethod
-    def _extract_sherpa_text(raw: str) -> str:
-        text = raw.strip()
-        if not text:
-            return ""
-        if text.startswith("{"):
-            try:
-                data = json.loads(text)
-                if isinstance(data, dict) and "text" in data:
-                    return str(data["text"]).strip()
-            except ValueError:
-                pass
-            m = re.search(r'"text"\s*:\s*"((?:\\.|[^"\\])*)"', text)
-            if m:
-                try:
-                    return str(json.loads(f'"{m.group(1)}"')).strip()
-                except ValueError:
-                    return m.group(1).strip()
-        return text
-
-    def transcribe(self, pcm16_bytes: bytes, language: str = "auto", prompt: str = "") -> str:
-        available, hint = self.check_availability()
-        if not available:
-            raise RuntimeError(hint)
-
-        if self._find_server_bin():
-            host, port = self._ensure_server()
-            packet = self._pcm16_to_sherpa_packet(pcm16_bytes, 16000)
-            raw = ws_round_trip(host, port, packet, timeout=60.0)
-            return self._extract_sherpa_text(raw)
-
-        binary = self._find_bin()
-        assert binary is not None
-        mdir = self.model_dir()
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
-            wav_path = tf.name
-        try:
-            _write_wav(wav_path, pcm16_bytes)
-            cmd = [
-                binary,
-                f"--encoder={os.path.join(mdir, 'encoder.int8.onnx')}",
-                f"--decoder={os.path.join(mdir, 'decoder.int8.onnx')}",
-                f"--joiner={os.path.join(mdir, 'joiner.int8.onnx')}",
-                f"--tokens={os.path.join(mdir, 'tokens.txt')}",
-                "--model-type=nemo_transducer",
-                f"--num-threads={max(1, min(8, physical_core_count() - 1))}",
-                wav_path,
-            ]
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120.0, env=self._sherpa_env(), check=False)
-            if proc.returncode != 0:
-                raise RuntimeError((proc.stderr or proc.stdout).strip() or "sherpa-onnx-offline failed")
-            combined = (proc.stdout or "") + "\n" + (proc.stderr or "")
-            m = re.search(r'"text"\s*:\s*"((?:\\.|[^"\\])*)"', combined)
-            if m:
-                return json.loads(f'"{m.group(1)}"').strip()
-            lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip() and not ln.strip().startswith("{")]
-            return lines[-1] if lines else ""
-        finally:
-            try:
-                os.unlink(wav_path)
-            except OSError:
-                pass
-
-
-class WhisperCppEngine(AsrEngine):
-    """Tier 0: whisper-large-v3-turbo Q5 via native whisper.cpp (whisper-cli or whisper-server)."""
-
-    id = "whisper-large-v3-turbo-q5"
-    name = "Whisper Large v3 Turbo (Q5)"
-    tier = 0
-    backend = "whisper.cpp"
-    supports_streaming = False
-    supports_prompt = True
-    uses_glossary_map = True
-    description = "Native C++/GGML model with Frenglish --prompt (whisper-cli or KROMISH_WHISPER_URL)."
-
-    @staticmethod
-    def _find_bin() -> str | None:
-        return shutil.which("whisper-cli") or shutil.which("whisper-cpp")
-
-    @staticmethod
-    def _server_url() -> str:
-        return os.environ.get("KROMISH_WHISPER_URL", "").strip()
-
-    def model_path(self) -> str:
-        return os.environ.get(
-            "KROMISH_WHISPER_MODEL",
-            os.path.join(_models_dir(), "ggml-large-v3-turbo-q5_0.bin"),
-        )
-
-    def check_availability(self) -> tuple[bool, str]:
-        if self._server_url():
-            return True, ""
-        if not self._find_bin():
-            return (
-                False,
-                "Install whisper.cpp (whisper-cli) or set KROMISH_WHISPER_URL to a running whisper-server",
-            )
-        mpath = self.model_path()
-        if not os.path.exists(mpath):
-            return False, f"Missing model file: {mpath}"
-        return True, ""
-
-    def status(self) -> EngineStatus:
-        st = super().status()
-        if self._find_bin() and not os.path.exists(self.model_path()):
-            st.can_auto_install = True
-            st.install_size_hint = "~574 MB"
-        return st
-
-    def transcribe(self, pcm16_bytes: bytes, language: str = "auto", prompt: str = "") -> str:
-        server_url = self._server_url()
-        if server_url:
-            wav_bytes = _pcm_to_wav_bytes(pcm16_bytes)
-            fields = {"response_format": "json"}
-            if language in ("fr", "en"):
-                fields["language"] = language
-            if prompt:
-                fields["prompt"] = prompt
-            data = _post_multipart_audio(server_url, wav_bytes, fields)
-            return str(data.get("text", "")).strip()
-
-        available, hint = self.check_availability()
-        if not available:
-            raise RuntimeError(hint)
-        binary = self._find_bin()
-        assert binary is not None
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
-            wav_path = tf.name
-        try:
-            _write_wav(wav_path, pcm16_bytes)
-            cmd = [
-                binary,
-                "-m",
-                self.model_path(),
-                "-f",
-                wav_path,
-                "-nt",
-                "-np",
-                "-t",
-                str(max(1, min(8, physical_core_count() - 1))),
-            ]
-            if language in ("fr", "en"):
-                cmd.extend(["-l", language])
-            if prompt:
-                cmd.extend(["--prompt", prompt])
-            env = dict(os.environ)
-            local_lib = os.path.join(_data_dir(), "lib")
-            if os.path.isdir(local_lib):
-                prev = env.get("LD_LIBRARY_PATH", "")
-                env["LD_LIBRARY_PATH"] = f"{local_lib}:{prev}" if prev else local_lib
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120.0, env=env, check=False)
-            if proc.returncode != 0:
-                raise RuntimeError((proc.stderr or proc.stdout).strip() or "whisper-cli failed")
-            return proc.stdout.strip()
-        finally:
-            try:
-                os.unlink(wav_path)
-            except OSError:
-                pass
-
-
-class Qwen3AsrEngine(AsrEngine):
-    """Tier 1 (0.6B) and Tier 2 (1.7B) Qwen3-ASR via local HTTP server."""
-
-    backend = "local-server"
-    supports_streaming = False
-    supports_prompt = True
-    uses_glossary_map = True
-
-    def __init__(self, model_size: str, tier: int, description: str) -> None:
-        self.model_size = model_size
-        self.id = f"qwen3-asr-{model_size.lower()}"
-        self.name = f"Qwen3-ASR-{model_size}"
-        self.tier = tier
-        self.description = description
-        self.hf_repo = f"Qwen/Qwen3-ASR-{model_size}"
-
-    @staticmethod
-    def _server_url() -> str:
-        return os.environ.get("KROMISH_QWEN_URL", "").strip()
-
-    def check_availability(self) -> tuple[bool, str]:
-        if not self._server_url():
-            return (
-                False,
-                f"Point KROMISH_QWEN_URL to a local OpenAI-compatible server serving {self.hf_repo}",
-            )
-        return True, ""
-
-    def transcribe(self, pcm16_bytes: bytes, language: str = "auto", prompt: str = "") -> str:
-        url = self._server_url()
-        if not url:
-            raise RuntimeError(self.check_availability()[1])
-        wav_bytes = _pcm_to_wav_bytes(pcm16_bytes)
-        fields = {"model": self.hf_repo, "response_format": "json"}
-        if language in ("fr", "en"):
-            fields["language"] = language
-        if prompt:
-            fields["prompt"] = prompt
-        data = _post_multipart_audio(url, wav_bytes, fields)
-        return str(data.get("text", "")).strip()
 
 
 class KyutaiSttEngine(StreamingAsrEngine):
@@ -836,76 +503,6 @@ class KyutaiSttEngine(StreamingAsrEngine):
             self.drop_stream()
 
 
-class VoxtralRealtimeEngine(AsrEngine):
-    """Tier 3: Voxtral-Mini-4B-Realtime via external local vLLM endpoint."""
-
-    id = "voxtral-mini-4b-realtime"
-    name = "Voxtral Mini 4B Realtime"
-    tier = 3
-    backend = "vllm-server"
-    supports_streaming = False  # the model can stream, this client sends it whole sentences
-    supports_prompt = True
-    uses_glossary_map = True
-    description = "High-accuracy multilingual model via KROMISH_VLLM_URL; types at each pause."
-
-    @staticmethod
-    def _server_url() -> str:
-        return os.environ.get("KROMISH_VLLM_URL", "").strip()
-
-    def check_availability(self) -> tuple[bool, str]:
-        if not self._server_url():
-            return False, "Set KROMISH_VLLM_URL to a local vLLM server serving Voxtral-Mini-4B-Realtime"
-        return True, ""
-
-    def transcribe(self, pcm16_bytes: bytes, language: str = "auto", prompt: str = "") -> str:
-        url = self._server_url()
-        if not url:
-            raise RuntimeError(self.check_availability()[1])
-        wav_bytes = _pcm_to_wav_bytes(pcm16_bytes)
-        fields = {"model": "mistralai/Voxtral-Mini-4B-Realtime", "response_format": "json"}
-        if language in ("fr", "en"):
-            fields["language"] = language
-        if prompt:
-            fields["prompt"] = prompt
-        data = _post_multipart_audio(url, wav_bytes, fields)
-        return str(data.get("text", "")).strip()
-
-
-class Qwen3VllmEngine(AsrEngine):
-    """Tier 3: Qwen3-ASR-1.7B via external local vLLM endpoint."""
-
-    id = "qwen3-asr-1.7b-vllm"
-    name = "Qwen3-ASR-1.7B (vLLM)"
-    tier = 3
-    backend = "vllm-server"
-    supports_streaming = False
-    supports_prompt = True
-    uses_glossary_map = True
-    description = "Local vLLM endpoint serving Qwen/Qwen3-ASR-1.7B; types at each pause."
-
-    @staticmethod
-    def _server_url() -> str:
-        return os.environ.get("KROMISH_VLLM_URL", "").strip()
-
-    def check_availability(self) -> tuple[bool, str]:
-        if not self._server_url():
-            return False, "Set KROMISH_VLLM_URL to a local vLLM server serving Qwen/Qwen3-ASR-1.7B"
-        return True, ""
-
-    def transcribe(self, pcm16_bytes: bytes, language: str = "auto", prompt: str = "") -> str:
-        url = self._server_url()
-        if not url:
-            raise RuntimeError(self.check_availability()[1])
-        wav_bytes = _pcm_to_wav_bytes(pcm16_bytes)
-        fields = {"model": "Qwen/Qwen3-ASR-1.7B", "response_format": "json"}
-        if language in ("fr", "en"):
-            fields["language"] = language
-        if prompt:
-            fields["prompt"] = prompt
-        data = _post_multipart_audio(url, wav_bytes, fields)
-        return str(data.get("text", "")).strip()
-
-
 class SherpaStreamingFrEngine(StreamingAsrEngine):
     """Tier 0: True streaming French Zipformer INT8 via sherpa-onnx-online-websocket-server."""
 
@@ -953,17 +550,27 @@ class SherpaStreamingFrEngine(StreamingAsrEngine):
             s.bind(("127.0.0.1", 0))
             return int(s.getsockname()[1])
 
-    def check_availability(self) -> tuple[bool, str]:
-        if not self._find_server_bin():
-            return False, "Missing sherpa-onnx-online-websocket-server binary in bin/"
-        mdir = self.model_dir()
-        required = (
+    def _model_files(self) -> tuple[str, str, str, str]:
+        return (
             "encoder-epoch-29-avg-9-with-averaged-model.int8.onnx",
             "decoder-epoch-29-avg-9-with-averaged-model.int8.onnx",
             "joiner-epoch-29-avg-9-with-averaged-model.int8.onnx",
             "tokens.txt",
         )
-        missing = [f for f in required if not os.path.exists(os.path.join(mdir, f))]
+
+    def _normalize_text(self, text: str) -> str:
+        # sherpa-onnx streaming French Zipformer emits ALL CAPS without punctuation.
+        if text.isupper() and len(text) > 1:
+            text = text.lower()
+            if not self._last_emitted:
+                text = text[0].upper() + text[1:]
+        return text
+
+    def check_availability(self) -> tuple[bool, str]:
+        if not self._find_server_bin():
+            return False, "Missing sherpa-onnx-online-websocket-server binary in bin/"
+        mdir = self.model_dir()
+        missing = [f for f in self._model_files() if not os.path.exists(os.path.join(mdir, f))]
         if missing:
             return False, f"Missing streaming model files in {mdir}"
         return True, ""
@@ -976,13 +583,14 @@ class SherpaStreamingFrEngine(StreamingAsrEngine):
             if not server_bin:
                 raise RuntimeError("sherpa-onnx-online-websocket-server not found")
             mdir = self.model_dir()
+            encoder, decoder, joiner, tokens = self._model_files()
             port = self._pick_free_port()
             cmd = [
                 server_bin,
-                f"--encoder={os.path.join(mdir, 'encoder-epoch-29-avg-9-with-averaged-model.int8.onnx')}",
-                f"--decoder={os.path.join(mdir, 'decoder-epoch-29-avg-9-with-averaged-model.int8.onnx')}",
-                f"--joiner={os.path.join(mdir, 'joiner-epoch-29-avg-9-with-averaged-model.int8.onnx')}",
-                f"--tokens={os.path.join(mdir, 'tokens.txt')}",
+                f"--encoder={os.path.join(mdir, encoder)}",
+                f"--decoder={os.path.join(mdir, decoder)}",
+                f"--joiner={os.path.join(mdir, joiner)}",
+                f"--tokens={os.path.join(mdir, tokens)}",
                 f"--num-threads={max(1, min(4, physical_core_count() - 1))}",
                 f"--port={port}",
                 # A sentence is final, and typed, after this long a pause (1.2 s by default).
@@ -1036,11 +644,7 @@ class SherpaStreamingFrEngine(StreamingAsrEngine):
                 text = raw.strip()
             if not text:
                 continue
-            # sherpa-onnx streaming French Zipformer emits ALL CAPS without punctuation.
-            if text.isupper() and len(text) > 1:
-                text = text.lower()
-                if not self._last_emitted:
-                    text = text[0].upper() + text[1:]
+            text = self._normalize_text(text)
             partial = text
             if is_final:
                 finals.append(text)
@@ -1096,24 +700,40 @@ class SherpaStreamingFrEngine(StreamingAsrEngine):
             self._log_file = None
 
 
+class SherpaNemotronEngine(SherpaStreamingFrEngine):
+    """Tier 0: Nemotron-3.5 ASR Streaming 0.6B INT8 (FR/EN/auto) via sherpa-onnx-online-websocket-server."""
+
+    id = "nemotron-3.5-asr-streaming-0.6b"
+    name = "Nemotron 3.5 Streaming (0.6B)"
+    tier = 0
+    backend = "sherpa-onnx-online-server"
+    supports_streaming = True
+    supports_prompt = False
+    uses_glossary_map = True
+    description = "2026 multilingual cache-aware streaming model (FR/EN/auto, cased & punctuated) via sherpa-onnx v2."
+    can_auto_install = True
+    install_size_hint = "~453 MB"
+    languages = ("fr", "en")
+
+    def model_dir(self) -> str:
+        return os.environ.get(
+            "KROMISH_NEMOTRON_DIR",
+            os.path.join(_models_dir(), "sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11"),
+        )
+
+    def _model_files(self) -> tuple[str, str, str, str]:
+        return ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
+
+    def _normalize_text(self, text: str) -> str:
+        # Nemotron emits properly cased and punctuated text natively.
+        return text
+
+
 def create_engine_registry() -> list[AsrEngine]:
     return [
+        SherpaNemotronEngine(),
         SherpaStreamingFrEngine(),
-        SherpaParakeetEngine(),
-        WhisperCppEngine(),
-        Qwen3AsrEngine(
-            "0.6B",
-            tier=1,
-            description="Best Frenglish code-switching with contextual prompting for 2–6 GB VRAM.",
-        ),
         KyutaiSttEngine(),
-        Qwen3AsrEngine(
-            "1.7B",
-            tier=2,
-            description="Higher-accuracy EN/FR technical dictation for 6–12 GB VRAM.",
-        ),
-        VoxtralRealtimeEngine(),
-        Qwen3VllmEngine(),
     ]
 
 
