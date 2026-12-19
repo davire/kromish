@@ -8,6 +8,10 @@
 set -euo pipefail
 export LC_ALL=C.UTF-8 # xgettext garbles non-ASCII texts otherwise
 
+for tool in xgettext msgmerge msgattrib; do
+    command -v "$tool" >/dev/null 2>&1 || { echo "Missing tool: $tool (install gettext)"; exit 1; }
+done
+
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHECK="${1:-}"
 WORK="$(mktemp -d)"

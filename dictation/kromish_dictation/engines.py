@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import array
+import io
 import json
 import os
 import re
@@ -24,6 +25,7 @@ import uuid
 import wave
 from typing import Any
 
+from .hardware import physical_core_count
 from .installer import kyutai_config_path, write_kyutai_config
 from .msgpack_min import pack_audio_message, pack_marker_message, unpack_message
 from .ws_client import OnlineWsSession, ws_round_trip
@@ -118,17 +120,13 @@ def _post_multipart_audio(
 
 
 def _pcm_to_wav_bytes(pcm16_bytes: bytes, sample_rate: int = 16000) -> bytes:
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tf:
-        wav_path = tf.name
-    try:
-        _write_wav(wav_path, pcm16_bytes, sample_rate=sample_rate)
-        with open(wav_path, "rb") as f:
-            return f.read()
-    finally:
-        try:
-            os.unlink(wav_path)
-        except OSError:
-            pass
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(pcm16_bytes)
+    return buf.getvalue()
 
 
 @dataclass
@@ -308,7 +306,7 @@ class SherpaParakeetEngine(AsrEngine):
                 f"--joiner={os.path.join(mdir, 'joiner.int8.onnx')}",
                 f"--tokens={os.path.join(mdir, 'tokens.txt')}",
                 "--model-type=nemo_transducer",
-                f"--num-threads={min(8, os.cpu_count() or 4)}",
+                f"--num-threads={max(1, min(8, physical_core_count() - 1))}",
                 f"--port={port}",
             ]
             self._proc = subprocess.Popen(
@@ -420,7 +418,7 @@ class SherpaParakeetEngine(AsrEngine):
                 f"--joiner={os.path.join(mdir, 'joiner.int8.onnx')}",
                 f"--tokens={os.path.join(mdir, 'tokens.txt')}",
                 "--model-type=nemo_transducer",
-                f"--num-threads={min(8, os.cpu_count() or 4)}",
+                f"--num-threads={max(1, min(8, physical_core_count() - 1))}",
                 wav_path,
             ]
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120.0, env=self._sherpa_env(), check=False)
@@ -515,7 +513,7 @@ class WhisperCppEngine(AsrEngine):
                 "-nt",
                 "-np",
                 "-t",
-                str(min(8, os.cpu_count() or 4)),
+                str(max(1, min(8, physical_core_count() - 1))),
             ]
             if language in ("fr", "en"):
                 cmd.extend(["-l", language])
@@ -985,7 +983,7 @@ class SherpaStreamingFrEngine(StreamingAsrEngine):
                 f"--decoder={os.path.join(mdir, 'decoder-epoch-29-avg-9-with-averaged-model.int8.onnx')}",
                 f"--joiner={os.path.join(mdir, 'joiner-epoch-29-avg-9-with-averaged-model.int8.onnx')}",
                 f"--tokens={os.path.join(mdir, 'tokens.txt')}",
-                f"--num-threads={min(6, os.cpu_count() or 4)}",
+                f"--num-threads={max(1, min(4, physical_core_count() - 1))}",
                 f"--port={port}",
                 # A sentence is final, and typed, after this long a pause (1.2 s by default).
                 "--rule2-min-trailing-silence=0.6",

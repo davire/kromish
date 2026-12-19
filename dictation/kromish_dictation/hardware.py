@@ -3,11 +3,27 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import glob
 import os
 import re
 import shutil
 import subprocess
 from typing import Any
+
+
+def physical_core_count() -> int:
+    """Count physical CPU cores (excluding SMT/hyperthreads), falling back to logical count."""
+    cores: set[tuple[str, str]] = set()
+    for cpu_dir in glob.glob("/sys/devices/system/cpu/cpu[0-9]*"):
+        try:
+            with open(os.path.join(cpu_dir, "topology", "physical_package_id"), "r", encoding="utf-8") as f:
+                pkg = f.read().strip()
+            with open(os.path.join(cpu_dir, "topology", "core_id"), "r", encoding="utf-8") as f:
+                cid = f.read().strip()
+            cores.add((pkg, cid))
+        except OSError:
+            continue
+    return len(cores) if cores else (os.cpu_count() or 4)
 
 
 @dataclass(frozen=True)

@@ -41,6 +41,7 @@ class SpeechSegmenter:
 
     PRE_ROLL_CHUNKS = 3  # 300 ms kept before the voice is heard
     CUT_SEARCH_CHUNKS = 20  # a too long sentence is cut somewhere in its last 2 s
+    KEEP_TRAILING_SILENCE_CHUNKS = 2  # keep ~200 ms of trailing pause for offline ASR
 
     def __init__(
         self,
@@ -84,6 +85,9 @@ class SpeechSegmenter:
         self._trailing_silence = 0 if is_speech else self._trailing_silence + 1
 
         if self._trailing_silence >= self._silence_chunks and len(self._chunks) >= self._min_chunks:
+            trim = max(0, self._trailing_silence - self.KEEP_TRAILING_SILENCE_CHUNKS)
+            if trim > 0 and len(self._chunks) > trim:
+                self._chunks = self._chunks[:-trim]
             return self.flush()
         if len(self._chunks) >= self._max_chunks:
             # Cut after the quietest of the last chunks; what follows starts the next sentence.

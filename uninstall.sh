@@ -43,9 +43,16 @@ done
 for scheme in "${COLOR_SCHEMES[@]}"; do rm -f "$DATA/color-schemes/$scheme.colors"; done
 for package in "${LOOK_AND_FEELS[@]}"; do rm -rf "$DATA/plasma/look-and-feel/$package"; done
 systemctl --user disable --now kromish-dictation.service ydotoold.service 2>/dev/null || true
+# A daemon started directly by the widget is not managed by systemd: ask it to exit over its socket.
+dictation_sock="${XDG_RUNTIME_DIR:-}/kromish-dictation.sock"
+[ -n "${XDG_RUNTIME_DIR:-}" ] || dictation_sock="/tmp/kromish-dictation-$(id -u).sock"
+if [ -S "$dictation_sock" ] && command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import socket, sys; s = socket.socket(socket.AF_UNIX); s.settimeout(1.0); s.connect(sys.argv[1]); s.sendall(b"{\"cmd\":\"shutdown\"}\n"); s.close()' "$dictation_sock" 2>/dev/null || true
+fi
 rm -rf "$DATA/icons/$ICON_THEME" "$QML_DIR/org/kromish" "$DATA/kromish/dictation"
 rmdir "$DATA/kromish" 2>/dev/null || true # left empty by the line above, unless something else lives there
 rm -f "$CONFIG/systemd/user/kromish-dictation.service" "$CONFIG/systemd/user/ydotoold.service"
+systemctl --user daemon-reload 2>/dev/null || true
 rm -f "$DATA"/locale/*/LC_MESSAGES/plasma_applet_org.kromish.*.mo
 rm -f "$AUTOSTART_FILE" "$ENVIRONMENT_FILE" "$OLD_ENVIRONMENT_FILE"
 

@@ -184,6 +184,11 @@ PlasmoidItem {
             dictation: dictation
             shown: root.expanded
             onCloseRequested: root.expanded = false
+            onConfigureRequested: {
+                root.expanded = false
+                var action = Plasmoid.internalAction("configure")
+                if (action) action.trigger()
+            }
         }
     }
 }

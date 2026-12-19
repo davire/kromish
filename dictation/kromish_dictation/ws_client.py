@@ -24,6 +24,16 @@ def _recv_exact(sock: socket.socket, n: int) -> bytes:
     return bytes(chunks)
 
 
+def _xor_mask(data: bytes, mask_key: bytes) -> bytes:
+    """XOR bytes with a 4-byte repeating mask using integer arithmetic (stdlib, fast)."""
+    length = len(data)
+    if length == 0:
+        return b""
+    repeated = (mask_key * ((length + 3) // 4))[:length]
+    val = int.from_bytes(data, "big") ^ int.from_bytes(repeated, "big")
+    return val.to_bytes(length, "big")
+
+
 def _send_frame(sock: socket.socket, opcode: int, payload: bytes) -> None:
     mask_key = os.urandom(4)
     header = bytearray([0x80 | (opcode & 0x0F)])
@@ -37,7 +47,7 @@ def _send_frame(sock: socket.socket, opcode: int, payload: bytes) -> None:
         header.append(0x80 | 127)
         header.extend(struct.pack("!Q", length))
     header.extend(mask_key)
-    masked = bytes(b ^ mask_key[i & 3] for i, b in enumerate(payload))
+    masked = _xor_mask(payload, mask_key)
     sock.sendall(bytes(header) + masked)
 
 
@@ -53,7 +63,7 @@ def _recv_frame(sock: socket.socket) -> tuple[int, bytes]:
     mask_key = _recv_exact(sock, 4) if masked else b""
     data = _recv_exact(sock, length) if length > 0 else b""
     if masked:
-        data = bytes(b ^ mask_key[i & 3] for i, b in enumerate(data))
+        data = _xor_mask(data, mask_key)
     return opcode, data
 
 

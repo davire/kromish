@@ -13,6 +13,7 @@ Item {
     required property Kromish.DictationClient dictation
     property bool shown: false
     signal closeRequested()
+    signal configureRequested()
 
     readonly property bool isStarting: dictation.daemonState === "starting"
     readonly property bool isRecording: dictation.daemonState === "recording"
@@ -200,28 +201,80 @@ Item {
         spacing: 10
 
         // Title, and in one line where the dictation stands
-        ColumnLayout {
+        RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 4
-            spacing: 1
+            spacing: 8
 
-            Text {
-                text: i18n("Dictation")
-                textFormat: Text.PlainText
-                font.pixelSize: 16
-                font.weight: Font.DemiBold
-                color: Kromish.Theme.text
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+
+                Text {
+                    text: i18n("Dictation")
+                    textFormat: Text.PlainText
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                    color: Kromish.Theme.text
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: viewRoot.statusLine
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    font.pixelSize: 12
+                    color: viewRoot.isRecording
+                           ? Kromish.Theme.danger
+                           : (viewRoot.dictation.connected && !viewRoot.isReady ? Kromish.Theme.attention : Kromish.Theme.textMuted)
+                }
             }
 
-            Text {
-                Layout.fillWidth: true
-                text: viewRoot.statusLine
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                font.pixelSize: 12
-                color: viewRoot.isRecording
-                       ? Kromish.Theme.danger
-                       : (viewRoot.dictation.connected && !viewRoot.isReady ? Kromish.Theme.attention : Kromish.Theme.textMuted)
+            Rectangle {
+                id: configureButton
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: Kromish.Theme.hit(32)
+                implicitHeight: Kromish.Theme.hit(32)
+                radius: height / 2
+                color: configureMouse.containsMouse ? Kromish.Theme.controlHover : "transparent"
+
+                Canvas {
+                    anchors.centerIn: parent
+                    width: 16
+                    height: 16
+                    readonly property color stroke: Kromish.Theme.textSecondary
+                    onStrokeChanged: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d")
+                        ctx.reset()
+                        ctx.strokeStyle = stroke
+                        ctx.lineWidth = 1.5
+                        ctx.lineCap = "round"
+                        ctx.lineJoin = "round"
+                        var cx = 8, cy = 8
+                        ctx.beginPath()
+                        ctx.arc(cx, cy, 3.0, 0, Math.PI * 2)
+                        ctx.stroke()
+                        ctx.beginPath()
+                        ctx.arc(cx, cy, 5.2, 0, Math.PI * 2)
+                        ctx.stroke()
+                        for (var i = 0; i < 6; i++) {
+                            var a = i * Math.PI / 3
+                            ctx.beginPath()
+                            ctx.moveTo(cx + Math.cos(a) * 5.2, cy + Math.sin(a) * 5.2)
+                            ctx.lineTo(cx + Math.cos(a) * 7.0, cy + Math.sin(a) * 7.0)
+                            ctx.stroke()
+                        }
+                    }
+                }
+
+                MouseArea {
+                    id: configureMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: viewRoot.configureRequested()
+                }
             }
         }
 

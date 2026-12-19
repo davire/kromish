@@ -102,10 +102,11 @@ class DictationDaemon:
         self._load_settings()
         self._recording_engine: AsrEngine | None = None
         self._idle_task: asyncio.Task[None] | None = None
+        default_idle = 180.0 if 0 < self.hardware.ram_mb <= 8192 else DEFAULT_IDLE_UNLOAD_S
         try:
-            self.idle_unload_s = float(os.environ.get("KROMISH_DICTATION_IDLE_S", DEFAULT_IDLE_UNLOAD_S))
+            self.idle_unload_s = float(os.environ.get("KROMISH_DICTATION_IDLE_S", default_idle))
         except ValueError:
-            self.idle_unload_s = DEFAULT_IDLE_UNLOAD_S
+            self.idle_unload_s = default_idle
         self.state: str = "idle"  # "idle", "recording", "transcribing", "error"
         self.error_message: str = ""
         self.last_raw: str = ""
@@ -571,6 +572,9 @@ class DictationDaemon:
                 self._capture.start()
             except Exception as exc:
                 self._streaming_active = False
+                if self._stream_engine is not None:
+                    self._stream_engine.drop_stream()
+                await asyncio.to_thread(self._injector.end)
                 self.state = "error"
                 self.error_message = str(exc)
                 await self.broadcast({"event": "state", "state": self.state, "error": self.error_message})

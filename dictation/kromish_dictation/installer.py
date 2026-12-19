@@ -94,7 +94,10 @@ def _safe_extract_tar(
             if progress_cb is not None and not member.isdir():
                 pct = min(pct_end, pct_start + (idx % max(1, pct_end - pct_start + 1)))
                 progress_cb(pct, f"Extracting {os.path.basename(member.name)}…")
-            tf.extract(member, dest_real)
+            if hasattr(tarfile, "data_filter"):
+                tf.extract(member, dest_real, filter="data")
+            else:
+                tf.extract(member, dest_real)
 
 
 def _download_file(
@@ -293,7 +296,7 @@ def kyutai_config_path() -> str:
     return os.path.join(base_data_dir(), "config-stt-en_fr-hf.toml")
 
 
-def write_kyutai_config(port: int = 8089) -> str:
+def write_kyutai_config() -> str:
     os.makedirs(base_data_dir(), exist_ok=True)
     path = kyutai_config_path()
     content = f"""static_dir = "{base_data_dir()}"

@@ -55,8 +55,11 @@ void DictationShortcut::claim()
         if (reply.isError()) return;
         QList<int> keys = reply.value();
         keys.removeAll(preferredKey());
-        accel(QStringLiteral("setForeignShortcut"), {holderId, QVariant::fromValue(keys)});
-        give();
+        auto *setWatcher = new QDBusPendingCallWatcher(accel(QStringLiteral("setForeignShortcut"), {holderId, QVariant::fromValue(keys)}), this);
+        connect(setWatcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *sw) {
+            sw->deleteLater();
+            give();
+        });
     });
 }
 
@@ -66,6 +69,9 @@ void DictationShortcut::give()
     constexpr uint setPresent = 2;
     constexpr uint noAutoloading = 4;
     const QList<int> keys{preferredKey(), fallbackKey()};
-    accel(QStringLiteral("setShortcut"), {actionId(), QVariant::fromValue(keys), setPresent | noAutoloading});
-    refresh();
+    auto *watcher = new QDBusPendingCallWatcher(accel(QStringLiteral("setShortcut"), {actionId(), QVariant::fromValue(keys), setPresent | noAutoloading}), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+        w->deleteLater();
+        refresh();
+    });
 }
