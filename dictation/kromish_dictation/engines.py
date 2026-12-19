@@ -25,7 +25,7 @@ import wave
 from typing import Any
 
 from .installer import kyutai_config_path, write_kyutai_config
-from .msgpack_min import pack_audio_message, unpack_message
+from .msgpack_min import pack_audio_message, pack_marker_message, unpack_message
 from .ws_client import OnlineWsSession, ws_round_trip
 
 
@@ -187,6 +187,32 @@ class AsrEngine:
 
     def close(self) -> None:
         """Release any persistent background server process."""
+
+
+class StreamingAsrEngine(AsrEngine):
+    """An engine fed while the user speaks, which returns words as they come."""
+
+    def start_stream(self) -> None:
+        raise NotImplementedError
+
+    def push_pcm16(self, pcm16_bytes: bytes) -> tuple[str, list[str]]:
+        """Send 16 kHz audio; return (text still changing, texts that are final)."""
+        raise NotImplementedError
+
+    def stop_stream(self) -> tuple[str, list[str]]:
+        """End the stream and return what the engine had not said yet."""
+        raise NotImplementedError
+
+    def drop_stream(self) -> None:
+        """Forget the stream without waiting for anything: its connection is lost."""
+        raise NotImplementedError
+
+    def restart_stream(self, hard: bool = False) -> None:
+        """Open a new stream after a failure. ``hard`` also stops the engine's server: it may be stuck."""
+        self.drop_stream()
+        if hard:
+            self.close()
+        self.start_stream()
 
 
 class SherpaParakeetEngine(AsrEngine):
@@ -519,7 +545,7 @@ class Qwen3AsrEngine(AsrEngine):
         return str(data.get("text", "")).strip()
 
 
-class KyutaiSttEngine(AsrEngine):
+class KyutaiSttEngine(StreamingAsrEngine):
     """Tier 1: kyutai/stt-1b-en_fr via Rust moshi-server (candle + CUDA)."""
 
     id = "kyutai-stt-1b-en-fr"
@@ -662,7 +688,7 @@ class KyutaiSttEngine(AsrEngine):
 
     def start_stream(self) -> None:
         host, port = self._ensure_server()
-        self.stop_stream()
+        self.drop_stream()
         self._session = OnlineWsSession(
             host,
             port,
@@ -671,16 +697,27 @@ class KyutaiSttEngine(AsrEngine):
             timeout=15.0,
         )
 
+    def drop_stream(self) -> None:
+        sess = self._session
+        self._session = None
+        if sess is not None:
+            sess.close()
+
+    @staticmethod
+    def _message(data: bytes) -> dict[str, Any]:
+        try:
+            msg = unpack_message(data)
+        except (ValueError, IndexError, struct.error):
+            return {}
+        return msg if isinstance(msg, dict) else {}
+
     def _parse_frames(self, frames: list[tuple[int, bytes]]) -> tuple[str, list[str]]:
         words: list[str] = []
         for opcode, data in frames:
             if opcode != 2:
                 continue
-            try:
-                msg = unpack_message(data)
-            except (ValueError, IndexError, struct.error):
-                continue
-            if isinstance(msg, dict) and msg.get("type") == "Word":
+            msg = self._message(data)
+            if msg.get("type") == "Word":
                 w = str(msg.get("text", "")).strip()
                 if w:
                     words.append(w)
@@ -702,9 +739,26 @@ class KyutaiSttEngine(AsrEngine):
         self._session = None
         if sess is None:
             return "", []
-        frames = sess.poll_frames(wait_s=0.6)
+        # The model answers some 500 ms late. A marker comes back once everything before it is
+        # transcribed, provided audio keeps coming: silence pushes the last words out.
+        # (moshi-server, batched_asr.rs: the marker waits for asr_delay_in_tokens more frames.)
+        frames: list[tuple[int, bytes]] = []
+        try:
+            sess.send_binary(pack_marker_message(self._FLUSH_MARKER))
+            sess.send_binary(pack_audio_message([0.0] * (self._FRAME_SAMPLES * self._FLUSH_FRAMES)))
+            frames = sess.poll_until(
+                lambda opcode, data: opcode == 2 and self._message(data).get("type") == "Marker",
+                self._FLUSH_TIMEOUT_S,
+            )
+        except (ConnectionError, OSError):
+            pass  # the engine is gone: keep what it said before
         sess.close()
         return self._parse_frames(frames)
+
+    _FLUSH_MARKER = 1
+    _FRAME_SAMPLES = 1920  # 80 ms at 24 kHz, the model's step
+    _FLUSH_FRAMES = 25  # 2 s of silence: well past the model's delay
+    _FLUSH_TIMEOUT_S = 4.0
 
     def close(self) -> None:
         sess = self._session
@@ -737,7 +791,7 @@ class KyutaiSttEngine(AsrEngine):
             _, finals2 = self.stop_stream()
             return " ".join(finals1 + finals2).strip()
         finally:
-            self.stop_stream()
+            self.drop_stream()
 
 
 class VoxtralRealtimeEngine(AsrEngine):
@@ -810,7 +864,7 @@ class Qwen3VllmEngine(AsrEngine):
         return str(data.get("text", "")).strip()
 
 
-class SherpaStreamingFrEngine(AsrEngine):
+class SherpaStreamingFrEngine(StreamingAsrEngine):
     """Tier 0: True streaming French Zipformer INT8 via sherpa-onnx-online-websocket-server."""
 
     id = "zipformer-fr-streaming"
@@ -911,10 +965,16 @@ class SherpaStreamingFrEngine(AsrEngine):
 
     def start_stream(self) -> None:
         host, port = self._ensure_server()
-        self.stop_stream()
-        self._last_partial = ""
+        self.drop_stream()
         self._last_emitted = ""
         self._session = OnlineWsSession(host, port, timeout=10.0)
+
+    def drop_stream(self) -> None:
+        sess = self._session
+        self._session = None
+        self._last_partial = ""
+        if sess is not None:
+            sess.close()
 
     def _parse_messages(self, raw_list: list[str]) -> tuple[str, list[str]]:
         finals: list[str] = []
@@ -959,7 +1019,7 @@ class SherpaStreamingFrEngine(AsrEngine):
         self._session = None
         if sess is None:
             return "", []
-        partial, finals = self._parse_messages(sess.finish(drain_s=0.5))
+        partial, finals = self._parse_messages(sess.finish())
         if partial:
             finals.append(partial)
         self._last_partial = ""

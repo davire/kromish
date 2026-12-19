@@ -29,6 +29,13 @@ def pack_audio_message(pcm_floats: list[float]) -> bytes:
     return bytes(out)
 
 
+def pack_marker_message(marker_id: int = 0) -> bytes:
+    """Encode {"type": "Marker", "id": n}: the server sends it back once all audio before it is transcribed."""
+    if not 0 <= marker_id < 128:
+        raise ValueError("marker id must fit a positive fixint")
+    return b"\x82\xa4type\xa6Marker\xa2id" + bytes([marker_id])
+
+
 def _unpack_one(buf: bytes, pos: int) -> tuple[Any, int]:
     b = buf[pos]
     pos += 1

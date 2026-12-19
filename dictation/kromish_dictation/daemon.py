@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime
 import asyncio
+import collections
+import threading
 import json
 import os
 import shutil
@@ -12,14 +14,15 @@ import subprocess
 from typing import Any
 
 from .audio import AudioCapture
-from .engines import AsrEngine, KyutaiSttEngine, SherpaStreamingFrEngine, create_engine_registry, default_engine_for_tier
+from .engines import AsrEngine, StreamingAsrEngine, create_engine_registry, default_engine_for_tier
 from .glossary import Glossary
 from .hardware import HardwareProfile, probe_hardware
-from .injector import close_injector, inject_text
+from .injector import TextInjector
 from .installer import install_engine_by_id
 
 
 MAX_LINE_BYTES = 1024 * 1024  # 1 MiB
+STREAM_BACKLOG_CHUNKS = 600  # one minute of audio kept while a lost engine restarts
 
 
 def default_socket_path() -> str:
@@ -61,10 +64,16 @@ def _notify_error(message: str) -> None:
 
 
 class DictationDaemon:
-    def __init__(self, socket_path: str | None = None, glossary_path: str | None = None) -> None:
+    def __init__(
+        self,
+        socket_path: str | None = None,
+        glossary_path: str | None = None,
+        injector: TextInjector | None = None,
+        registry: list[AsrEngine] | None = None,
+    ) -> None:
         self.socket_path = socket_path or default_socket_path()
         self.glossary = Glossary(glossary_path)
-        self.registry: list[AsrEngine] = create_engine_registry()
+        self.registry: list[AsrEngine] = registry or create_engine_registry()
         self.hardware: HardwareProfile = probe_hardware()
 
         self.language: str = "fr"  # "fr", "en", "auto"
@@ -85,6 +94,16 @@ class DictationDaemon:
         self._worker_task: asyncio.Task[None] | None = None
         self._emitted_any_segment: bool = False
         self._streaming_active: bool = False
+        self._injector = injector or TextInjector()
+        self._emit_queue: asyncio.Queue[tuple[AsrEngine, str]] = asyncio.Queue()
+        self._emit_task: asyncio.Task[None] | None = None
+        # The streaming engine of the recording in progress, and what its loss needs:
+        # the audio kept meanwhile, and a number that tells this recording from the next.
+        self._stream_engine: StreamingAsrEngine | None = None
+        self._stream_generation: int = 0
+        self._stream_lock = threading.Lock()
+        self._stream_recovering: bool = False
+        self._stream_backlog: collections.deque[bytes] = collections.deque(maxlen=STREAM_BACKLOG_CHUNKS)
 
         self._loop: asyncio.AbstractEventLoop | None = None
         self._lock = asyncio.Lock()
@@ -161,40 +180,129 @@ class DictationDaemon:
             return
         loop.call_soon_threadsafe(self._segment_queue.put_nowait, pcm)
 
+    # --- Streaming: audio goes to the engine as it comes, from the capture thread ---
+
     def _on_audio_chunk(self, pcm: bytes) -> None:
-        if not self._streaming_active or not pcm:
+        engine = self._stream_engine
+        if not self._streaming_active or engine is None or not pcm:
             return
-        engine = self._active_engine()
-        if not isinstance(engine, (SherpaStreamingFrEngine, KyutaiSttEngine)):
-            return
+        with self._stream_lock:
+            if self._stream_recovering:
+                self._stream_backlog.append(pcm)  # sent once the engine is back
+                return
         try:
             partial, finals = engine.push_pcm16(pcm)
         except Exception as exc:
-            self.error_message = str(exc)
-            self._schedule_broadcast({"event": "error", "message": self.error_message})
+            # The engine died, closed the connection or stopped reading. Keep the audio and
+            # bring the engine back, rather than recording into the void.
+            with self._stream_lock:
+                if self._stream_recovering:
+                    return
+                self._stream_recovering = True
+                self._stream_backlog.append(pcm)
+            self._call_on_loop(self._start_stream_recovery, self._stream_generation, str(exc))
             return
         if partial:
             self._schedule_broadcast({"event": "partial", "text": partial})
         for text in finals:
-            self._schedule_emit_text(engine, text)
+            self._call_on_loop(self._emit_queue.put_nowait, (engine, text))
 
-    def _schedule_emit_text(self, engine: AsrEngine, raw_text: str) -> None:
+    def _call_on_loop(self, callback: Any, *args: Any) -> None:
         loop = self._loop
-        if loop is None or loop.is_closed():
-            return
-        loop.call_soon_threadsafe(lambda: asyncio.create_task(self._emit_text(engine, raw_text)))
+        if loop is not None and not loop.is_closed():
+            loop.call_soon_threadsafe(callback, *args)
 
-    async def _emit_text(self, engine: AsrEngine, raw_text: str) -> bool:
-        raw_clean = raw_text.strip()
+    def _start_stream_recovery(self, generation: int, reason: str) -> None:
+        asyncio.create_task(self._recover_stream(generation, reason))
+
+    def _replay_backlog(self, engine: StreamingAsrEngine) -> None:
+        """Send the audio kept while the engine was away, then let the capture thread feed it again."""
+        while True:
+            with self._stream_lock:
+                if not self._stream_backlog:
+                    self._stream_recovering = False
+                    return
+                pcm = self._stream_backlog.popleft()
+            _, finals = engine.push_pcm16(pcm)
+            for text in finals:
+                self._call_on_loop(self._emit_queue.put_nowait, (engine, text))
+
+    async def _recover_stream(self, generation: int, reason: str) -> None:
+        engine = self._stream_engine
+        if engine is None:
+            return
+
+        def current() -> bool:
+            return self._streaming_active and generation == self._stream_generation
+
+        _append_log(f"STREAM_LOST engine={engine.id} reason={reason}")
+        await self.broadcast({"event": "error", "message": "Speech engine lost, restarting…"})
+        last_error = reason
+        # First a new connection; if that fails the server itself is restarted, in case it is stuck.
+        for hard in (False, True):
+            if not current():
+                return
+            try:
+                await asyncio.to_thread(engine.restart_stream, hard)
+                if not current():
+                    engine.drop_stream()  # the user stopped meanwhile
+                    return
+                await asyncio.to_thread(self._replay_backlog, engine)
+            except Exception as exc:
+                last_error = str(exc)
+                continue
+            _append_log(f"STREAM_BACK engine={engine.id} server_restarted={hard}")
+            self.error_message = ""
+            await self.broadcast({"event": "state", "state": self.state, "error": ""})
+            return
+        if current():
+            await self._abort_recording(f"Speech engine stopped: {last_error}")
+
+    async def _abort_recording(self, message: str) -> None:
+        """Stop a recording that cannot go on, and say why: never leave it 'recording' with nobody listening."""
+        async with self._lock:
+            if self.state != "recording":
+                return
+            engine = self._stream_engine
+            self._streaming_active = False
+            await asyncio.to_thread(self._capture.stop)
+            if engine is not None:
+                engine.drop_stream()
+            await self._finish_emitting()
+            self.error_message = message
+            self.state = "idle"
+            _append_log(f"RECORDING_ABORTED {message}")
+            _notify_error(message)
+            await self.broadcast({"event": "error", "message": message})
+            await self.broadcast({"event": "state", "state": self.state, "error": message})
+
+    # --- Text out: one worker, so words reach the window one at a time and in order ---
+
+    async def _emit_worker(self) -> None:
+        while True:
+            batch = [await self._emit_queue.get()]
+            while not self._emit_queue.empty():
+                batch.append(self._emit_queue.get_nowait())  # words that came meanwhile go out together
+            try:
+                await self._emit_batch(batch)
+            except Exception as exc:
+                _append_log(f"EMIT_ERROR {exc}")
+            finally:
+                for _ in batch:
+                    self._emit_queue.task_done()
+
+    async def _emit_batch(self, batch: list[tuple[AsrEngine, str]]) -> None:
+        engine = batch[0][0]
+        raw_clean = " ".join(text.strip() for _, text in batch if text.strip())
         if not raw_clean:
-            return False
+            return
         final_text = self.glossary.apply(raw_clean) if engine.uses_glossary_map else raw_clean
         append_space = self._emitted_any_segment
         to_inject = f" {final_text}" if append_space else final_text
 
         injected_via = "none"
-        if self.auto_inject and to_inject:
-            result = await asyncio.to_thread(inject_text, to_inject)
+        if self.auto_inject:
+            result = await asyncio.to_thread(self._injector.inject, to_inject)
             if result.ok:
                 injected_via = result.backend
                 if result.error:
@@ -218,9 +326,13 @@ class DictationDaemon:
                 "injected_via": injected_via,
             }
         )
-        return True
 
-    async def _transcribe_and_emit(self, pcm: bytes, append_space: bool) -> bool:
+    async def _finish_emitting(self) -> None:
+        """Wait until every word is typed, then give the clipboard back."""
+        await self._emit_queue.join()
+        await asyncio.to_thread(self._injector.end)
+
+    async def _transcribe_segment(self, pcm: bytes) -> None:
         engine = self._active_engine()
         prompt = self.glossary.prompt_text(self.language) if engine.supports_prompt else ""
         try:
@@ -228,50 +340,15 @@ class DictationDaemon:
         except Exception as exc:
             self.error_message = str(exc)
             await self.broadcast({"event": "error", "message": self.error_message})
-            return False
-
-        raw_clean = raw_text.strip()
-        if not raw_clean:
-            return False
-        final_text = self.glossary.apply(raw_clean) if engine.uses_glossary_map else raw_clean
-        to_inject = f" {final_text}" if append_space else final_text
-
-        injected_via = "none"
-        if self.auto_inject and to_inject:
-            result = await asyncio.to_thread(inject_text, to_inject)
-            if result.ok:
-                injected_via = result.backend
-                if result.error:
-                    _append_log(f"INJECT_FALLBACK via={injected_via} reason={result.error}")
-            else:
-                self.error_message = result.error
-                _append_log(f"INJECT_ERROR {result.error}")
-
-        _append_log(f"TRANSCRIPT engine={engine.id} lang={self.language} via={injected_via} text={final_text!r}")
-
-        self.last_raw = f"{self.last_raw} {raw_clean}".strip() if append_space else raw_clean
-        self.last_text = f"{self.last_text} {final_text}".strip() if append_space else final_text
-        self.last_injected_via = injected_via
-        await self.broadcast(
-            {
-                "event": "transcript",
-                "raw": self.last_raw,
-                "text": self.last_text,
-                "engine": engine.id,
-                "language": self.language,
-                "injected_via": injected_via,
-            }
-        )
-        return True
+            return
+        self._emit_queue.put_nowait((engine, raw_text))
 
     async def _segment_worker(self) -> None:
         while True:
             item = await self._segment_queue.get()
             if item is None:
                 break
-            emitted = await self._transcribe_and_emit(item, append_space=self._emitted_any_segment)
-            if emitted:
-                self._emitted_any_segment = True
+            await self._transcribe_segment(item)
 
     async def broadcast(self, payload: dict[str, Any]) -> None:
         raw = (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
@@ -367,13 +444,18 @@ class DictationDaemon:
                     self._segment_queue.get_nowait()
                 except asyncio.QueueEmpty:
                     break
-            self._streaming_active = isinstance(engine, (SherpaStreamingFrEngine, KyutaiSttEngine))
-            if self._streaming_active:
-                assert isinstance(engine, (SherpaStreamingFrEngine, KyutaiSttEngine))
+            await asyncio.to_thread(self._injector.begin)
+            self._stream_generation += 1
+            with self._stream_lock:
+                self._stream_recovering = False
+                self._stream_backlog.clear()
+            self._stream_engine = engine if isinstance(engine, StreamingAsrEngine) else None
+            self._streaming_active = self._stream_engine is not None
+            if self._stream_engine is not None:
                 self.state = "starting"
                 await self.broadcast({"event": "state", "state": self.state, "error": ""})
                 try:
-                    await asyncio.to_thread(engine.start_stream)
+                    await asyncio.to_thread(self._stream_engine.start_stream)
                 except Exception as exc:
                     self._streaming_active = False
                     self.state = "idle"
@@ -403,15 +485,19 @@ class DictationDaemon:
                 return self.status_payload()
             self.state = "transcribing"
             await self.broadcast({"event": "state", "state": self.state, "error": ""})
-            was_streaming = self._streaming_active
-            self._streaming_active = False
+            # The capture stops first: its last piece of audio still goes to the engine.
             pcm = await asyncio.to_thread(self._capture.stop)
-            if was_streaming:
-                engine = self._active_engine()
-                if isinstance(engine, (SherpaStreamingFrEngine, KyutaiSttEngine)):
+            engine = self._stream_engine if self._streaming_active else None
+            self._streaming_active = False
+            if engine is not None:
+                try:
                     _, finals = await asyncio.to_thread(engine.stop_stream)
-                    for text in finals:
-                        await self._emit_text(engine, text)
+                except Exception as exc:
+                    finals = []
+                    self.error_message = str(exc)
+                    _append_log(f"STOP_ERROR {self.error_message}")
+                for text in finals:
+                    self._emit_queue.put_nowait((engine, text))
             else:
                 if pcm:
                     self._segment_queue.put_nowait(pcm)
@@ -420,6 +506,7 @@ class DictationDaemon:
                 self._worker_task = None
                 if worker is not None:
                     await worker
+            await self._finish_emitting()
 
             if not self._emitted_any_segment and not self.error_message:
                 self.error_message = "No speech detected"
@@ -578,11 +665,14 @@ class DictationDaemon:
             except NotImplementedError:
                 pass
 
+        self._emit_task = asyncio.create_task(self._emit_worker())
         try:
             await self._stop_event.wait()
         finally:
+            self._streaming_active = False
             self._capture.stop()
-            close_injector()
+            self._emit_task.cancel()
+            self._injector.close()
             for engine in self.registry:
                 try:
                     engine.close()

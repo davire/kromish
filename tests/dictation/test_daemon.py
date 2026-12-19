@@ -15,13 +15,20 @@ import unittest
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(REPO_ROOT, "dictation"))
 
+import shutil
+import time
+
+from kromish_dictation import daemon as daemon_module
+from kromish_dictation import injector as injector_module
 from kromish_dictation.audio import compute_rms
 from kromish_dictation.daemon import DictationDaemon
-from kromish_dictation.engines import KyutaiSttEngine, SherpaParakeetEngine
+from kromish_dictation.engines import KyutaiSttEngine, SherpaParakeetEngine, SherpaStreamingFrEngine, StreamingAsrEngine
 from kromish_dictation.glossary import Glossary
 from kromish_dictation.hardware import GpuInfo, select_tiers, tier_for_vram_mb
+from kromish_dictation.injector import InjectionResult
 from kromish_dictation.installer import _safe_extract_tar
-from kromish_dictation.msgpack_min import pack_audio_message, unpack_message
+from kromish_dictation.msgpack_min import pack_audio_message, pack_marker_message, unpack_message
+from kromish_dictation.ws_client import OnlineWsSession
 
 
 class TestHardwareTierSelection(unittest.TestCase):
@@ -115,6 +122,254 @@ class TestInstallerSafety(unittest.TestCase):
                 tf.addfile(info, io.BytesIO(b"nope"))
             with self.assertRaises(RuntimeError):
                 _safe_extract_tar(archive, dest)
+
+
+class FakeInjector:
+    """Stands in for the real one, which would type into the user's own windows."""
+
+    def __init__(self) -> None:
+        self.typed: list[str] = []
+        self.running = 0
+        self.overlapped = False
+        self.ended = 0
+
+    def begin(self) -> None:
+        self.typed.clear()
+
+    def inject(self, text: str) -> InjectionResult:
+        self.running += 1
+        self.overlapped = self.overlapped or self.running > 1
+        time.sleep(0.03 if len(self.typed) % 2 == 0 else 0.005)  # uneven, as real pastes are
+        self.typed.append(text)
+        self.running -= 1
+        return InjectionResult(ok=True, backend="fake")
+
+    def end(self) -> None:
+        self.ended += 1
+
+    def close(self) -> None:
+        pass
+
+
+class FakeCapture:
+    backend = "fake"
+
+    def __init__(self) -> None:
+        self.running = False
+
+    def start(self) -> None:
+        self.running = True
+
+    def stop(self) -> bytes:
+        self.running = False
+        return b""
+
+
+class FakeStreamingEngine(StreamingAsrEngine):
+    """Says back each chunk it hears as one word; its connection can be made to fail."""
+
+    id = "fake-streaming"
+    name = "Fake"
+    uses_glossary_map = False
+
+    def __init__(self, fail_at: int = -1, restarts_that_fail: int = 0) -> None:
+        self.heard: list[str] = []
+        self.fail_at = fail_at
+        self.restarts_that_fail = restarts_that_fail
+        self.restarts: list[bool] = []
+        self.connected = False
+        self.tail: list[str] = []
+
+    def check_availability(self) -> tuple[bool, str]:
+        return True, ""
+
+    def start_stream(self) -> None:
+        self.connected = True
+
+    def push_pcm16(self, pcm16_bytes: bytes) -> tuple[str, list[str]]:
+        if not self.connected:
+            raise ConnectionError("not connected")
+        if len(self.heard) == self.fail_at:
+            self.fail_at = -1
+            self.connected = False
+            raise ConnectionError("engine died")
+        word = pcm16_bytes.decode("ascii")
+        self.heard.append(word)
+        return "", [word]
+
+    def stop_stream(self) -> tuple[str, list[str]]:
+        self.connected = False
+        return "", list(self.tail)
+
+    def drop_stream(self) -> None:
+        self.connected = False
+
+    def restart_stream(self, hard: bool = False) -> None:
+        self.restarts.append(hard)
+        if self.restarts_that_fail > 0:
+            self.restarts_that_fail -= 1
+            raise RuntimeError("engine does not come back")
+        self.connected = True
+
+
+class TestRecording(unittest.IsolatedAsyncioTestCase):
+    """A whole recording, with a fake engine, a fake microphone and a fake keyboard."""
+
+    async def asyncSetUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        os.environ["XDG_STATE_HOME"] = os.path.join(self.tmp.name, "state")  # the log stays in the test
+        daemon_module._notify_error = lambda message: self.notified.append(message)
+        self.notified: list[str] = []
+        self.injector = FakeInjector()
+
+    def make_daemon(self, engine: FakeStreamingEngine) -> DictationDaemon:
+        daemon = DictationDaemon(
+            socket_path=os.path.join(self.tmp.name, "dict.sock"),
+            glossary_path=os.path.join(self.tmp.name, "glossary.json"),
+            injector=self.injector,
+            registry=[engine],
+        )
+        daemon.selected_engine_id = engine.id
+        daemon._capture = FakeCapture()
+        daemon._loop = asyncio.get_running_loop()
+        daemon._emit_task = asyncio.create_task(daemon._emit_worker())
+        self.addCleanup(daemon._emit_task.cancel)
+        return daemon
+
+    @staticmethod
+    async def speak(daemon: DictationDaemon, words: list[str]) -> None:
+        def microphone() -> None:
+            for word in words:
+                daemon._on_audio_chunk(word.encode("ascii"))
+                time.sleep(0.002)
+
+        await asyncio.to_thread(microphone)
+
+    async def test_words_are_typed_once_and_in_order(self) -> None:
+        engine = FakeStreamingEngine()
+        engine.tail = ["fin"]
+        daemon = self.make_daemon(engine)
+        words = [f"mot{i}" for i in range(40)]
+        await daemon._start_recording()
+        await self.speak(daemon, words)
+        await daemon._stop_and_transcribe()
+
+        self.assertEqual("".join(self.injector.typed), " ".join(words + ["fin"]))
+        self.assertFalse(self.injector.overlapped, "two pastes ran at the same time")
+        self.assertLess(len(self.injector.typed), len(words), "words that wait go out together")
+        self.assertEqual(daemon.last_text, " ".join(words + ["fin"]))
+        self.assertEqual(self.injector.ended, 1)
+        self.assertEqual(daemon.state, "idle")
+
+    async def test_a_lost_engine_comes_back_and_no_audio_is_lost(self) -> None:
+        engine = FakeStreamingEngine(fail_at=5)
+        daemon = self.make_daemon(engine)
+        words = [f"mot{i}" for i in range(20)]
+        await daemon._start_recording()
+        await self.speak(daemon, words)
+        for _ in range(100):
+            if len(engine.heard) == len(words):
+                break
+            await asyncio.sleep(0.01)
+        self.assertEqual(daemon.state, "recording")
+        await daemon._stop_and_transcribe()
+
+        self.assertEqual(engine.restarts, [False])
+        self.assertEqual(engine.heard, words)
+        self.assertEqual("".join(self.injector.typed), " ".join(words))
+        self.assertEqual(daemon.error_message, "")
+
+    async def test_a_stuck_server_is_restarted(self) -> None:
+        engine = FakeStreamingEngine(fail_at=2, restarts_that_fail=1)
+        daemon = self.make_daemon(engine)
+        words = [f"mot{i}" for i in range(8)]
+        await daemon._start_recording()
+        await self.speak(daemon, words)
+        for _ in range(100):
+            if len(engine.heard) == len(words):
+                break
+            await asyncio.sleep(0.01)
+        await daemon._stop_and_transcribe()
+
+        self.assertEqual(engine.restarts, [False, True])
+        self.assertEqual(engine.heard, words)
+
+    async def test_an_engine_that_stays_away_ends_the_recording(self) -> None:
+        engine = FakeStreamingEngine(fail_at=3, restarts_that_fail=2)
+        daemon = self.make_daemon(engine)
+        await daemon._start_recording()
+        await self.speak(daemon, [f"mot{i}" for i in range(10)])
+        for _ in range(100):
+            if daemon.state == "idle":
+                break
+            await asyncio.sleep(0.01)
+
+        self.assertEqual(daemon.state, "idle")
+        self.assertFalse(daemon._capture.running, "the microphone is still open")
+        self.assertIn("does not come back", daemon.error_message)
+        self.assertEqual(len(self.notified), 1)
+        self.assertEqual("".join(self.injector.typed), "mot0 mot1 mot2")
+
+
+class FakeSession:
+    """A connection to moshi-server that answers the marker after two last words."""
+
+    def __init__(self) -> None:
+        self.sent: list[dict] = []
+        self.closed = False
+
+    def send_binary(self, payload: bytes) -> None:
+        self.sent.append(unpack_message(payload))
+
+    def poll_until(self, is_last, timeout_s: float) -> list[tuple[int, bytes]]:
+        def word(text: str) -> bytes:
+            raw = text.encode("utf-8")
+            return b"\x82\xa4type\xa4Word\xa4text" + bytes([0xA0 | len(raw)]) + raw
+
+        frames = [(2, word("derniers")), (2, word("mots")), (2, pack_marker_message(1)), (2, word("trop tard"))]
+        last = next(i for i, frame in enumerate(frames) if is_last(*frame))
+        return frames[: last + 1]
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class TestEndOfSpeech(unittest.TestCase):
+    def test_kyutai_is_flushed_before_the_stream_ends(self) -> None:
+        engine = KyutaiSttEngine()
+        session = FakeSession()
+        engine._session = session
+        _, finals = engine.stop_stream()
+
+        self.assertEqual(finals, ["derniers mots"])
+        self.assertEqual(session.sent[0], {"type": "Marker", "id": 1})
+        self.assertEqual(session.sent[1]["type"], "Audio")
+        self.assertGreaterEqual(len(session.sent[1]["pcm"]), 1920 * 12, "less silence than the model's delay")
+        self.assertTrue(session.closed)
+
+    def test_sherpa_done_is_not_dictated(self) -> None:
+        engine = SherpaStreamingFrEngine()
+        partial, finals = engine._parse_messages(['{"text": "BONJOUR", "is_final": true}'])
+        self.assertEqual((partial, finals), ("", ["Bonjour"]))
+
+    def test_a_closed_connection_raises_instead_of_dropping_audio(self) -> None:
+        session = OnlineWsSession.__new__(OnlineWsSession)
+        session._closed = True
+        with self.assertRaises(ConnectionError):
+            session.send_binary(b"audio")
+
+
+@unittest.skipUnless(
+    os.environ.get("WAYLAND_DISPLAY") == "kromish-test" and shutil.which("wl-copy") and shutil.which("wl-paste"),
+    "needs the private test session: never the user's own clipboard",
+)
+class TestClipboard(unittest.TestCase):
+    def test_the_text_is_in_the_clipboard_when_wl_copy_returns(self) -> None:
+        for i in range(25):
+            ok, err = injector_module._run_wl_copy(f"mot{i} é")
+            self.assertTrue(ok, err)
+            self.assertEqual(injector_module.read_clipboard_text(), f"mot{i} é")
 
 
 class TestDaemonSocket(unittest.IsolatedAsyncioTestCase):

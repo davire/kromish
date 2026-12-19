@@ -8,6 +8,7 @@ import os
 import select
 import socket
 import struct
+import time
 
 
 _WS_MAGIC = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
@@ -164,10 +165,39 @@ class OnlineWsSession:
             self.close()
             raise ConnectionError("Invalid Sec-WebSocket-Accept header")
         self._closed = False
+        # A server that stops reading must not hold the audio thread for long: the caller
+        # takes the error for a lost engine and recovers.
+        self.sock.settimeout(self.IO_TIMEOUT_S)
+
+    IO_TIMEOUT_S = 2.0
+
+    @property
+    def closed(self) -> bool:
+        return self._closed
 
     def send_binary(self, payload: bytes) -> None:
-        if not self._closed:
+        """Send one binary message. Raises once the server is gone, never drops audio in silence."""
+        if self._closed:
+            raise ConnectionError("The speech engine closed the connection")
+        try:
             _send_frame(self.sock, 2, payload)
+        except OSError:
+            self._closed = True
+            raise
+
+    def poll_until(self, is_last, timeout_s: float) -> list[tuple[int, bytes]]:
+        """Collect frames until ``is_last(opcode, data)``, the end of the connection or the timeout."""
+        frames: list[tuple[int, bytes]] = []
+        deadline = time.monotonic() + timeout_s
+        while not self._closed:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            batch = self.poll_frames(wait_s=remaining)
+            frames.extend(batch)
+            if any(is_last(opcode, data) for opcode, data in batch):
+                break
+        return frames
 
     def poll_frames(self, wait_s: float = 0.0) -> list[tuple[int, bytes]]:
         if self._closed:
@@ -204,7 +234,13 @@ class OnlineWsSession:
             if opcode == 1
         ]
 
-    def finish(self, done_text: str = "Done", drain_s: float = 0.6) -> list[str]:
+    def finish(self, done_text: str = "Done", drain_s: float = 3.0) -> list[str]:
+        """Tell the server the audio is over and collect what it still has to say.
+
+        The server answers with its last results, then with "Done!" (observed with sherpa-onnx
+        1.12): waiting for that, rather than for a fixed time, keeps the end of the sentence,
+        and that word must not be taken for dictated text.
+        """
         if self._closed:
             return []
         try:
@@ -212,9 +248,13 @@ class OnlineWsSession:
         except OSError:
             self.close()
             return []
-        texts = self.poll_texts(wait_s=drain_s)
+
+        def is_done(opcode: int, data: bytes) -> bool:
+            return opcode == 1 and data.strip().rstrip(b"!") == done_text.encode("utf-8")
+
+        frames = self.poll_until(is_done, drain_s)
         self.close()
-        return texts
+        return [data.decode("utf-8", errors="replace") for opcode, data in frames if opcode == 1 and not is_done(opcode, data)]
 
     def close(self) -> None:
         if not self._closed:
