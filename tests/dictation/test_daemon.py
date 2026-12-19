@@ -345,6 +345,21 @@ class TestRecording(unittest.IsolatedAsyncioTestCase):
         self.assertGreater(len(self.injector.typed), 1, "words should be emitted incrementally")
         await daemon._stop_and_transcribe()
 
+    async def test_a_word_changed_after_it_was_typed_is_not_typed_again(self) -> None:
+        engine = FakeStreamingEngine()
+        daemon = self.make_daemon(engine)
+        await daemon._start_recording()
+        for partial in ("Bonjour", "Bonjour tout", "Bonjour tout le", "Bonjour tout le monde"):
+            daemon._consume_stream_output(engine, partial, [], on_loop=True)
+        # The engine punctuates the sentence once it is over, words already typed included
+        daemon._consume_stream_output(engine, "", ["Bonjour, tout le monde."], on_loop=True)
+        for partial in ("je vais", "je vais au", "je vais au marcher"):
+            daemon._consume_stream_output(engine, partial, [], on_loop=True)
+        daemon._consume_stream_output(engine, "", ["Je vais au marché demain."], on_loop=True)
+        await daemon._finish_emitting()
+        self.assertEqual("".join(self.injector.typed), "Bonjour tout le monde. je vais au marché demain.")
+        await daemon._stop_and_transcribe()
+
     async def test_a_stuck_server_is_restarted(self) -> None:
         engine = FakeStreamingEngine(fail_at=2, restarts_that_fail=1)
         daemon = self.make_daemon(engine)

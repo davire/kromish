@@ -272,16 +272,10 @@ class DictationDaemon:
                     enqueue(chunk)
             self._partial_prev_words = words
         for text in finals:
-            final_words = text.split()
-            if self._partial_committed_count > 0:
-                skip = 0
-                for a, b in zip(self._partial_prev_words[: self._partial_committed_count], final_words):
-                    if a.lower() != b.lower():
-                        break
-                    skip += 1
-                remaining = " ".join(final_words[skip:])
-            else:
-                remaining = text
+            # The words typed from the partials cannot be taken back: the final sentence only
+            # adds what follows them. Comparing them would retype the whole sentence as soon as
+            # the engine changes one of them (a comma, a capital, a corrected word).
+            remaining = " ".join(text.split()[self._partial_committed_count :])
             self._partial_prev_words = []
             self._partial_committed_count = 0
             if remaining:
