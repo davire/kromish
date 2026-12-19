@@ -25,9 +25,9 @@ clipboard 1357 1220,300,350,350
 EOF
 
 # The switcher also opens from the keyboard
-input key:56+30 sleep:1.5 move:800,300 sleep:0.4
+input key:125+30 sleep:1.5 move:800,300 sleep:0.4
 shot activities_keyboard_open
-check "Alt+Q opens the activity switcher" popup_open activities_keyboard_open 20,630,360,190
+check "Meta+Q opens the activity switcher" popup_open activities_keyboard_open 20,630,360,190
 input "move:$EMPTY" sleep:0.3 move:401,867 click sleep:1 move:800,300 sleep:0.4
 shot activities_keyboard_closed
 check "A click on the shelf closes it too" eval '! popup_open activities_keyboard_closed 20,630,360,190'

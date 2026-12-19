@@ -31,8 +31,8 @@ msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 #, no-javascript-format
-msgid "%1 activity · Alt+A / Alt+Q"
-msgid_plural "%1 activities · Alt+A / Alt+Q"
+msgid "%1 activity · Meta+A / Meta+Q"
+msgid_plural "%1 activities · Meta+A / Meta+Q"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -76,6 +76,51 @@ msgstr ""
 msgid "Show the activity name on the shelf (otherwise the icon only)"
 msgstr ""
 
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show virtual desktops in the pill"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the virtual desktop name"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the virtual desktop number"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Desktop grid rows:"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Auto (follow KWin)"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "1 row"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "2 rows"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "3 rows"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
+#, no-javascript-format
+msgid "Desktop %1"
+msgstr ""
+
 #: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
 #, no-javascript-format
 msgid "Activity: %1"
@@ -83,5 +128,5 @@ msgstr ""
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
 #, no-javascript-format
-msgid "Alt+A: previous · Alt+Q: switcher · Wheel: change"
+msgid "Meta+A: previous · Meta+Q: switcher · Wheel: change"
 msgstr ""

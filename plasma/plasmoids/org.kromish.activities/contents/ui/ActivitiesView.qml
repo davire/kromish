@@ -128,8 +128,8 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: activitiesList.count > 1
-                              ? i18np("%1 activity · Alt+A / Alt+Q", "%1 activities · Alt+A / Alt+Q", activitiesList.count)
-                              : i18np("%1 activity · Alt+A / Alt+Q", "%1 activities · Alt+A / Alt+Q", 1)
+                              ? i18np("%1 activity · Meta+A / Meta+Q", "%1 activities · Meta+A / Meta+Q", activitiesList.count)
+                              : i18np("%1 activity · Meta+A / Meta+Q", "%1 activities · Meta+A / Meta+Q", 1)
                         font.pixelSize: 11
                         color: Kromish.Theme.textMuted
                     }

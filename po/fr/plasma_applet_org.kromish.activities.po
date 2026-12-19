@@ -15,10 +15,10 @@ msgstr "Général"
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 #, no-javascript-format
-msgid "%1 activity · Alt+A / Alt+Q"
-msgid_plural "%1 activities · Alt+A / Alt+Q"
-msgstr[0] "%1 activité · Alt+A / Alt+Q"
-msgstr[1] "%1 activités · Alt+A / Alt+Q"
+msgid "%1 activity · Meta+A / Meta+Q"
+msgid_plural "%1 activities · Meta+A / Meta+Q"
+msgstr[0] "%1 activité · Meta+A / Meta+Q"
+msgstr[1] "%1 activités · Meta+A / Meta+Q"
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/ActivitiesView.qml
 #: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
@@ -63,8 +63,48 @@ msgstr "Nouvelle"
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
 #, no-javascript-format
+msgid "1 row"
+msgstr "1 ligne"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "2 rows"
+msgstr "2 lignes"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "3 rows"
+msgstr "3 lignes"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Auto (follow KWin)"
+msgstr "Auto (suivre KWin)"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Desktop grid rows:"
+msgstr "Lignes de la grille des bureaux :"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
 msgid "Show the activity name on the shelf (otherwise the icon only)"
 msgstr "Afficher le nom de l'activité sur l'étagère (sinon icône seule)"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the virtual desktop name"
+msgstr "Afficher le nom du bureau virtuel"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the virtual desktop number"
+msgstr "Afficher le numéro du bureau virtuel"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show virtual desktops in the pill"
+msgstr "Afficher les bureaux virtuels dans la pastille"
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
 #, no-javascript-format
@@ -73,5 +113,10 @@ msgstr "Activité : %1"
 
 #: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
 #, no-javascript-format
-msgid "Alt+A: previous · Alt+Q: switcher · Wheel: change"
-msgstr "Alt+A : précédente · Alt+Q : sélecteur · Molette : changer"
+msgid "Meta+A: previous · Meta+Q: switcher · Wheel: change"
+msgstr "Meta+A : précédente · Meta+Q : sélecteur · Molette : changer"
+
+#: plasma/plasmoids/org.kromish.activities/contents/ui/main.qml
+#, no-javascript-format
+msgid "Desktop %1"
+msgstr "Bureau %1"

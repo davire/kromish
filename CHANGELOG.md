@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Hardware-adaptive EN/FR dictation widget (`org.kromish.dictation`) backed by a local Unix-socket daemon (`kromish-dictationd`) with PipeWire capture, `wtype` injection, user-editable Frenglish tech glossary, and Tiers 0–3 auto-selection (`wtype` listed as a required runtime dependency for future `.deb` packaging).
 - Dictation: a centered, click-through microphone overlay shows when to speak (pastel blue with rotating arcs while getting ready, pastel green while listening, pastel red briefly on error), with settings to turn it off or show it on all monitors.
+- Activities: the shelf pill can now also show the virtual desktops (1–3 row dot/grid indicator, plus optional desktop name and number), separated from the activity by a subtle vertical divider.
 - Dictation: an arc turns around the microphone while the engine loads, so you know when to speak; Parakeet now loads at the start instead of at the first sentence.
 - Dictation: the view is redrawn in the manner of the quick settings, with plain words; the engine and the vocabulary stay folded; the start button shows a microphone instead of a square.
 - Dictation: **Meta+D**, as on ChromeOS, starts and stops it where the key is free; where KDE's *Peek at Desktop* holds it, the settings of the widget offer to move it.
@@ -33,6 +34,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A Kromish Dark global theme, and a Kromish splash screen when the session starts.
 
 ### Changed
+- Activities: default shortcuts are now **Meta+A** and **Meta+Q** (releasing them from Plasma's built-in activity actions so `Alt+A` and `Alt+Q` stay free for other apps), with sequential shortcut registration to avoid startup races.
 - The refresh button of the phone's recent files turns while they are read.
 - Power profiles come from Plasma: they follow changes made elsewhere, and say which application holds one or why performance is reduced. The panel no longer waits for `powerprofilesctl` when it starts.
 - The Wi-Fi list comes from Plasma's network module: a new secured network asks for its password in place, and each network shows whether it is connecting, saved or out of range.

@@ -1421,13 +1421,65 @@ void TrayModel::enableActivityShortcuts()
     if (m_activityShortcutsEnabled) return;
     m_activityShortcutsEnabled = true;
 
+    const auto accel = [](const QString &method, const QVariantList &arguments) {
+        QDBusMessage msg = QDBusMessage::createMethodCall(
+            QStringLiteral("org.kde.kglobalaccel"), QStringLiteral("/kglobalaccel"), QStringLiteral("org.kde.KGlobalAccel"), method);
+        msg.setArguments(arguments);
+        return QDBusConnection::sessionBus().asyncCall(msg);
+    };
+
+    const auto bindDefault = [this, accel](const QStringList &actionId, int key) {
+        auto *w = new QDBusPendingCallWatcher(accel(QStringLiteral("action"), {key}), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [this, accel, actionId, key](QDBusPendingCallWatcher *watcher) {
+            watcher->deleteLater();
+            const QDBusPendingReply<QStringList> holderReply = *watcher;
+            const QStringList holder = holderReply.isError() ? QStringList() : holderReply.value();
+            const bool heldByPlasma = holder.size() == 4
+                && holder.at(0) == QLatin1String("plasmashell")
+                && (holder.at(1) == QLatin1String("next activity") || holder.at(1) == QLatin1String("manage activities"));
+
+            const auto doRegister = [this, accel, actionId, key]() {
+                constexpr uint setPresent = 2;
+                constexpr uint isDefault = 8;
+                const QVariant list = QVariant::fromValue(QList<int>{key});
+                auto *rw = new QDBusPendingCallWatcher(accel(QStringLiteral("doRegister"), {actionId}), this);
+                connect(rw, &QDBusPendingCallWatcher::finished, this, [this, accel, actionId, list](QDBusPendingCallWatcher *r) {
+                    r->deleteLater();
+                    auto *dw = new QDBusPendingCallWatcher(accel(QStringLiteral("setShortcut"), {actionId, list, isDefault}), this);
+                    connect(dw, &QDBusPendingCallWatcher::finished, this, [this, accel, actionId, list](QDBusPendingCallWatcher *d) {
+                        d->deleteLater();
+                        accel(QStringLiteral("setShortcut"), {actionId, list, setPresent});
+                    });
+                });
+            };
+
+            if (!heldByPlasma) {
+                doRegister();
+                return;
+            }
+            // Release Meta+A / Meta+Q from Plasma's built-in activity actions so Kromish handles them.
+            auto *sw = new QDBusPendingCallWatcher(accel(QStringLiteral("shortcut"), {holder}), this);
+            connect(sw, &QDBusPendingCallWatcher::finished, this, [this, accel, holder, key, doRegister](QDBusPendingCallWatcher *s) {
+                s->deleteLater();
+                const QDBusPendingReply<QList<int>> keysReply = *s;
+                QList<int> keys = keysReply.isError() ? QList<int>() : keysReply.value();
+                keys.removeAll(key);
+                auto *fw = new QDBusPendingCallWatcher(accel(QStringLiteral("setForeignShortcut"), {holder, QVariant::fromValue(keys)}), this);
+                connect(fw, &QDBusPendingCallWatcher::finished, this, [doRegister](QDBusPendingCallWatcher *f) {
+                    f->deleteLater();
+                    doRegister();
+                });
+            });
+        });
+    };
+
     const QStringList toggleAction = {
         QStringLiteral("kromish_activities"),
         QStringLiteral("kromish-activity-toggle"),
         QStringLiteral("Kromish Activities"),
         QStringLiteral("Switch to the previous activity")
     };
-    registerShortcut(toggleAction, {QKeyCombination(Qt::AltModifier, Qt::Key_A).toCombined()});
+    bindDefault(toggleAction, QKeyCombination(Qt::MetaModifier, Qt::Key_A).toCombined());
 
     const QStringList openAction = {
         QStringLiteral("kromish_activities"),
@@ -1435,7 +1487,7 @@ void TrayModel::enableActivityShortcuts()
         QStringLiteral("Kromish Activities"),
         QStringLiteral("Open the activity switcher")
     };
-    registerShortcut(openAction, {QKeyCombination(Qt::AltModifier, Qt::Key_Q).toCombined()});
+    bindDefault(openAction, QKeyCombination(Qt::MetaModifier, Qt::Key_Q).toCombined());
 
     auto bus = QDBusConnection::sessionBus();
     bus.connect(QStringLiteral("org.kde.kglobalaccel"),
