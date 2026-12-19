@@ -50,7 +50,7 @@ input key:1 sleep:0.5
 # --- The shelf: a finger held on an icon opens its menu, a finger swiped up opens a view
 settle 5
 shot shelf
-input hold:636,868,1.5 sleep:1 move:800,300 sleep:0.3
+input hold:705,868,1.5 sleep:1 move:800,300 sleep:0.3
 shot task_held
 check "A finger held on a task opens its menu" changed shelf task_held 560,600,300,240 0.02
 input key:1 sleep:1

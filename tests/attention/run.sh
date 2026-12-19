@@ -6,8 +6,8 @@ qdbus6 org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager.cr
 start_shell
 
 color_is() { python3 "$KROMISH_TESTS/lib/colorful.py" "$KROMISH_OUT/$1.png" "$2" "$3"; } # image, region, colour
-KCALC=755,868 # fourth icon of five: Dolphin, Konsole, System Settings, KCalc, Kate
-ICON=733,846,44,44
+KCALC=807,868 # fourth icon of five: Dolphin, Konsole, System Settings, KCalc, Kate
+ICON=785,846,44,44
 EDGE=100,842,300,6 # top of the shelf
 
 kcalc & A=$!
@@ -29,10 +29,10 @@ check "The ring is gone once it has been seen" color_is answered $ICON none
 check "The shelf has no outline by default" color_is answered $EDGE none
 input move:$KCALC rclick sleep:1
 shot menu
-input move:700,735 click sleep:1 move:300,300 sleep:0.3
+input move:770,728 click sleep:1 move:300,300 sleep:0.3 # "Highlight in red", under the header of the menu
 shot signaled
 check "A signalled app in front outlines the shelf in red" color_is signaled $EDGE red
-input move:805,868 click sleep:1.5 move:300,300 sleep:0.3
+input move:857,868 click sleep:1.5 move:300,300 sleep:0.3
 shot other_app
 check "The outline goes away with another app" color_is other_app $EDGE none
 check "No QML error in the shell" eval '! grep -E "org\.kromish.*(TypeError|ReferenceError|is not|Cannot)" "$KROMISH_OUT/plasmashell.log"'

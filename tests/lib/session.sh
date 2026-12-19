@@ -58,6 +58,12 @@ export WAYLAND_DISPLAY=kromish-test QT_QPA_PLATFORM=wayland
 # D-Bus-activated services (e.g. xdg-desktop-portal-kde) otherwise start without a display and abort
 dbus-update-activation-environment WAYLAND_DISPLAY QT_QPA_PLATFORM >/dev/null 2>&1 || true
 sleep 1
+# Its socket comes before its D-Bus objects: a desktop created too early is silently not created, and a
+# script that then moves a window to it crashes KWin (Window::setDesktops gets a null desktop)
+for _ in $(seq 50); do
+    qdbus6 org.kde.KWin /VirtualDesktopManager 2>/dev/null | grep -q createDesktop && break
+    sleep 0.2
+done
 
 "$2"
 result=$?

@@ -90,7 +90,7 @@ check "An application that is not running is started" test -e "$MARKER"
 # --- Several windows: a click on the icon of the app in front lists them
 kcalc & KCALC2=$!
 sleep 3
-ICON=755,868 # KCalc, after Dolphin, Konsole and System Settings
+ICON=805,868 # KCalc, after Dolphin, Konsole and System Settings
 second="$(active_window 3)"
 input move:$ICON click sleep:1.2
 shot window_list
@@ -99,11 +99,11 @@ first="$(active_window 3)"
 check "Enter in the window list shows the previous window" test "$(active_window)" = org.kde.kcalc -a "$first" != "$second"
 still_first() { local got; got="$(active_window 3)"; [ "$got" = "$first" ] || { echo "  active: $(active_window) $got, expected $first"; false; }; }
 # The pointer moves a little between clicks, like a real one: KWin gives it back to the shelf on motion
-input move:757,866 click sleep:1 move:$ICON click sleep:1
+input move:807,866 click sleep:1 move:$ICON click sleep:1
 shot window_list_second_click
 input $ENTER sleep:1
 check "A second click on the icon closes the list" still_first
-input move:757,866 click sleep:1
+input move:807,866 click sleep:1
 shot window_list_again
 input key:1 sleep:0.8
 check "Escape closes the list" still_first
