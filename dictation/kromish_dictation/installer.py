@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
+import platform
 import shutil
 import subprocess
 import tarfile
@@ -18,10 +20,26 @@ PARAKEET_MODEL_URL = (
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
     "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2"
 )
-SHERPA_RUNTIME_URL = (
-    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.15/"
-    "sherpa-onnx-v1.12.15-linux-x64-shared.tar.bz2"
-)
+# Checksums are the ones GitHub and Hugging Face publish for these files.
+PARAKEET_MODEL_SHA256 = "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1"
+SHERPA_RUNTIME_BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.12.15/"
+SHERPA_RUNTIMES = {  # by platform.machine()
+    "x86_64": (
+        "sherpa-onnx-v1.12.15-linux-x64-shared.tar.bz2",
+        "be6a1f660622f98169ce8667773d1cc3e34eec16a0ae63aecf126f571b67e500",
+    ),
+    "aarch64": (
+        "sherpa-onnx-v1.12.15-linux-aarch64-shared-cpu.tar.bz2",
+        "97d61fe8527f94d835d065dbfe9ea1e8a175acb22da89e8f00902e7d60aa459c",
+    ),
+    "riscv64": (
+        "sherpa-onnx-v1.12.15-linux-riscv64-shared.tar.bz2",
+        "006e69a53a9a5301401ca8139da52d650b739b39b0ca9f02d184abfdb9f1c141",
+    ),
+}
+WHISPER_MODEL_SHA256 = "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
+# No checksum is published for this one: its size at least tells a download cut short.
+ZIPFORMER_FR_SIZE = 398444115
 WHISPER_MODEL_FILENAME = "ggml-large-v3-turbo-q5_0.bin"
 WHISPER_MODEL_URL = (
     "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/"
@@ -86,10 +104,13 @@ def _download_file(
     progress_cb: ProgressCallback,
     pct_start: int,
     pct_end: int,
+    sha256: str = "",
+    size: int = 0,
 ) -> None:
     os.makedirs(os.path.dirname(dest_path) or ".", exist_ok=True)
     tmp_path = dest_path + ".part"
     req = urllib.request.Request(url, headers={"User-Agent": "kromish-dictation/0.1"})
+    digest = hashlib.sha256()
     try:
         with urllib.request.urlopen(req, timeout=60.0) as resp:
             total = int(resp.headers.get("Content-Length") or 0)
@@ -101,6 +122,7 @@ def _download_file(
                     if not chunk:
                         break
                     out.write(chunk)
+                    digest.update(chunk)
                     downloaded += len(chunk)
                     if total > 0:
                         frac = min(1.0, downloaded / total)
@@ -110,6 +132,12 @@ def _download_file(
                             mb_done = downloaded / (1024 * 1024)
                             mb_tot = total / (1024 * 1024)
                             progress_cb(pct, f"{label} ({mb_done:.0f} / {mb_tot:.0f} MB)")
+        # What runs or is loaded here must be what was published: a download cut short, or
+        # altered on the way, is thrown away.
+        if size and downloaded != size:
+            raise OSError(f"{downloaded} bytes received, {size} expected")
+        if sha256 and digest.hexdigest() != sha256:
+            raise OSError("checksum mismatch: the file is not the one that was published")
         os.replace(tmp_path, dest_path)
     except (urllib.error.URLError, OSError) as exc:
         try:
@@ -127,47 +155,7 @@ def install_parakeet(progress_cb: ProgressCallback) -> None:
     os.makedirs(mdir, exist_ok=True)
     os.makedirs(bdir, exist_ok=True)
 
-    has_bin = bool(
-        shutil.which("sherpa-onnx-offline")
-        or os.path.exists(os.path.join(bdir, "sherpa-onnx-offline"))
-    )
-    if not has_bin:
-        rt_archive = os.path.join(base_data_dir(), "sherpa-onnx-runtime.tar.bz2")
-        try:
-            progress_cb(2, "Downloading sherpa-onnx runtime…")
-            _download_file(SHERPA_RUNTIME_URL, rt_archive, "Downloading sherpa-onnx runtime", progress_cb, 2, 25)
-            progress_cb(26, "Extracting sherpa-onnx runtime…")
-            extract_tmp = os.path.join(base_data_dir(), ".sherpa-tmp")
-            shutil.rmtree(extract_tmp, ignore_errors=True)
-            _safe_extract_tar(rt_archive, extract_tmp)
-            # Copy bin/ and lib/ contents into local_bin_dir/ and lib/
-            lib_dir = os.path.join(base_data_dir(), "lib")
-            os.makedirs(lib_dir, exist_ok=True)
-            for root, _, files in os.walk(extract_tmp):
-                base = os.path.basename(root)
-                if base == "bin":
-                    for fname in files:
-                        src = os.path.join(root, fname)
-                        dst = os.path.join(bdir, fname)
-                        shutil.copy2(src, dst)
-                        os.chmod(dst, 0o755)
-                elif base == "lib":
-                    for fname in files:
-                        src = os.path.join(root, fname)
-                        dst = os.path.join(lib_dir, fname)
-                        if os.path.islink(src):
-                            if os.path.lexists(dst):
-                                os.unlink(dst)
-                            os.symlink(os.readlink(src), dst)
-                        else:
-                            shutil.copy2(src, dst)
-            shutil.rmtree(extract_tmp, ignore_errors=True)
-        finally:
-            try:
-                if os.path.exists(rt_archive):
-                    os.unlink(rt_archive)
-            except OSError:
-                pass
+    has_bin = _ensure_sherpa_runtime("sherpa-onnx-offline-websocket-server", progress_cb)
 
     target_model_dir = os.path.join(mdir, PARAKEET_MODEL_DIR_NAME)
     required = ("encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt")
@@ -183,6 +171,7 @@ def install_parakeet(progress_cb: ProgressCallback) -> None:
                 progress_cb,
                 start_pct,
                 92,
+                sha256=PARAKEET_MODEL_SHA256,
             )
             progress_cb(94, "Extracting Parakeet model…")
             _safe_extract_tar(model_archive, mdir, progress_cb=progress_cb, pct_start=94, pct_end=99)
@@ -196,6 +185,67 @@ def install_parakeet(progress_cb: ProgressCallback) -> None:
     progress_cb(100, "Installed")
 
 
+def sherpa_runtime() -> tuple[str, str] | None:
+    """The (URL, checksum) of the sherpa-onnx build for this machine, or None when there is none."""
+    build = SHERPA_RUNTIMES.get(platform.machine())
+    if build is None:
+        return None
+    return SHERPA_RUNTIME_BASE + build[0], build[1]
+
+
+def _ensure_sherpa_runtime(binary: str, progress_cb: ProgressCallback) -> bool:
+    """Download the sherpa-onnx programs unless ``binary`` is there. Returns whether it already was."""
+    bdir = local_bin_dir()
+    os.makedirs(bdir, exist_ok=True)
+    if shutil.which(binary) or os.path.exists(os.path.join(bdir, binary)):
+        return True
+    runtime = sherpa_runtime()
+    if runtime is None:
+        raise RuntimeError(
+            f"No sherpa-onnx build is published for this kind of machine ({platform.machine()}): "
+            f"install {binary} yourself, in the PATH"
+        )
+    url, sha256 = runtime
+    rt_archive = os.path.join(base_data_dir(), "sherpa-onnx-runtime.tar.bz2")
+    extract_tmp = os.path.join(base_data_dir(), ".sherpa-tmp")
+    try:
+        progress_cb(2, "Downloading sherpa-onnx runtime…")
+        _download_file(url, rt_archive, "Downloading sherpa-onnx runtime", progress_cb, 2, 25, sha256=sha256)
+        progress_cb(26, "Extracting sherpa-onnx runtime…")
+        shutil.rmtree(extract_tmp, ignore_errors=True)
+        _safe_extract_tar(rt_archive, extract_tmp)
+        _copy_runtime(extract_tmp, bdir, os.path.join(base_data_dir(), "lib"))
+    finally:
+        shutil.rmtree(extract_tmp, ignore_errors=True)
+        try:
+            if os.path.exists(rt_archive):
+                os.unlink(rt_archive)
+        except OSError:
+            pass
+    return False
+
+
+def _copy_runtime(extracted: str, bin_dir: str, lib_dir: str) -> None:
+    """Copy what the archive holds in its bin/ and lib/ folders, links included."""
+    os.makedirs(lib_dir, exist_ok=True)
+    for root, _, files in os.walk(extracted):
+        base = os.path.basename(root)
+        for fname in files:
+            src = os.path.join(root, fname)
+            if base == "bin":
+                dst = os.path.join(bin_dir, fname)
+                shutil.copy2(src, dst)
+                os.chmod(dst, 0o755)
+            elif base == "lib":
+                dst = os.path.join(lib_dir, fname)
+                if os.path.islink(src):
+                    if os.path.lexists(dst):
+                        os.unlink(dst)
+                    os.symlink(os.readlink(src), dst)
+                else:
+                    shutil.copy2(src, dst)
+
+
 def install_whisper_model(progress_cb: ProgressCallback) -> None:
     """Download ggml-large-v3-turbo-q5_0.bin for whisper.cpp."""
     mdir = models_dir()
@@ -203,14 +253,17 @@ def install_whisper_model(progress_cb: ProgressCallback) -> None:
     dest = os.path.join(mdir, WHISPER_MODEL_FILENAME)
     if not os.path.exists(dest):
         progress_cb(2, "Downloading Whisper Large v3 Turbo (Q5)…")
-        _download_file(WHISPER_MODEL_URL, dest, "Downloading Whisper model", progress_cb, 2, 98)
+        _download_file(
+            WHISPER_MODEL_URL, dest, "Downloading Whisper model", progress_cb, 2, 98, sha256=WHISPER_MODEL_SHA256
+        )
     progress_cb(100, "Installed")
 
 
 def install_zipformer_fr(progress_cb: ProgressCallback) -> None:
-    """Download native sherpa-onnx streaming French Zipformer INT8 model (~80 MB)."""
+    """Download the sherpa-onnx programs (if missing) and the streaming French Zipformer model."""
     mdir = models_dir()
     os.makedirs(mdir, exist_ok=True)
+    _ensure_sherpa_runtime("sherpa-onnx-online-websocket-server", progress_cb)
     target_dir = os.path.join(mdir, ZIPFORMER_FR_DIR_NAME)
     required = (
         "encoder-epoch-29-avg-9-with-averaged-model.int8.onnx",
@@ -222,7 +275,9 @@ def install_zipformer_fr(progress_cb: ProgressCallback) -> None:
         archive = os.path.join(mdir, f"{ZIPFORMER_FR_DIR_NAME}.tar.bz2")
         try:
             progress_cb(5, "Downloading Zipformer FR streaming model…")
-            _download_file(ZIPFORMER_FR_URL, archive, "Downloading Zipformer FR streaming", progress_cb, 5, 90)
+            _download_file(
+                ZIPFORMER_FR_URL, archive, "Downloading Zipformer FR streaming", progress_cb, 30, 90, size=ZIPFORMER_FR_SIZE
+            )
             progress_cb(92, "Extracting Zipformer FR streaming model…")
             _safe_extract_tar(archive, mdir, progress_cb=progress_cb, pct_start=92, pct_end=99)
         finally:

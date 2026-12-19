@@ -14,7 +14,7 @@ import subprocess
 from typing import Any
 
 from .audio import AudioCapture
-from .engines import AsrEngine, StreamingAsrEngine, create_engine_registry, default_engine_for_tier
+from .engines import AsrEngine, StreamingAsrEngine, create_engine_registry, default_engine_for_tier, engines_for_tier
 from .glossary import Glossary
 from .hardware import HardwareProfile, probe_hardware
 from .injector import TextInjector
@@ -23,6 +23,8 @@ from .installer import install_engine_by_id
 
 MAX_LINE_BYTES = 1024 * 1024  # 1 MiB
 STREAM_BACKLOG_CHUNKS = 600  # one minute of audio kept while a lost engine restarts
+LOG_MAX_BYTES = 512 * 1024
+DEFAULT_IDLE_UNLOAD_S = 900.0  # engines are stopped after this long without dictating, 0 to keep them
 
 
 def default_socket_path() -> str:
@@ -38,14 +40,29 @@ def default_log_path() -> str:
 
 
 def _append_log(line: str) -> None:
+    """Write one line to the daemon's own log: readable by the user alone, and never growing past 2 × 512 KiB."""
     path = default_log_path()
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        try:
+            if os.path.getsize(path) > LOG_MAX_BYTES:
+                os.replace(path, path + ".1")
+        except OSError:
+            pass
         stamp = datetime.now().isoformat(timespec="seconds")
-        with open(path, "a", encoding="utf-8") as f:
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
+            os.fchmod(f.fileno(), 0o600)  # a log written before this rule was readable by all
             f.write(f"[{stamp}] {line}\n")
     except OSError:
         pass
+
+
+def _transcript_for_log(text: str) -> str:
+    """What was dictated stays out of the log, unless asked for: only its length is written."""
+    if os.environ.get("KROMISH_DICTATION_LOG_TEXT") == "1":
+        return f"text={text!r}"
+    return f"chars={len(text)}"
 
 
 def _notify_error(message: str) -> None:
@@ -80,6 +97,15 @@ class DictationDaemon:
         self.tier_mode: str = "auto"  # "auto", "0", "1", "2", "3"
         self.auto_inject: bool = True
         self.selected_engine_id: str = ""
+        # The four choices above are the user's: kept in a file beside the glossary.
+        self.settings_path = os.path.join(os.path.dirname(self.glossary.path), "dictation.json")
+        self._load_settings()
+        self._recording_engine: AsrEngine | None = None
+        self._idle_task: asyncio.Task[None] | None = None
+        try:
+            self.idle_unload_s = float(os.environ.get("KROMISH_DICTATION_IDLE_S", DEFAULT_IDLE_UNLOAD_S))
+        except ValueError:
+            self.idle_unload_s = DEFAULT_IDLE_UNLOAD_S
         self.state: str = "idle"  # "idle", "recording", "transcribing", "error"
         self.error_message: str = ""
         self.last_raw: str = ""
@@ -117,6 +143,40 @@ class DictationDaemon:
             on_chunk=self._on_audio_chunk,
         )
 
+    def _load_settings(self) -> None:
+        try:
+            with open(self.settings_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return
+        if not isinstance(data, dict):
+            return
+        if data.get("language") in ("fr", "en", "auto"):
+            self.language = data["language"]
+        if data.get("tier_mode") in ("auto", "0", "1", "2", "3"):
+            self.tier_mode = data["tier_mode"]
+        if isinstance(data.get("auto_inject"), bool):
+            self.auto_inject = data["auto_inject"]
+        if any(e.id == data.get("engine_id") for e in self.registry):
+            self.selected_engine_id = data["engine_id"]
+
+    def _save_settings(self) -> None:
+        data = {
+            "language": self.language,
+            "tier_mode": self.tier_mode,
+            "auto_inject": self.auto_inject,
+            "engine_id": self.selected_engine_id,
+        }
+        tmp_path = self.settings_path + ".tmp"
+        try:
+            os.makedirs(os.path.dirname(self.settings_path), exist_ok=True)
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+                f.write("\n")
+            os.replace(tmp_path, self.settings_path)
+        except OSError as exc:
+            _append_log(f"SETTINGS_ERROR {exc}")
+
     def _effective_tier(self) -> int:
         if self.tier_mode in ("0", "1", "2", "3"):
             return int(self.tier_mode)
@@ -131,6 +191,7 @@ class DictationDaemon:
             self.registry,
             self._effective_tier(),
             allow_lower_fallback=(self.tier_mode == "auto"),
+            language=self.language,
         )
 
     def status_payload(self) -> dict[str, Any]:
@@ -271,6 +332,7 @@ class DictationDaemon:
             await self._finish_emitting()
             self.error_message = message
             self.state = "idle"
+            self._schedule_idle_unload()
             _append_log(f"RECORDING_ABORTED {message}")
             _notify_error(message)
             await self.broadcast({"event": "error", "message": message})
@@ -311,7 +373,7 @@ class DictationDaemon:
                 self.error_message = result.error
                 _append_log(f"INJECT_ERROR {result.error}")
 
-        _append_log(f"TRANSCRIPT engine={engine.id} lang={self.language} via={injected_via} text={final_text!r}")
+        _append_log(f"TRANSCRIPT engine={engine.id} lang={self.language} via={injected_via} {_transcript_for_log(final_text)}")
         self.last_raw = f"{self.last_raw} {raw_clean}".strip() if append_space else raw_clean
         self.last_text = f"{self.last_text} {final_text}".strip() if append_space else final_text
         self.last_injected_via = injected_via
@@ -333,7 +395,7 @@ class DictationDaemon:
         await asyncio.to_thread(self._injector.end)
 
     async def _transcribe_segment(self, pcm: bytes) -> None:
-        engine = self._active_engine()
+        engine = self._recording_engine or self._active_engine()
         prompt = self.glossary.prompt_text(self.language) if engine.supports_prompt else ""
         try:
             raw_text = await asyncio.to_thread(engine.transcribe, pcm, self.language, prompt)
@@ -415,7 +477,28 @@ class DictationDaemon:
             self._install_task = None
             await self.broadcast({"event": "status", **self.status_payload()})
 
+    def _schedule_idle_unload(self) -> None:
+        """Engines stay loaded between two dictations, for a start without delay, but not for ever:
+        a model left in memory keeps gigabytes of it, video memory included."""
+        if self._idle_task is not None:
+            self._idle_task.cancel()
+            self._idle_task = None
+        if self.idle_unload_s > 0:
+            self._idle_task = asyncio.create_task(self._unload_when_idle())
+
+    async def _unload_when_idle(self) -> None:
+        await asyncio.sleep(self.idle_unload_s)
+        async with self._lock:
+            if self.state != "idle":
+                return
+            for engine in self.registry:
+                await asyncio.to_thread(engine.close)
+            _append_log(f"ENGINES_UNLOADED after {self.idle_unload_s:.0f} s without dictation")
+
     async def _start_recording(self) -> dict[str, Any]:
+        if self._idle_task is not None:
+            self._idle_task.cancel()
+            self._idle_task = None
         async with self._lock:
             if self.state == "recording":
                 return self.status_payload()
@@ -449,22 +532,41 @@ class DictationDaemon:
             with self._stream_lock:
                 self._stream_recovering = False
                 self._stream_backlog.clear()
-            self._stream_engine = engine if isinstance(engine, StreamingAsrEngine) else None
-            self._streaming_active = self._stream_engine is not None
-            if self._stream_engine is not None:
+            # In automatic mode, an engine that will not start gives way to the next one that fits:
+            # better a slower dictation than none.
+            candidates = [engine]
+            if self.tier_mode == "auto" and not self.selected_engine_id:
+                candidates += [
+                    e
+                    for e in engines_for_tier(self.registry, self._effective_tier(), True, self.language)
+                    if e is not engine
+                ]
+            start_error = ""
+            for candidate in candidates:
+                self._stream_engine = candidate if isinstance(candidate, StreamingAsrEngine) else None
+                if self._stream_engine is None:
+                    break  # it takes whole sentences: nothing to open now
                 self.state = "starting"
-                await self.broadcast({"event": "state", "state": self.state, "error": ""})
+                await self.broadcast({"event": "state", "state": self.state, "error": start_error})
                 try:
                     await asyncio.to_thread(self._stream_engine.start_stream)
+                    break
                 except Exception as exc:
-                    self._streaming_active = False
-                    self.state = "idle"
-                    self.error_message = str(exc)
-                    _append_log(f"START_ERROR {self.error_message}")
-                    _notify_error(self.error_message)
-                    await self.broadcast({"event": "error", "message": self.error_message})
-                    await self.broadcast({"event": "state", "state": self.state, "error": self.error_message})
-                    raise
+                    start_error = f"{candidate.name}: {exc}"
+                    _append_log(f"START_ERROR {start_error}")
+                    self._stream_engine = None
+            else:
+                self.state = "idle"
+                self.error_message = start_error
+                _notify_error(self.error_message)
+                await self.broadcast({"event": "error", "message": self.error_message})
+                await self.broadcast({"event": "state", "state": self.state, "error": self.error_message})
+                raise RuntimeError(start_error)
+            self._recording_engine = candidate
+            self._streaming_active = self._stream_engine is not None
+            notice = f"{start_error}. Using {candidate.name} instead." if candidate is not engine else ""
+            if notice:
+                _append_log(f"START_FALLBACK engine={candidate.id}")
             try:
                 self._capture.start()
             except Exception as exc:
@@ -476,7 +578,7 @@ class DictationDaemon:
             if not self._streaming_active:
                 self._worker_task = asyncio.create_task(self._segment_worker())
             self.state = "recording"
-            await self.broadcast({"event": "state", "state": self.state, "error": ""})
+            await self.broadcast({"event": "state", "state": self.state, "error": notice})
             return self.status_payload()
 
     async def _stop_and_transcribe(self) -> dict[str, Any]:
@@ -513,6 +615,7 @@ class DictationDaemon:
                 await self.broadcast({"event": "error", "message": self.error_message})
 
             self.state = "idle"
+            self._schedule_idle_unload()
             await self.broadcast({"event": "state", "state": self.state, "error": self.error_message})
             return self.status_payload()
 
@@ -537,6 +640,7 @@ class DictationDaemon:
             if lang not in ("fr", "en", "auto"):
                 return {"ok": False, "error": f"Unsupported language: {lang}"}
             self.language = lang
+            self._save_settings()
             payload = self.status_payload()
             await self.broadcast({"event": "status", **payload})
             return {"ok": True, **payload}
@@ -547,6 +651,7 @@ class DictationDaemon:
             self.tier_mode = mode
             self.selected_engine_id = ""
             self.error_message = ""
+            self._save_settings()
             payload = self.status_payload()
             await self.broadcast({"event": "status", **payload})
             return {"ok": True, **payload}
@@ -556,11 +661,13 @@ class DictationDaemon:
                 return {"ok": False, "error": f"Unknown engine: {engine_id}"}
             self.selected_engine_id = engine_id
             self.error_message = ""
+            self._save_settings()
             payload = self.status_payload()
             await self.broadcast({"event": "status", **payload})
             return {"ok": True, **payload}
         if cmd == "set_auto_inject":
             self.auto_inject = bool(req.get("enabled", True))
+            self._save_settings()
             payload = self.status_payload()
             await self.broadcast({"event": "status", **payload})
             return {"ok": True, **payload}
@@ -672,6 +779,8 @@ class DictationDaemon:
             self._streaming_active = False
             self._capture.stop()
             self._emit_task.cancel()
+            if self._idle_task is not None:
+                self._idle_task.cancel()
             self._injector.close()
             for engine in self.registry:
                 try:

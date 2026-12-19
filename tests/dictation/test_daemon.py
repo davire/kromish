@@ -15,14 +15,27 @@ import unittest
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(REPO_ROOT, "dictation"))
 
+import dataclasses
+import hashlib
+import platform
 import shutil
 import time
 
 from kromish_dictation import daemon as daemon_module
+from kromish_dictation import engines as engines_module
 from kromish_dictation import injector as injector_module
-from kromish_dictation.audio import compute_rms
+from kromish_dictation import installer as installer_module
+from kromish_dictation.audio import SpeechSegmenter, compute_rms
 from kromish_dictation.daemon import DictationDaemon
-from kromish_dictation.engines import KyutaiSttEngine, SherpaParakeetEngine, SherpaStreamingFrEngine, StreamingAsrEngine
+from kromish_dictation.engines import (
+    AsrEngine,
+    KyutaiSttEngine,
+    SherpaParakeetEngine,
+    SherpaStreamingFrEngine,
+    StreamingAsrEngine,
+    create_engine_registry,
+    default_engine_for_tier,
+)
 from kromish_dictation.glossary import Glossary
 from kromish_dictation.hardware import GpuInfo, select_tiers, tier_for_vram_mb
 from kromish_dictation.injector import InjectionResult
@@ -310,6 +323,207 @@ class TestRecording(unittest.IsolatedAsyncioTestCase):
         self.assertIn("does not come back", daemon.error_message)
         self.assertEqual(len(self.notified), 1)
         self.assertEqual("".join(self.injector.typed), "mot0 mot1 mot2")
+
+
+class FakeSentenceEngine(AsrEngine):
+    """Takes whole sentences, as Parakeet or Whisper do."""
+
+    id = "fake-sentences"
+    name = "Fake sentences"
+    uses_glossary_map = False
+
+    def __init__(self) -> None:
+        self.closed = 0
+
+    def check_availability(self) -> tuple[bool, str]:
+        return True, ""
+
+    def transcribe(self, pcm16_bytes: bytes, language: str = "auto", prompt: str = "") -> str:
+        return "phrase"
+
+    def close(self) -> None:
+        self.closed += 1
+
+
+class BrokenStreamingEngine(FakeStreamingEngine):
+    id = "fake-broken"
+    name = "Fake broken"
+    tier = 1
+
+    def start_stream(self) -> None:
+        raise RuntimeError("not enough video memory")
+
+
+class TestEngineChoice(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        os.environ["XDG_STATE_HOME"] = os.path.join(self.tmp.name, "state")
+        self.notified: list[str] = []
+        daemon_module._notify_error = lambda message: self.notified.append(message)
+
+    def make_daemon(self, registry: list[AsrEngine]) -> DictationDaemon:
+        daemon = DictationDaemon(
+            socket_path=os.path.join(self.tmp.name, "dict.sock"),
+            glossary_path=os.path.join(self.tmp.name, "glossary.json"),
+            injector=FakeInjector(),
+            registry=registry,
+        )
+        daemon._capture = FakeCapture()
+        daemon._loop = asyncio.get_running_loop()
+        daemon._emit_task = asyncio.create_task(daemon._emit_worker())
+        self.addCleanup(daemon._emit_task.cancel)
+        return daemon
+
+    def test_a_french_only_engine_is_not_chosen_for_english(self) -> None:
+        french, both = FakeStreamingEngine(), FakeSentenceEngine()
+        french.languages = ("fr",)
+        self.assertIs(default_engine_for_tier([french, both], 0, language="fr"), french)
+        self.assertIs(default_engine_for_tier([french, both], 0, language="en"), both)
+        self.assertIs(default_engine_for_tier([french, both], 0, language="auto"), both)
+        self.assertIs(default_engine_for_tier([french], 0, language="en"), french, "better than no dictation")
+
+    def test_no_engine_claims_to_stream_without_doing_it(self) -> None:
+        for engine in create_engine_registry():
+            self.assertEqual(engine.supports_streaming, isinstance(engine, StreamingAsrEngine), engine.id)
+
+    async def test_an_engine_that_will_not_start_gives_way_to_the_next(self) -> None:
+        broken, sentences = BrokenStreamingEngine(), FakeSentenceEngine()
+        daemon = self.make_daemon([broken, sentences])
+        daemon.hardware = dataclasses.replace(daemon.hardware, effective_tier=1)
+        events: list[dict] = []
+
+        async def record(payload: dict) -> None:
+            events.append(payload)
+
+        daemon.broadcast = record
+        await daemon._start_recording()
+        self.assertEqual(daemon.state, "recording")
+        self.assertIs(daemon._recording_engine, sentences)
+        self.assertIn("not enough video memory", events[-1]["error"])
+        self.assertIn("Fake sentences", events[-1]["error"])
+        daemon._segment_queue.put_nowait(b"\0" * 3200)
+        await daemon._stop_and_transcribe()
+        self.assertEqual(daemon.last_text, "phrase")
+
+    async def test_a_chosen_engine_that_will_not_start_says_so(self) -> None:
+        broken, sentences = BrokenStreamingEngine(), FakeSentenceEngine()
+        daemon = self.make_daemon([broken, sentences])
+        daemon.selected_engine_id = broken.id
+        with self.assertRaises(RuntimeError):
+            await daemon._start_recording()
+        self.assertEqual(daemon.state, "idle")
+        self.assertIn("not enough video memory", daemon.error_message)
+
+    def test_kyutai_is_not_loaded_without_the_video_memory(self) -> None:
+        engine = KyutaiSttEngine()
+        os.environ.pop("KROMISH_MOSHI_URL", None)
+        engine._find_bin = lambda: "/bin/true"
+        saved = engines_module.free_vram_mb
+        engines_module.free_vram_mb = lambda: 1200
+        self.addCleanup(setattr, engines_module, "free_vram_mb", saved)
+        os.environ["XDG_DATA_HOME"] = os.path.join(self.tmp.name, "data")
+        with self.assertRaisesRegex(RuntimeError, "1200 MiB free"):
+            engine._ensure_server()
+        self.assertIsNone(engine._proc)
+
+    async def test_engines_are_stopped_after_a_while_without_dictation(self) -> None:
+        sentences = FakeSentenceEngine()
+        daemon = self.make_daemon([sentences])
+        daemon.idle_unload_s = 0.05
+        await daemon._start_recording()
+        await daemon._stop_and_transcribe()
+        self.assertEqual(sentences.closed, 0, "kept for the next dictation")
+        await asyncio.sleep(0.2)
+        self.assertEqual(sentences.closed, 1)
+
+    async def test_choices_and_log_are_kept_private_and_survive_a_restart(self) -> None:
+        daemon = self.make_daemon([FakeSentenceEngine(), FakeStreamingEngine()])
+        await daemon.handle_request({"cmd": "set_language", "language": "auto"})
+        await daemon.handle_request({"cmd": "set_auto_inject", "enabled": False})
+        await daemon.handle_request({"cmd": "set_engine", "engine_id": "fake-streaming"})
+
+        again = self.make_daemon([FakeSentenceEngine(), FakeStreamingEngine()])
+        self.assertEqual((again.language, again.auto_inject, again.selected_engine_id), ("auto", False, "fake-streaming"))
+
+        await again._start_recording()
+        again._on_audio_chunk(b"secret")
+        await asyncio.sleep(0.05)
+        await again._stop_and_transcribe()
+        self.assertEqual(again.last_text, "secret")
+        log_path = daemon_module.default_log_path()
+        with open(log_path, encoding="utf-8") as log:
+            written = log.read()
+        self.assertIn("TRANSCRIPT", written)
+        self.assertNotIn("secret", written, "what is dictated must not be written to the log")
+        self.assertEqual(os.stat(log_path).st_mode & 0o777, 0o600)
+
+
+def loud(level: float) -> tuple[bytes, float]:
+    return bytes([int(level * 100)]) * 4, level
+
+
+class TestSpeechSegmenter(unittest.TestCase):
+    def test_a_sentence_starts_before_its_first_loud_sound(self) -> None:
+        seg = SpeechSegmenter()
+        for _ in range(5):
+            self.assertIsNone(seg.feed(*loud(0.01)))
+        out = None
+        for level in [0.3] * 6 + [0.01] * 8:
+            out = out or seg.feed(*loud(level))
+        self.assertIsNotNone(out)
+        self.assertEqual(out[:12], loud(0.01)[0] * 3, "the 300 ms before the voice are missing")
+        self.assertEqual(out[12:16], loud(0.3)[0])
+
+    def test_a_noisy_room_is_not_a_voice_that_never_stops(self) -> None:
+        seg = SpeechSegmenter(max_segment_s=3.0)
+        for _ in range(40):  # a fan: well above the quiet-room level
+            seg.feed(*loud(0.08))
+        self.assertGreater(seg.threshold, 0.08)
+        sentences = []
+        for level in [0.08] * 5 + [0.5] * 8 + [0.08] * 10:
+            sentence = seg.feed(*loud(level))
+            if sentence:
+                sentences.append(sentence)
+        self.assertEqual(len(sentences), 1)
+        self.assertEqual(sentences[0].count(loud(0.5)[0]), 8)
+
+    def test_a_long_sentence_is_cut_at_its_quietest_moment(self) -> None:
+        seg = SpeechSegmenter(max_segment_s=4.0)
+        levels = [0.4] * 30 + [0.05] + [0.4] * 9  # one breath, one second before the limit
+        cut = [seg.feed(*loud(level)) for level in levels]
+        head = cut[-1]
+        self.assertIsNotNone(head)
+        self.assertEqual(len(head), 31 * 4, "cut somewhere else than at the breath")
+        self.assertEqual(len(seg.flush()), 9 * 4, "what follows the cut is lost")
+
+
+class TestInstaller(unittest.TestCase):
+    def test_a_download_that_is_not_the_published_file_is_thrown_away(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            source = os.path.join(tmp, "published.bin")
+            with open(source, "wb") as f:
+                f.write(b"model" * 1000)
+            good = hashlib.sha256(b"model" * 1000).hexdigest()
+            url = "file://" + source
+            dest = os.path.join(tmp, "dest.bin")
+
+            installer_module._download_file(url, dest, "ok", lambda pct, msg: None, 0, 100, sha256=good, size=5000)
+            self.assertTrue(os.path.exists(dest))
+
+            for wrong in ({"sha256": "0" * 64}, {"size": 4999}):
+                bad = os.path.join(tmp, "bad.bin")
+                with self.assertRaises(RuntimeError):
+                    installer_module._download_file(url, bad, "bad", lambda pct, msg: None, 0, 100, **wrong)
+                self.assertEqual([n for n in os.listdir(tmp) if n.startswith("bad")], [])
+
+    def test_the_runtime_follows_the_machine(self) -> None:
+        saved = platform.machine
+        self.addCleanup(setattr, platform, "machine", saved)
+        platform.machine = lambda: "aarch64"
+        self.assertIn("aarch64", installer_module.sherpa_runtime()[0])
+        platform.machine = lambda: "mips"
+        self.assertIsNone(installer_module.sherpa_runtime())
 
 
 class FakeSession:

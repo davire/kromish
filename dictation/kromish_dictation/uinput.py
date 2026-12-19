@@ -35,8 +35,9 @@ def uinput_accessible() -> bool:
 
 
 def _pack_event(ev_type: int, code: int, value: int) -> bytes:
-    # struct input_event on 64-bit Linux: long tv_sec, long tv_usec, uint16 type, uint16 code, int32 value
-    return struct.pack("qqHHi", 0, 0, ev_type, code, value)
+    # struct input_event: long tv_sec, long tv_usec, uint16 type, uint16 code, int32 value.
+    # "l" is the machine's own long, 8 bytes on 64-bit systems and 4 on 32-bit ones.
+    return struct.pack("llHHi", 0, 0, ev_type, code, value)
 
 
 class UInputKeyboard:

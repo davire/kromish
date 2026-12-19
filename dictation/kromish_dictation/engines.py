@@ -45,6 +45,24 @@ def _local_bin(name: str) -> str | None:
     return shutil.which(name)
 
 
+def free_vram_mb() -> int | None:
+    """Free memory of the first NVIDIA card, in MiB; None when it cannot be told."""
+    if not shutil.which("nvidia-smi"):
+        return None
+    try:
+        proc = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+            capture_output=True,
+            text=True,
+            timeout=2.0,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    first = proc.stdout.strip().splitlines()[0].strip() if proc.returncode == 0 and proc.stdout.strip() else ""
+    return int(first) if first.isdigit() else None
+
+
 def _write_wav(path: str, pcm16_bytes: bytes, sample_rate: int = 16000) -> None:
     with wave.open(path, "wb") as wf:
         wf.setnchannels(1)
@@ -127,10 +145,12 @@ class EngineStatus:
     description: str
     can_auto_install: bool = False
     install_size_hint: str = ""
+    languages: tuple[str, ...] = ("fr", "en")
     _log_file = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "languages": list(self.languages),
             "id": self.id,
             "name": self.name,
             "tier": self.tier,
@@ -157,10 +177,16 @@ class AsrEngine:
     description: str = ""
     can_auto_install: bool = False
     install_size_hint: str = ""
+    languages: tuple[str, ...] = ("fr", "en")
     _log_file = None
 
     def check_availability(self) -> tuple[bool, str]:
         raise NotImplementedError
+
+    def understands(self, language: str) -> bool:
+        """Whether the engine can take this language; "auto" asks for all of them."""
+        wanted = ("fr", "en") if language == "auto" else (language,)
+        return all(lang in self.languages for lang in wanted)
 
     def status(self) -> EngineStatus:
         available, hint = self.check_availability()
@@ -177,6 +203,7 @@ class AsrEngine:
             description=self.description,
             can_auto_install=self.can_auto_install,
             install_size_hint=self.install_size_hint,
+            languages=self.languages,
         )
 
     def transcribe(self, pcm16_bytes: bytes, language: str = "auto", prompt: str = "") -> str:
@@ -222,10 +249,10 @@ class SherpaParakeetEngine(AsrEngine):
     name = "Parakeet TDT 0.6B v3 (INT8)"
     tier = 0
     backend = "sherpa-onnx-server"
-    supports_streaming = True
+    supports_streaming = False  # it transcribes each sentence once it is said
     supports_prompt = False
     uses_glossary_map = True
-    description = "Fast CPU INT8 EN/FR model kept warm in memory via native C++ sherpa-onnx server."
+    description = "Fast CPU INT8 EN/FR model kept warm in memory via native C++ sherpa-onnx server; types at each pause."
     can_auto_install = True
     install_size_hint = "~670 MB"
 
@@ -556,6 +583,7 @@ class KyutaiSttEngine(StreamingAsrEngine):
     supports_prompt = False
     uses_glossary_map = True
     description = "500 ms native EN/FR streaming via Rust moshi-server (candle + CUDA)."
+    VRAM_NEEDED_MB = 2700  # the loaded model takes 2574 MiB (measured on an RTX 3050 Ti)
 
     def __init__(self) -> None:
         self._proc: subprocess.Popen[bytes] | None = None
@@ -632,11 +660,20 @@ class KyutaiSttEngine(StreamingAsrEngine):
                             cfg = write_kyutai_config()
                 except OSError:
                     cfg = write_kyutai_config()
+            # Loading the model without the memory for it ends in a crash, or takes the desktop's.
+            free_mb = free_vram_mb()
+            if free_mb is not None and free_mb < self.VRAM_NEEDED_MB:
+                raise RuntimeError(
+                    f"Not enough free video memory for {self.name}: {free_mb} MiB free, {self.VRAM_NEEDED_MB} needed"
+                )
             port = self._pick_free_port()
             log_dir = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "kromish")
             os.makedirs(log_dir, exist_ok=True)
             self._log_path = os.path.join(log_dir, "moshi-server.log")
-            self._log_file = open(self._log_path, "w", encoding="utf-8")
+            # The server may log what it hears: its log is for the user alone.
+            log_fd = os.open(self._log_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            os.fchmod(log_fd, 0o600)
+            self._log_file = os.fdopen(log_fd, "w", encoding="utf-8")
             cmd = [binary, "worker", "--config", cfg, "--port", str(port)]
             self._proc = subprocess.Popen(
                 cmd,
@@ -801,10 +838,10 @@ class VoxtralRealtimeEngine(AsrEngine):
     name = "Voxtral Mini 4B Realtime"
     tier = 3
     backend = "vllm-server"
-    supports_streaming = True
+    supports_streaming = False  # the model can stream, this client sends it whole sentences
     supports_prompt = True
     uses_glossary_map = True
-    description = "High-accuracy realtime multilingual streaming via KROMISH_VLLM_URL."
+    description = "High-accuracy multilingual model via KROMISH_VLLM_URL; types at each pause."
 
     @staticmethod
     def _server_url() -> str:
@@ -836,10 +873,10 @@ class Qwen3VllmEngine(AsrEngine):
     name = "Qwen3-ASR-1.7B (vLLM)"
     tier = 3
     backend = "vllm-server"
-    supports_streaming = True
+    supports_streaming = False
     supports_prompt = True
     uses_glossary_map = True
-    description = "Low-latency local vLLM endpoint serving Qwen/Qwen3-ASR-1.7B."
+    description = "Local vLLM endpoint serving Qwen/Qwen3-ASR-1.7B; types at each pause."
 
     @staticmethod
     def _server_url() -> str:
@@ -874,9 +911,10 @@ class SherpaStreamingFrEngine(StreamingAsrEngine):
     supports_streaming = True
     supports_prompt = False
     uses_glossary_map = True
-    description = "True low-latency CPU streaming French model via sherpa-onnx-online-websocket-server."
+    description = "CPU streaming French model via sherpa-onnx-online-websocket-server; shows words as said, types at each short pause."
     can_auto_install = True
-    install_size_hint = "~80 MB"
+    install_size_hint = "~400 MB"
+    languages = ("fr",)
 
     def __init__(self) -> None:
         self._proc: subprocess.Popen[bytes] | None = None
@@ -942,6 +980,8 @@ class SherpaStreamingFrEngine(StreamingAsrEngine):
                 f"--tokens={os.path.join(mdir, 'tokens.txt')}",
                 f"--num-threads={min(6, os.cpu_count() or 4)}",
                 f"--port={port}",
+                # A sentence is final, and typed, after this long a pause (1.2 s by default).
+                "--rule2-min-trailing-silence=0.6",
             ]
             self._proc = subprocess.Popen(
                 cmd,
@@ -1072,16 +1112,25 @@ def create_engine_registry() -> list[AsrEngine]:
     ]
 
 
-def default_engine_for_tier(registry: list[AsrEngine], tier: int, allow_lower_fallback: bool = False) -> AsrEngine:
-    tier_engines = [e for e in registry if e.tier == tier]
-    for engine in tier_engines:
-        if engine.check_availability()[0]:
-            return engine
-    if allow_lower_fallback:
-        for fallback_tier in range(tier - 1, -1, -1):
-            for engine in registry:
-                if engine.tier == fallback_tier and engine.check_availability()[0]:
-                    return engine
-    if tier_engines:
-        return tier_engines[0]
-    return registry[0]
+def engines_for_tier(
+    registry: list[AsrEngine], tier: int, allow_lower_fallback: bool = False, language: str = "fr"
+) -> list[AsrEngine]:
+    """The installed engines that fit, best first: this tier, then lower ones if allowed.
+
+    An engine that understands the language comes before one that does not, whatever its tier:
+    a French-only model must not be the choice for English.
+    """
+    tiers = range(tier, -1, -1) if allow_lower_fallback else (tier,)
+    usable = [e for t in tiers for e in registry if e.tier == t and e.check_availability()[0]]
+    return [e for e in usable if e.understands(language)] + [e for e in usable if not e.understands(language)]
+
+
+def default_engine_for_tier(
+    registry: list[AsrEngine], tier: int, allow_lower_fallback: bool = False, language: str = "fr"
+) -> AsrEngine:
+    usable = engines_for_tier(registry, tier, allow_lower_fallback, language)
+    if usable:
+        return usable[0]
+    # Nothing installed: show the engine to install, one for this language if there is one.
+    tier_engines = [e for e in registry if e.tier == tier] or registry
+    return next((e for e in tier_engines if e.understands(language)), tier_engines[0])

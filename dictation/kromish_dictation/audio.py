@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import array
+import collections
 import math
 import shutil
 import subprocess
@@ -29,6 +30,82 @@ def compute_rms(pcm16_bytes: bytes) -> float:
     return max(0.0, min(1.0, rms * 2.5))
 
 
+class SpeechSegmenter:
+    """Cuts the audio into sentences, at the pauses, for the engines that take whole sentences.
+
+    - The level that counts as speech follows the room, heard between the words: a fan or a
+      noisy office does not pass for a voice that never stops.
+    - A sentence starts a little before its first loud chunk: the first sound of a word is soft.
+    - A sentence that grows too long is cut at its quietest recent moment, not in a word.
+    """
+
+    PRE_ROLL_CHUNKS = 3  # 300 ms kept before the voice is heard
+    CUT_SEARCH_CHUNKS = 20  # a too long sentence is cut somewhere in its last 2 s
+
+    def __init__(
+        self,
+        speech_threshold: float = 0.03,
+        silence_s: float = 0.8,
+        min_segment_s: float = 0.5,
+        max_segment_s: float = 10.0,
+    ) -> None:
+        self._floor = speech_threshold
+        self._silence_chunks = max(1, int(round(silence_s * 10)))
+        self._min_chunks = max(1, int(round(min_segment_s * 10)))
+        self._max_chunks = max(self._min_chunks, int(round(max_segment_s * 10)))
+        self._pre_roll: collections.deque[bytes] = collections.deque(maxlen=self.PRE_ROLL_CHUNKS)
+        self.reset()
+
+    def reset(self) -> None:
+        self._chunks: list[bytes] = []
+        self._chunk_levels: list[float] = []
+        self._trailing_silence = 0
+        self._noise = 0.0
+        self._pre_roll.clear()
+
+    @property
+    def threshold(self) -> float:
+        return min(0.5, max(self._floor, self._noise * 2.5 + 0.01))
+
+    def feed(self, chunk: bytes, level: float) -> bytes | None:
+        """Take 100 ms of audio and its level; return a sentence when one is complete."""
+        is_speech = level >= self.threshold
+        if not is_speech:
+            self._noise += 0.1 * (level - self._noise)  # the room, heard between the words
+        if not self._chunks:
+            if not is_speech:
+                self._pre_roll.append(chunk)
+                return None
+            self._chunks = list(self._pre_roll)
+            self._chunk_levels = [0.0] * len(self._chunks)
+            self._pre_roll.clear()
+        self._chunks.append(chunk)
+        self._chunk_levels.append(level)
+        self._trailing_silence = 0 if is_speech else self._trailing_silence + 1
+
+        if self._trailing_silence >= self._silence_chunks and len(self._chunks) >= self._min_chunks:
+            return self.flush()
+        if len(self._chunks) >= self._max_chunks:
+            # Cut after the quietest of the last chunks; what follows starts the next sentence.
+            first = len(self._chunks) - self.CUT_SEARCH_CHUNKS
+            recent = self._chunk_levels[first:]
+            cut = first + recent.index(min(recent)) + 1
+            if min(self._chunk_levels[self.PRE_ROLL_CHUNKS :]) >= self.threshold:
+                # Not one quiet moment in all that time: this is the room, louder than thought.
+                self._noise = min(self._chunk_levels[self.PRE_ROLL_CHUNKS :])
+            head = b"".join(self._chunks[:cut])
+            self._chunks, self._chunk_levels = self._chunks[cut:], self._chunk_levels[cut:]
+            self._trailing_silence = 0
+            return head
+        return None
+
+    def flush(self) -> bytes:
+        """The sentence in progress, when the recording stops."""
+        pcm = b"".join(self._chunks)
+        self._chunks, self._chunk_levels, self._trailing_silence = [], [], 0
+        return pcm
+
+
 class AudioCapture:
     """Captures 16 kHz mono s16le audio from PipeWire (pw-record) or parecord.
 
@@ -52,17 +129,12 @@ class AudioCapture:
         self._on_error = on_error
         self._on_segment = on_segment
         self._on_chunk = on_chunk
-        self._speech_threshold = speech_threshold
-        self._silence_chunks = max(1, int(round(silence_s * 10)))
-        self._min_chunks = max(1, int(round(min_segment_s * 10)))
-        self._max_chunks = max(self._min_chunks, int(round(max_segment_s * 10)))
+        self._segmenter = SpeechSegmenter(speech_threshold, silence_s, min_segment_s, max_segment_s)
         self._proc: subprocess.Popen[bytes] | None = None
         self._thread: threading.Thread | None = None
         self._stop_event = threading.Event()
         self._lock = threading.Lock()
-        self._chunks: list[bytes] = []
-        self._has_speech = False
-        self._trailing_silence = 0
+        self._chunks: list[bytes] = []  # everything, when nobody asked for sentences
         self.backend = self._detect_backend()
 
     @staticmethod
@@ -100,8 +172,7 @@ class AudioCapture:
         self._stop_event.clear()
         with self._lock:
             self._chunks = []
-            self._has_speech = False
-            self._trailing_silence = 0
+            self._segmenter.reset()
         self._proc = subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
@@ -127,22 +198,7 @@ class AudioCapture:
                 emit: bytes | None = None
                 with self._lock:
                     if self._on_segment is not None:
-                        is_speech = rms >= self._speech_threshold
-                        if is_speech:
-                            self._has_speech = True
-                            self._trailing_silence = 0
-                            self._chunks.append(data)
-                        elif self._has_speech:
-                            self._chunks.append(data)
-                            self._trailing_silence += 1
-                        if self._has_speech and (
-                            (self._trailing_silence >= self._silence_chunks and len(self._chunks) >= self._min_chunks)
-                            or len(self._chunks) >= self._max_chunks
-                        ):
-                            emit = b"".join(self._chunks)
-                            self._chunks = []
-                            self._has_speech = False
-                            self._trailing_silence = 0
+                        emit = self._segmenter.feed(data, rms)
                     else:
                         self._chunks.append(data)
                 if emit and self._on_segment is not None:
@@ -179,10 +235,8 @@ class AudioCapture:
         if thread is not None and thread.is_alive():
             thread.join(timeout=1.0)
         with self._lock:
-            pcm = b"".join(self._chunks) if (self._on_segment is None or self._has_speech) else b""
+            pcm = b"".join(self._chunks) if self._on_segment is None else self._segmenter.flush()
             self._chunks = []
-            self._has_speech = False
-            self._trailing_silence = 0
         if self._on_level is not None:
             self._on_level(0.0)
         return pcm
