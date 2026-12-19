@@ -210,6 +210,16 @@ msgstr ""
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
 #, no-javascript-format
+msgid "Show a centered microphone overlay while dictating"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the overlay on all monitors"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
 msgid "Meta+D or Alt+Shift+D starts and stops the dictation."
 msgstr ""
 

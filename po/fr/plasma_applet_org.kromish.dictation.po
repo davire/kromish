@@ -232,8 +232,18 @@ msgstr "Meta+D ou Alt+Maj+D démarre et arrête la dictée."
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
 #, no-javascript-format
+msgid "Show a centered microphone overlay while dictating"
+msgstr "Afficher un micro centré en superposition pendant la dictée"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
 msgid "Show the active language badge (FR / EN) on the shelf"
 msgstr "Afficher le badge de langue active (FR / EN) sur l'étagère"
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
+#, no-javascript-format
+msgid "Show the overlay on all monitors"
+msgstr "Afficher la superposition sur tous les écrans"
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/configGeneral.qml
 #, no-javascript-format
