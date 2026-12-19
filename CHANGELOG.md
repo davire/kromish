@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - Hardware-adaptive EN/FR dictation widget (`org.kromish.dictation`) backed by a local Unix-socket daemon (`kromish-dictationd`) with PipeWire capture, `wtype` injection, user-editable Frenglish tech glossary, and Tiers 0–3 auto-selection (`wtype` listed as a required runtime dependency for future `.deb` packaging).
+- Dictation: a centered, click-through microphone overlay shows when to speak (pastel blue with rotating arcs while getting ready, pastel green while listening, pastel red briefly on error), with settings to turn it off or show it on all monitors.
 - Dictation: an arc turns around the microphone while the engine loads, so you know when to speak; Parakeet now loads at the start instead of at the first sentence.
 - Dictation: the view is redrawn in the manner of the quick settings, with plain words; the engine and the vocabulary stay folded; the start button shows a microphone instead of a square.
 - Dictation: **Meta+D**, as on ChromeOS, starts and stops it where the key is free; where KDE's *Peek at Desktop* holds it, the settings of the widget offer to move it.

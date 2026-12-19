@@ -17,6 +17,8 @@ PlasmoidItem {
     readonly property bool isDark: Kirigami.Theme.backgroundColor.hslLightness < 0.5
     readonly property bool showLanguageBadge: Boolean(Plasmoid.configuration.showLanguageBadge)
     readonly property bool autoStartDaemon: Boolean(Plasmoid.configuration.autoStartDaemon)
+    readonly property bool showOverlay: Plasmoid.configuration.showOverlay !== false
+    readonly property bool overlayAllMonitors: Boolean(Plasmoid.configuration.overlayAllMonitors)
     readonly property bool isStarting: dictation.daemonState === "starting"
     readonly property bool isRecording: dictation.daemonState === "recording"
     readonly property bool isTranscribing: dictation.daemonState === "transcribing"
@@ -38,11 +40,20 @@ PlasmoidItem {
     // or show what is missing when a dictation cannot start.
     function toggleDictation() {
         if (!root.isReady && !root.isRecording) {
+            overlay.flashError()
             root.expanded = !root.expanded
         } else {
             if (root.expanded) root.expanded = false
             dictation.toggle()
         }
+    }
+
+    DictationOverlay {
+        id: overlay
+        dictation: dictation
+        overlayEnabled: root.showOverlay
+        allMonitors: root.overlayAllMonitors
+        isDark: root.isDark
     }
 
     Kromish.DictationClient {

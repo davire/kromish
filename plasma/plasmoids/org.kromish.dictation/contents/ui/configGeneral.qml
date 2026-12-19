@@ -7,6 +7,8 @@ import org.kromish.tray as Kromish
 ColumnLayout {
     property alias cfg_showLanguageBadge: showLangCheck.checked
     property alias cfg_autoStartDaemon: autoStartCheck.checked
+    property alias cfg_showOverlay: showOverlayCheck.checked
+    property alias cfg_overlayAllMonitors: overlayAllMonitorsCheck.checked
 
     QQC2.CheckBox {
         id: showLangCheck
@@ -16,6 +18,18 @@ ColumnLayout {
     QQC2.CheckBox {
         id: autoStartCheck
         text: i18n("Start the dictation daemon automatically when the widget loads")
+    }
+
+    QQC2.CheckBox {
+        id: showOverlayCheck
+        text: i18n("Show a centered microphone overlay while dictating")
+    }
+
+    QQC2.CheckBox {
+        id: overlayAllMonitorsCheck
+        Layout.leftMargin: 24
+        enabled: showOverlayCheck.checked
+        text: i18n("Show the overlay on all monitors")
     }
 
     // Meta+D is the key of the dictation on ChromeOS, and of "Peek at Desktop" on KDE: Kromish
