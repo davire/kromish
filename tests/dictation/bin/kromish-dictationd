@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stands in for the daemon the widget may want to start: the test runs its own fake one already.
+exit 0

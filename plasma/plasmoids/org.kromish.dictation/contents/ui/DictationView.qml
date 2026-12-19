@@ -615,6 +615,62 @@ Item {
             }
         }
 
+        // What was heard: the only place to read it when the text is not typed for the user,
+        // and where the words still changing show (greyed) before they are final.
+        Rectangle {
+            visible: heardText.text.length > 0 || changingText.text.length > 0
+            Layout.fillWidth: true
+            implicitHeight: heardColumn.implicitHeight + 16
+            radius: 12
+            color: Kromish.Theme.card
+
+            ColumnLayout {
+                id: heardColumn
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 4
+
+                Text {
+                    text: viewRoot.dictation.autoInject ? i18n("Heard") : i18n("Heard (not typed: select to copy)")
+                    textFormat: Text.PlainText
+                    font.pixelSize: 11
+                    color: Kromish.Theme.textMuted
+                }
+
+                TextEdit {
+                    id: heardText
+                    Layout.fillWidth: true
+                    Layout.maximumHeight: 96
+                    clip: true
+                    readOnly: true
+                    selectByMouse: true
+                    textFormat: TextEdit.PlainText
+                    wrapMode: TextEdit.Wrap
+                    font.pixelSize: 12
+                    visible: text.length > 0
+                    text: viewRoot.dictation.lastTranscript
+                    color: Kromish.Theme.text
+                    selectionColor: Kromish.Theme.accent
+                    selectedTextColor: Kromish.Theme.accentText
+                }
+
+                // The words the engine may still change: grey, until they join the text above
+                Text {
+                    id: changingText
+                    Layout.fillWidth: true
+                    visible: text.length > 0
+                    text: viewRoot.dictation.partialTranscript
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideLeft
+                    font.pixelSize: 12
+                    font.italic: true
+                    color: Kromish.Theme.textMuted
+                }
+            }
+        }
+
         // Error card
         Rectangle {
             visible: viewRoot.hasError

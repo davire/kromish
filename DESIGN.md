@@ -137,3 +137,19 @@ Review this document at each development cycle to catch regressions, broken beha
     - **Cisco AnyConnect / Secure Client** (`/opt/cisco/{secureclient,anyconnect}`), whose tunnel runs outside NetworkManager, has its own row: the server last used (`~/.anyconnect`) and the state of its interface (`cscotun*` up in `/sys/class/net`), read every 3 s while the panel is open. Not `vpn state`: each run of Cisco's command-line client writes some twenty lines to the system journal. **Connect opens Cisco's own window** and closes the panel: Cisco asks for the password and any second factor, Kromish never handles credentials. **Disconnect** runs `vpn disconnect`, also while a connection is being set up. Its `cscotun0` interface is not listed a second time.
   - **Network tile**: single-line title (`Filaire + Wi-Fi` with the Wi-Fi name below when both are connected).
   - **Caster l'écran** (tile hidden when `avahi-browse` is not installed): mDNS discovery (`avahi-browse -t -r -p _googlecast._tcp`); selecting a device highlights it inline and offers **Ouvrir VLC** (avoiding broken Chromium).
+
+---
+
+## 8. Dictation (`org.kromish.dictation`, `dictation/`)
+A daemon (`kromish-dictationd`, Python standard library only) captures the microphone, runs a speech engine and types the text; the widget talks to it over a socket. Tested in `tests/dictation`, with fake engines, microphone, keyboard and daemon: nothing there listens or types.
+- **Start and stop**: the microphone pill, or **Alt+Shift+D** (component *Kromish Dictation*, changeable in System Settings → Shortcuts).
+- **Engines** are ranked in tiers by what the machine can run. Only an NVIDIA card raises the tier: no engine here uses another kind of GPU. An engine says it streams only if it does (`StreamingAsrEngine`); the others type at each pause.
+  - The engine must understand the language: a French-only model is never the choice for English or *Auto*.
+  - In automatic mode, an engine that will not start gives way to the next one that fits, and the view says so. Kyutai is not loaded without the video memory it needs (2.7 GB free).
+  - Engines stay loaded between dictations, for a start without delay, and are stopped after 15 minutes without one (`KROMISH_DICTATION_IDLE_S`, 0 to keep them).
+- **Typing** goes through the clipboard and a paste (`/dev/uinput` + `wl-copy`): on KWin no virtual keyboard can type text whatever the layout. One worker types, in order; the clipboard is given back when the dictation ends.
+- **Never recording into the void**: a lost engine is reopened, then restarted, and hears the audio kept meanwhile; if it stays away the dictation stops and says why. At the stop, the engine is flushed so the last words are not lost.
+- **Sentences** (engines that take whole ones) are cut at the pauses, with a level that follows the noise of the room, 300 ms kept before the voice, and never in the middle of a word when one grows too long.
+- **Privacy**: what is dictated is not written to the log (only its length; `KROMISH_DICTATION_LOG_TEXT=1` to debug), and the logs are readable by the user alone. Downloads are checked against the published checksums.
+- **The view** shows what is heard, the words still changing in grey; with *Auto-type* off this is where the text is read and copied.
+- Language, tier, engine and *Auto-type* are kept (`~/.config/kromish/dictation.json`).

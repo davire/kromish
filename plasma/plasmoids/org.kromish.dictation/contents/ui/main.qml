@@ -30,6 +30,19 @@ PlasmoidItem {
 
     Kromish.TrayModel {
         id: trayModel
+        Component.onCompleted: enableDictationShortcut()
+        onDictationShortcutTriggered: root.toggleDictation()
+    }
+
+    // What the microphone pill and the shortcut (Alt+Shift+D by default) do: start or stop,
+    // or show what is missing when a dictation cannot start.
+    function toggleDictation() {
+        if (!root.isReady && !root.isRecording) {
+            root.expanded = !root.expanded
+        } else {
+            if (root.expanded) root.expanded = false
+            dictation.toggle()
+        }
     }
 
     Kromish.DictationClient {
@@ -167,11 +180,8 @@ PlasmoidItem {
                 onClicked: function(mouse) {
                     if (mouse.button === Qt.RightButton) {
                         root.expanded = !root.expanded
-                    } else if (!root.isReady && !root.isRecording) {
-                        root.expanded = !root.expanded
                     } else {
-                        if (root.expanded) root.expanded = false
-                        dictation.toggle()
+                        root.toggleDictation()
                     }
                 }
             }

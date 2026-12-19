@@ -232,7 +232,19 @@ void DictationClient::handleMessage(const QJsonObject &obj)
     if (event == QStringLiteral("state")) {
         m_daemonState = obj.value(QStringLiteral("state")).toString(m_daemonState);
         m_errorMessage = obj.value(QStringLiteral("error")).toString();
+        if (m_daemonState != QLatin1String("recording") && !m_partialTranscript.isEmpty()) {
+            m_partialTranscript.clear();
+            emit transcriptChanged();
+        }
         emit stateChanged();
+        return;
+    }
+    if (event == QStringLiteral("partial")) {
+        const QString partial = obj.value(QStringLiteral("text")).toString();
+        if (partial != m_partialTranscript) {
+            m_partialTranscript = partial;
+            emit transcriptChanged();
+        }
         return;
     }
     if (event == QStringLiteral("install_progress")) {
@@ -251,6 +263,7 @@ void DictationClient::handleMessage(const QJsonObject &obj)
         m_lastRawTranscript = obj.value(QStringLiteral("raw")).toString();
         m_lastTranscript = obj.value(QStringLiteral("text")).toString();
         m_lastInjectedVia = obj.value(QStringLiteral("injected_via")).toString();
+        m_partialTranscript.clear(); // those words are final now
         emit transcriptChanged();
         return;
     }

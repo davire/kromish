@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 - Hardware-adaptive EN/FR dictation widget (`org.kromish.dictation`) backed by a local Unix-socket daemon (`kromish-dictationd`) with PipeWire capture, `wtype` injection, user-editable Frenglish tech glossary, and Tiers 0–3 auto-selection (`wtype` listed as a required runtime dependency for future `.deb` packaging).
+- Dictation: **Alt+Shift+D** starts and stops it; the view shows what is heard, the words still changing in grey; language, tier, engine and auto-type are kept across restarts.
+- Dictation: the engine is chosen for the language (a French-only model no longer answers to English), an engine that will not start gives way to the next, sentences are no longer cut in a word nor lose their first sound, and engines left unused for 15 minutes free their memory.
+- Dictation: what is dictated is no longer written to the log, logs are private, and downloads are checked against their published checksums; the sherpa-onnx programs are fetched for ARM and RISC-V machines too.
 - Dictation: words are typed one paste at a time and in order (two could cross, be doubled or lost), the end of the sentence is no longer cut when the dictation stops, and a speech engine that dies or hangs is restarted without losing the audio spoken meanwhile; if it does not come back, the dictation stops and says so. The clipboard is given back when the dictation ends.
 - A notification of the list goes away when swiped sideways, with a finger or the pointer.
 - Touch: a finger held on a task, an application of the launcher or a tray icon opens its menu; swiped up from the shelf, it opens the launcher or the view of a pill; swiped from the left edge of a page of the quick settings, it goes back.

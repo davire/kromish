@@ -1395,6 +1395,24 @@ void TrayModel::enableStatusShortcuts()
                                           SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
 }
 
+void TrayModel::enableDictationShortcut()
+{
+    if (m_dictationShortcutEnabled) return;
+    m_dictationShortcutEnabled = true;
+
+    // Alt+Shift, as the other keys of Kromish; a dictation must start without leaving the keyboard
+    registerShortcut({QStringLiteral("kromish_dictation"), QStringLiteral("toggle"), QStringLiteral("Kromish Dictation"),
+                      QStringLiteral("Start or stop the dictation")},
+                     {QKeyCombination(Qt::AltModifier | Qt::ShiftModifier, Qt::Key_D).toCombined()});
+
+    QDBusConnection::sessionBus().connect(QStringLiteral("org.kde.kglobalaccel"),
+                                          QStringLiteral("/component/kromish_dictation"),
+                                          QStringLiteral("org.kde.kglobalaccel.Component"),
+                                          QStringLiteral("globalShortcutPressed"),
+                                          this,
+                                          SLOT(onGlobalShortcutPressed(QString,QString,qlonglong)));
+}
+
 void TrayModel::enableActivityShortcuts()
 {
     if (m_activityShortcutsEnabled) return;
@@ -1435,6 +1453,11 @@ void TrayModel::onGlobalShortcutPressed(const QString &componentUnique, const QS
 
     if (m_statusShortcutsEnabled && componentUnique == QLatin1String("kromish_status")) {
         emit statusShortcutTriggered(shortcutUnique);
+        return;
+    }
+
+    if (m_dictationShortcutEnabled && componentUnique == QLatin1String("kromish_dictation")) {
+        emit dictationShortcutTriggered();
         return;
     }
 

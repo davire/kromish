@@ -131,6 +131,7 @@ public:
     // Quick settings, notifications, calendar, character search, do not disturb: changeable in System Settings
     Q_INVOKABLE void enableStatusShortcuts();
     Q_INVOKABLE void enableActivityShortcuts();
+    Q_INVOKABLE void enableDictationShortcut();
     Q_INVOKABLE void keepAwake(int minutes); // 0: no limit
     Q_INVOKABLE void showVolume(int percent) const;
 
@@ -163,6 +164,7 @@ signals:
     void statusShortcutTriggered(const QString &name);
     void activitySwitchPreviousTriggered();
     void activitySwitcherOpenTriggered();
+    void dictationShortcutTriggered();
 
 private slots:
     void onItemRegistered(const QString &serviceAndPath);
@@ -199,6 +201,7 @@ private:
     bool m_clipboardShortcutEnabled = false;
     bool m_statusShortcutsEnabled = false;
     bool m_activityShortcutsEnabled = false;
+    bool m_dictationShortcutEnabled = false;
     mutable QHash<QString, QString> m_exeIconCache;
     mutable qint64 m_exeIconCacheMs = 0;
 };

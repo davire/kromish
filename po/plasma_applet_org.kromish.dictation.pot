@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 23:34+0100\n"
+"POT-Creation-Date: 2026-12-19 10:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -158,6 +158,16 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
 #, no-javascript-format
 msgid "Auto-type ON"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Heard"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml
+#, no-javascript-format
+msgid "Heard (not typed: select to copy)"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/DictationView.qml

@@ -45,6 +45,8 @@ class DictationClient : public QObject
     Q_PROPERTY(QString lastRawTranscript READ lastRawTranscript NOTIFY transcriptChanged)
     Q_PROPERTY(QString lastTranscript READ lastTranscript NOTIFY transcriptChanged)
     Q_PROPERTY(QString lastInjectedVia READ lastInjectedVia NOTIFY transcriptChanged)
+    // What the engine hears right now and may still change; empty once the words are final
+    Q_PROPERTY(QString partialTranscript READ partialTranscript NOTIFY transcriptChanged)
     Q_PROPERTY(QString glossaryPath READ glossaryPath NOTIFY glossaryChanged)
     Q_PROPERTY(QStringList glossaryTerms READ glossaryTerms NOTIFY glossaryChanged)
     Q_PROPERTY(QVariantMap glossaryReplacements READ glossaryReplacements NOTIFY glossaryChanged)
@@ -83,6 +85,7 @@ public:
     QString lastRawTranscript() const { return m_lastRawTranscript; }
     QString lastTranscript() const { return m_lastTranscript; }
     QString lastInjectedVia() const { return m_lastInjectedVia; }
+    QString partialTranscript() const { return m_partialTranscript; }
     QString glossaryPath() const { return m_glossaryPath; }
     QStringList glossaryTerms() const { return m_glossaryTerms; }
     QVariantMap glossaryReplacements() const { return m_glossaryReplacements; }
@@ -152,6 +155,7 @@ private:
     QString m_lastRawTranscript;
     QString m_lastTranscript;
     QString m_lastInjectedVia;
+    QString m_partialTranscript;
     QString m_glossaryPath;
     QStringList m_glossaryTerms;
     QVariantMap m_glossaryReplacements;
