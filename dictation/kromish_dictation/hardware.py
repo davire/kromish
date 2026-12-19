@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import ctypes.util
 import glob
 import os
 import re
@@ -33,6 +34,9 @@ class GpuInfo:
     vendor: str = ""
     cuda_status: str = "none"  # "ok", "nvml_mismatch", "no_driver", "none"
     cuda_detail: str = ""
+    vulkan_available: bool = False
+    vulkan_device_type: str = ""  # "discrete", "integrated", ""
+    vulkan_driver: str = ""
 
 
 @dataclass(frozen=True)
@@ -160,14 +164,124 @@ def detect_gpu() -> GpuInfo:
 
     nvidia_name = _lspci_nvidia_name()
     if nvidia_name:
+        vk_ok, _, _, vk_type, vk_driver = detect_vulkan_gpu()
         return GpuInfo(
             name=nvidia_name,
             vram_mb=_estimate_vram_from_name(nvidia_name),
             vendor="nvidia",
             cuda_status="no_driver",
             cuda_detail="NVIDIA GPU detected, CUDA driver unavailable",
+            vulkan_available=vk_ok,
+            vulkan_device_type=vk_type,
+            vulkan_driver=vk_driver,
+        )
+
+    vk_ok, vk_vendor, vk_name, vk_type, vk_driver = detect_vulkan_gpu()
+    if vk_ok:
+        return GpuInfo(
+            name=vk_name,
+            vram_mb=0,
+            vendor=vk_vendor,
+            cuda_status="none",
+            cuda_detail="",
+            vulkan_available=True,
+            vulkan_device_type=vk_type,
+            vulkan_driver=vk_driver,
         )
     return GpuInfo()
+
+
+_VULKAN_VENDORS = {
+    "0x8086": "intel",
+    "0x1002": "amd",
+    "0x10de": "nvidia",
+}
+
+
+def parse_vulkaninfo_summary(output: str) -> tuple[bool, str, str, str, str]:
+    """Parse ``vulkaninfo --summary`` and return (available, vendor, name, device_type, driver).
+
+    Prefers discrete GPUs over integrated GPUs and ignores CPU/software rasterizers (llvmpipe).
+    """
+    candidates: list[tuple[int, str, str, str, str]] = []
+    in_devices = False
+    current: dict[str, str] = {}
+
+    def flush() -> None:
+        if not current:
+            return
+        raw_type = current.get("deviceType", "")
+        if "DISCRETE_GPU" in raw_type:
+            rank, dev_type = 2, "discrete"
+        elif "INTEGRATED_GPU" in raw_type:
+            rank, dev_type = 1, "integrated"
+        else:
+            current.clear()
+            return
+        vid = current.get("vendorID", "").lower()
+        vendor = _VULKAN_VENDORS.get(vid, "other")
+        name = current.get("deviceName", "").strip()
+        driver = current.get("driverName", "").strip()
+        candidates.append((rank, vendor, name, dev_type, driver))
+        current.clear()
+
+    for line in output.splitlines():
+        stripped = line.strip()
+        if stripped == "Devices:":
+            in_devices = True
+            continue
+        if not in_devices:
+            continue
+        if re.match(r"^GPU\d+:$", stripped):
+            flush()
+            continue
+        m = re.match(r"^(\w+)\s*=\s*(.+)$", stripped)
+        if m:
+            current[m.group(1)] = m.group(2).strip()
+    flush()
+
+    if not candidates:
+        return False, "", "", "", ""
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    _, vendor, name, dev_type, driver = candidates[0]
+    return True, vendor, name, dev_type, driver
+
+
+def _lspci_non_nvidia_gpu() -> tuple[str, str]:
+    if not shutil.which("lspci"):
+        return "", ""
+    rc, out, _ = _run_cmd(["lspci"])
+    if rc != 0:
+        return "", ""
+    for line in out.splitlines():
+        if not re.search(r"(vga|3d|display)", line, re.IGNORECASE):
+            continue
+        lower = line.lower()
+        if "intel" in lower:
+            _, _, rest = line.partition(": ")
+            return "intel", rest.strip()
+        if "amd" in lower or "ati " in lower or "radeon" in lower:
+            _, _, rest = line.partition(": ")
+            return "amd", rest.strip()
+    return "", ""
+
+
+def detect_vulkan_gpu() -> tuple[bool, str, str, str, str]:
+    """Detect a hardware Vulkan GPU (Intel/AMD/NVIDIA), ignoring software renderers."""
+    if shutil.which("vulkaninfo"):
+        rc, out, _ = _run_cmd(["vulkaninfo", "--summary"], timeout=4.0)
+        if rc == 0 and out:
+            result = parse_vulkaninfo_summary(out)
+            if result[0]:
+                return result
+    # Lightweight fallback when vulkaninfo is not installed
+    has_render_node = bool(glob.glob("/dev/dri/renderD*"))
+    has_libvulkan = bool(ctypes.util.find_library("vulkan"))
+    if has_render_node and has_libvulkan:
+        vendor, name = _lspci_non_nvidia_gpu()
+        if vendor:
+            return True, vendor, name, "integrated", "vulkan"
+    return False, "", "", "", ""
 
 
 def _lspci_nvidia_name() -> str:
@@ -218,6 +332,9 @@ def select_tiers(gpu: GpuInfo) -> tuple[int, int, str]:
             0,
             f"Hardware is Tier {hw_tier} ({gpu.name}), using Tier 0 CPU fallback (CUDA unavailable)",
         )
+    if gpu.vulkan_available and gpu.name:
+        vk_label = f"Vulkan {gpu.vulkan_device_type} GPU detected: {gpu.name}" if gpu.vulkan_device_type else f"Vulkan GPU detected: {gpu.name}"
+        return 0, 0, f"Tier 0 selected (CPU / < 2 GB VRAM; {vk_label})"
     return 0, 0, "Tier 0 selected (CPU / < 2 GB VRAM)"
 
 

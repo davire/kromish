@@ -37,7 +37,7 @@ from kromish_dictation.engines import (
     default_engine_for_tier,
 )
 from kromish_dictation.glossary import Glossary
-from kromish_dictation.hardware import GpuInfo, select_tiers, tier_for_vram_mb
+from kromish_dictation.hardware import GpuInfo, parse_vulkaninfo_summary, select_tiers, tier_for_vram_mb
 from kromish_dictation.injector import InjectionResult
 from kromish_dictation.installer import _safe_extract_tar
 from kromish_dictation.msgpack_min import pack_audio_message, pack_marker_message, unpack_message
@@ -79,6 +79,46 @@ class TestHardwareTierSelection(unittest.TestCase):
         hw_tier, eff_tier, _ = select_tiers(gpu)
         self.assertEqual(hw_tier, 1)
         self.assertEqual(eff_tier, 1)
+
+    def test_vulkan_igpu_stays_tier_0_and_reports_gpu(self) -> None:
+        summary = """
+Devices:
+========
+GPU0:
+\tvendorID           = 0x8086
+\tdeviceType         = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU
+\tdeviceName         = Intel(R) Arc(tm) Graphics (MTL)
+\tdriverName         = Intel open-source Mesa driver
+GPU1:
+\tvendorID           = 0x10005
+\tdeviceType         = PHYSICAL_DEVICE_TYPE_CPU
+\tdeviceName         = llvmpipe (LLVM 20.1.2, 256 bits)
+\tdriverName         = llvmpipe
+"""
+        ok, vendor, name, dev_type, driver = parse_vulkaninfo_summary(summary)
+        self.assertTrue(ok)
+        self.assertEqual(vendor, "intel")
+        self.assertEqual(name, "Intel(R) Arc(tm) Graphics (MTL)")
+        self.assertEqual(dev_type, "integrated")
+        self.assertEqual(driver, "Intel open-source Mesa driver")
+        gpu = GpuInfo(name=name, vendor=vendor, vulkan_available=ok, vulkan_device_type=dev_type, vulkan_driver=driver)
+        hw_tier, eff_tier, reason = select_tiers(gpu)
+        self.assertEqual((hw_tier, eff_tier), (0, 0))
+        self.assertIn("Vulkan integrated GPU", reason)
+        self.assertIn("Intel(R) Arc(tm) Graphics", reason)
+
+    def test_vulkan_ignores_cpu_only(self) -> None:
+        summary = """
+Devices:
+========
+GPU0:
+\tvendorID           = 0x10005
+\tdeviceType         = PHYSICAL_DEVICE_TYPE_CPU
+\tdeviceName         = llvmpipe
+"""
+        ok, vendor, name, dev_type, driver = parse_vulkaninfo_summary(summary)
+        self.assertFalse(ok)
+        self.assertEqual((vendor, name, dev_type, driver), ("", "", "", ""))
 
 
 class TestGlossary(unittest.TestCase):
