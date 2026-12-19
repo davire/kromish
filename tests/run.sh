@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Kromish tests in isolated virtual sessions: the user's desktop is never touched.
-# Usage: tests/run.sh [-j JOBS] [lint] [plugin] [tasks] [attention] [status] [vpn] [touch] [tray] [shell] [popups] [keys] [rescue] [uninstall] [screenshots]
+# Usage: tests/run.sh [-j JOBS] [lint] [plugin] [tasks] [attention] [status] [vpn] [touch] [tray] [shell] [popups] [keys] [rescue] [dictation] [inputmethod] [uninstall] [screenshots]
 #   No test named: all but screenshots. Each test has its own session, so several run at once:
 #   JOBS of them (4 by default, at most half the processors; -j 1 runs one after the other).
 # Screenshots and logs are kept in tests/.out/<test>/.
@@ -19,6 +19,8 @@ export KROMISH_QML="$TESTS/.build/qml"
 cmake -S "$REPO/plugins/kromish-tray" -B "$TESTS/.build/plugin" -G Ninja -DCMAKE_INSTALL_PREFIX="$KROMISH_QML" -Wno-dev >/dev/null 2>&1
 cmake --build "$TESTS/.build/plugin" >/dev/null
 cmake --install "$TESTS/.build/plugin" >/dev/null
+cmake -S "$REPO/input-method" -B "$TESTS/.build/input-method" -G Ninja -Wno-dev >/dev/null 2>&1
+cmake --build "$TESTS/.build/input-method" >/dev/null
 
 jobs=$(( $(nproc) / 2 ))
 [ "$jobs" -le 4 ] || jobs=4
@@ -31,7 +33,7 @@ fi
 failed=0
 all=0
 # The longest first, so that the others fill the time they take
-[ $# -gt 0 ] || { all=1; set -- shell status tray rescue popups attention keys tasks touch vpn plugin lint dictation uninstall; }
+[ $# -gt 0 ] || { all=1; set -- shell status tray rescue popups attention keys tasks touch vpn plugin lint dictation inputmethod uninstall; }
 for test in "$@"; do
     if [ ! -x "$TESTS/$test/run.sh" ]; then
         echo "Unknown test: $test. Available: $(cd "$TESTS" && ls -d */run.sh | sed 's#/run.sh##' | tr '\n' ' ')" >&2
@@ -42,7 +44,9 @@ run_one() {
     export KROMISH_OUT="$TESTS/.out/$1"
     rm -rf "$KROMISH_OUT"
     mkdir -p "$KROMISH_OUT"
-    "$TESTS/lib/session.sh" "$TESTS/$1/run.sh" || true # judged on the results below
+    local input_method=""
+    [ "$1" = inputmethod ] && input_method="$TESTS/.build/input-method/kromish-input-method"
+    KROMISH_INPUT_METHOD="$input_method" "$TESTS/lib/session.sh" "$TESTS/$1/run.sh" || true # judged on the results below
 }
 for test in "$@"; do
     while [ "$(jobs -rp | wc -l)" -ge "$jobs" ]; do wait -n || true; done

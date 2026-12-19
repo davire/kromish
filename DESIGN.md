@@ -148,7 +148,12 @@ A daemon (`kromish-dictationd`, Python standard library only) captures the micro
   - The engine must understand the language: a French-only model is never the choice for English or *Auto*.
   - In automatic mode, an engine that will not start gives way to the next one that fits, and the view says so. Kyutai is not loaded without the video memory it needs (2.7 GB free).
   - Engines stay loaded between dictations, for a start without delay, and are stopped after 15 minutes without one (`KROMISH_DICTATION_IDLE_S`, 0 to keep them).
-- **Typing** goes through the clipboard and a paste (`/dev/uinput` + `wl-copy`): on KWin no virtual keyboard can type text whatever the layout. One worker types, in order; the clipboard is given back when the dictation ends.
+- **Writing through the input method** (`input-method/`, `kromish-input-method`): KWin runs it as its input method (`zwp_input_method_v1`). In a field that accepts it, the words still changing show **underlined** and are replaced at will; only the final sentence is written, punctuation and corrections included. Nothing is pasted, the clipboard and the keyboard layout play no part.
+  - It does not take the keyboard: typing works as without it.
+  - KWin runs one input method only. `install.sh` chooses Kromish's only when none is set (fcitx5, ibus, the virtual keyboard…), and lists it in System Settings → Virtual Keyboard, where it can be replaced or switched off. `uninstall.sh` removes it only if it is still the one set.
+  - It tells the daemon, at each change of focus, whether the field takes text. Where it does not (an XWayland window, an application without text-input), the daemon pastes.
+  - Tested in `tests/inputmethod`: KWin of the private session runs it, a fake daemon dictates into a Qt field.
+- **Typing** otherwise goes through the clipboard and a paste (`/dev/uinput` + `wl-copy`): on KWin no virtual keyboard can type text whatever the layout. One worker types, in order; the clipboard is given back when the dictation ends. Words typed from the drafts cannot be taken back: the final sentence only adds what follows them.
 - **Never recording into the void**: a lost engine is reopened, then restarted, and hears the audio kept meanwhile; if it stays away the dictation stops and says why. At the stop, the engine is flushed so the last words are not lost.
 - **Sentences** (engines that take whole ones) are cut at the pauses, with a level that follows the noise of the room, 300 ms kept before the voice, and never in the middle of a word when one grows too long.
 - **Privacy**: what is dictated is not written to the log (only its length; `KROMISH_DICTATION_LOG_TEXT=1` to debug), and the logs are readable by the user alone. Downloads are checked against the published checksums.

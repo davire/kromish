@@ -18,6 +18,9 @@ check "install.sh succeeds" test $? = 0
 check "The plugin is installed" test -e "$KROMISH_QML_DIR/org/kromish/tray/qmldir"
 check "QML_IMPORT_PATH is completed, not replaced" \
     grep -qxF 'QML_IMPORT_PATH='"$KROMISH_QML_DIR"'${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}' "$CONFIG/environment.d/kromish-qml.conf"
+check "KWin runs the input method of Kromish, as no other is set" \
+    grep -qx "InputMethod=$XDG_DATA_HOME/applications/org.kromish.inputmethod.desktop" "$CONFIG/kwinrc"
+check "Its program is installed" test -x "$XDG_DATA_HOME/kromish/input-method/kromish-input-method"
 installed > "$KROMISH_OUT/installed.txt"
 echo "  installed: $(wc -l < "$KROMISH_OUT/installed.txt") files and folders"
 
@@ -30,6 +33,7 @@ check "uninstall.sh succeeds" test $? = 0
 sleep 6
 shot uninstalled
 check "Nothing of Kromish is left" eval '[ -z "$(installed | grep -v "/state/kromish")" ] || { installed | sed "s/^/  active: left /"; false; }'
+check "KWin no longer runs it" eval '! grep -q "^InputMethod=" "$CONFIG/kwinrc"'
 check "The standard panel is in place" grep -q '^plugin=org.kde.plasma.icontasks' "$CONFIG/plasma-org.kde.plasma.desktop-appletsrc"
 check "The Kromish colours are no longer used" eval '! grep -q "^ColorScheme=Kromish" "$CONFIG/kdeglobals"'
 check "Plasma still runs" eval 'pgrep -u "$(id -u)" -f "plasmashell --no-respawn" >/dev/null'

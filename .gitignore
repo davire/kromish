@@ -1,4 +1,5 @@
 plugins/*/build/
+input-method/build/
 tests/.build/
 tests/.out/
 TODO.md

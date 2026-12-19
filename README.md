@@ -41,6 +41,7 @@ A look and feel **inspired by ChromeOS** for **KDE Plasma 6** (Wayland): Materia
 ### Prerequisites
 - KDE Plasma 6 (Wayland), Qt 6 (`Core`, `Gui`, `Widgets`, `DBus`, `Network`, `Qml`, `Quick`)
 - `cmake`, `ninja-build`, `pkg-config`, `libdbusmenu-qt6-dev`, `qt6-declarative-dev`, `ydotool`, `ydotoold` (Debian and Ubuntu package names)
+- For the input method of the dictation: `libwayland-dev`, `wayland-protocols` (without them, the dictation pastes its text)
 - For EN/FR dictation (`org.kromish.dictation`): `ydotool`, `ydotoold` (required for KDE Plasma 6 Wayland typing — KWin 6 rejects `wtype`) and PipeWire (`pw-record` / `pipewire-bin`); ASR runtimes (`sherpa-onnx`, `whisper.cpp`, `qwen-asr`, `moshi`, `vllm`) are installed separately per hardware tier (Parakeet TDT 0.6B v3 INT8 can be downloaded from the widget).
 - Optional: `pdftoppm` (PDF thumbnails in Tote), `tastenbrett` (keyboard map), `kdeconnect` (Phone and Nearby sharing), `avahi-browse` (Cast discovery)
 

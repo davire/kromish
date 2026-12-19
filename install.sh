@@ -85,6 +85,39 @@ if [ -n "${restart_dictation_service:-}" ]; then
     systemctl --user restart kromish-dictation.service 2>/dev/null || true
 fi
 
+echo "==> Installing the Kromish input method..."
+# It writes the dictation into the text field: the words still changing show underlined and are
+# replaced, and only the final sentence is written. KWin runs one input method only: Kromish's is
+# chosen only if none is (fcitx5, ibus, the virtual keyboard…). Without it, the dictation pastes.
+if cmake -S "$REPO_DIR/input-method" -B "$REPO_DIR/input-method/build" -G Ninja \
+        -DCMAKE_INSTALL_PREFIX="$INPUT_METHOD_DIR" -Wno-dev >/dev/null 2>&1 \
+    && cmake --build "$REPO_DIR/input-method/build" >/dev/null 2>&1 \
+    && cmake --install "$REPO_DIR/input-method/build" >/dev/null 2>&1; then
+    mkdir -p "$(dirname "$INPUT_METHOD_DESKTOP")"
+    # X-KDE-Wayland-VirtualKeyboard: listed in System Settings > Keyboard > Virtual Keyboard,
+    # where it can be replaced by another one or switched off
+    cat > "$INPUT_METHOD_DESKTOP" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Kromish dictation
+Comment=Writes the dictation into text fields
+Exec=$INPUT_METHOD_DIR/kromish-input-method
+Icon=audio-input-microphone
+X-KDE-Wayland-VirtualKeyboard=true
+NoDisplay=true
+EOF
+    current_im="$(kreadconfig6 --file kwinrc --group Wayland --key InputMethod 2>/dev/null || true)"
+    if [ -z "$current_im" ] || [ "$current_im" = "$INPUT_METHOD_DESKTOP" ]; then
+        # --notify: KWin starts it at once
+        kwriteconfig6 --notify --file kwinrc --group Wayland --key InputMethod "$INPUT_METHOD_DESKTOP" || true
+    else
+        echo "    Note: another input method is in use ($current_im): the dictation pastes its text."
+    fi
+else
+    echo "    Note: the input method was not built (wayland-client and wayland-protocols headers are"
+    echo "    needed): the dictation pastes its text."
+fi
+
 echo "==> Installing the check for Plasma updates..."
 mkdir -p "$(dirname "$AUTOSTART_FILE")"
 cat > "$AUTOSTART_FILE" <<EOF

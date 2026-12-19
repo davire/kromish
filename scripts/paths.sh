@@ -17,4 +17,7 @@ ICON_THEME=Kromish-Icons
 ENVIRONMENT_FILE="$CONFIG/environment.d/kromish-qml.conf"
 OLD_ENVIRONMENT_FILE="$CONFIG/environment.d/chromeos-qml.conf" # name used before 2026-12
 AUTOSTART_FILE="$CONFIG/autostart/kromish-check-versions.desktop"
+# The input method that writes the dictation into text fields, and the file KWin knows it by
+INPUT_METHOD_DIR="$DATA/kromish/input-method"
+INPUT_METHOD_DESKTOP="$DATA/applications/org.kromish.inputmethod.desktop"
 APPLETS_CONFIG="$CONFIG/plasma-org.kde.plasma.desktop-appletsrc"

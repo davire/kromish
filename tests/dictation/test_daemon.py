@@ -196,6 +196,25 @@ class FakeInjector:
         pass
 
 
+class FakeInputMethod:
+    """The connection of kromish-input-method to the daemon: keeps what it is sent."""
+
+    def __init__(self) -> None:
+        self.sent: list[dict] = []
+
+    def write(self, raw: bytes) -> None:
+        self.sent.extend(json.loads(line) for line in raw.decode().splitlines())
+
+    async def drain(self) -> None:
+        pass
+
+    def commits(self) -> list[str]:
+        return [m["text"] for m in self.sent if m.get("event") == "im_commit"]
+
+    def preedits(self) -> list[str]:
+        return [m["text"] for m in self.sent if m.get("event") == "im_preedit"]
+
+
 class FakeCapture:
     backend = "fake"
 
@@ -358,6 +377,40 @@ class TestRecording(unittest.IsolatedAsyncioTestCase):
         daemon._consume_stream_output(engine, "", ["Je vais au marché demain."], on_loop=True)
         await daemon._finish_emitting()
         self.assertEqual("".join(self.injector.typed), "Bonjour tout le monde. je vais au marché demain.")
+        await daemon._stop_and_transcribe()
+
+    async def test_through_the_input_method_the_sentence_is_written_once_corrected(self) -> None:
+        engine = FakeStreamingEngine()
+        daemon = self.make_daemon(engine)
+        input_method = FakeInputMethod()
+        daemon._im_writer, daemon._im_active = input_method, True
+        await daemon._start_recording()
+        for partial in ("Bonjour", "Bonjour tout", "Bonjour tout le monde"):
+            daemon._consume_stream_output(engine, partial, [], on_loop=True)
+        daemon._consume_stream_output(engine, "", ["Bonjour, tout le monde."], on_loop=True)
+        await daemon._emit_queue.join()  # the next words come once the sentence is written
+        daemon._consume_stream_output(engine, "je vais", [], on_loop=True)
+        daemon._consume_stream_output(engine, "", ["Je vais."], on_loop=True)
+        await daemon._finish_emitting()
+        await asyncio.sleep(0)  # the drafts are sent from the loop
+
+        self.assertEqual(self.injector.typed, [], "nothing is pasted")
+        self.assertEqual(input_method.commits(), ["Bonjour, tout le monde.", " Je vais."])
+        self.assertIn("Bonjour tout le monde", input_method.preedits())
+        self.assertIn(" je vais", input_method.preedits(), "a draft after a sentence is spaced from it")
+        self.assertEqual(input_method.preedits()[-1], "", "nothing stays composed")
+        await daemon._stop_and_transcribe()
+
+    async def test_a_field_without_the_input_method_is_pasted_into(self) -> None:
+        engine = FakeStreamingEngine()
+        daemon = self.make_daemon(engine)
+        input_method = FakeInputMethod()
+        daemon._im_writer, daemon._im_active = input_method, False  # e.g. an XWayland window
+        await daemon._start_recording()
+        daemon._consume_stream_output(engine, "", ["Bonjour."], on_loop=True)
+        await daemon._finish_emitting()
+        self.assertEqual(self.injector.typed, ["Bonjour."])
+        self.assertEqual(input_method.commits(), [])
         await daemon._stop_and_transcribe()
 
     async def test_a_stuck_server_is_restarted(self) -> None:

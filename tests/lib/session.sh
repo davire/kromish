@@ -40,7 +40,9 @@ fi
 
 # kactivitymanagerd aborts without a Qt platform, and starts before any compositor exists
 QT_QPA_PLATFORM=offscreen /usr/lib/x86_64-linux-gnu/libexec/kactivitymanagerd &
-QT_QPA_PLATFORMTHEME=generic kwin_wayland --virtual --width 1600 --height 900 --no-lockscreen --socket kromish-test &
+# KROMISH_INPUT_METHOD: a program KWin starts as its input method (the test of kromish-input-method)
+QT_QPA_PLATFORMTHEME=generic kwin_wayland --virtual --width 1600 --height 900 --no-lockscreen --socket kromish-test \
+    ${KROMISH_INPUT_METHOD:+--inputmethod "$KROMISH_INPUT_METHOD"} &
 kwin_pid=$!
 for _ in $(seq 50); do
     [ -S "$XDG_RUNTIME_DIR/kromish-test" ] && break

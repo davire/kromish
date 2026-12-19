@@ -49,7 +49,12 @@ dictation_sock="${XDG_RUNTIME_DIR:-}/kromish-dictation.sock"
 if [ -S "$dictation_sock" ] && command -v python3 >/dev/null 2>&1; then
     python3 -c 'import socket, sys; s = socket.socket(socket.AF_UNIX); s.settimeout(1.0); s.connect(sys.argv[1]); s.sendall(b"{\"cmd\":\"shutdown\"}\n"); s.close()' "$dictation_sock" 2>/dev/null || true
 fi
-rm -rf "$DATA/icons/$ICON_THEME" "$QML_DIR/org/kromish" "$DATA/kromish/dictation"
+# KWin stops the input method when it is no longer the one configured
+if [ "$(kreadconfig6 --file kwinrc --group Wayland --key InputMethod 2>/dev/null || true)" = "$INPUT_METHOD_DESKTOP" ]; then
+    kwriteconfig6 --notify --file kwinrc --group Wayland --key InputMethod --delete || true
+fi
+rm -f "$INPUT_METHOD_DESKTOP"
+rm -rf "$DATA/icons/$ICON_THEME" "$QML_DIR/org/kromish" "$DATA/kromish/dictation" "$INPUT_METHOD_DIR"
 rmdir "$DATA/kromish" 2>/dev/null || true # left empty by the line above, unless something else lives there
 rm -f "$CONFIG/systemd/user/kromish-dictation.service" "$CONFIG/systemd/user/ydotoold.service"
 systemctl --user daemon-reload 2>/dev/null || true

@@ -124,6 +124,11 @@ class DictationDaemon:
         self._injector = injector or TextInjector()
         self._emit_queue: asyncio.Queue[tuple[AsrEngine, str]] = asyncio.Queue()
         self._emit_task: asyncio.Task[None] | None = None
+        # The input method of Kromish (kromish-input-method), when KWin runs it: the words still
+        # changing show in the text field as text being composed, and only the final sentence is
+        # written. It says whether the field that has the keyboard accepts it.
+        self._im_writer: asyncio.StreamWriter | None = None
+        self._im_active: bool = False
         # The streaming engine of the recording in progress, and what its loss needs:
         # the audio kept meanwhile, and a number that tells this recording from the next.
         self._stream_engine: StreamingAsrEngine | None = None
@@ -226,6 +231,33 @@ class DictationDaemon:
             return
         loop.call_soon_threadsafe(lambda: asyncio.create_task(self.broadcast(payload)))
 
+    # --- The input method of Kromish ---
+
+    def _im_ready(self) -> bool:
+        """Text goes through the input method: it runs, and the focused field accepts it."""
+        return self.auto_inject and self._im_writer is not None and self._im_active
+
+    def _spaced(self, text: str) -> str:
+        return f" {text}" if self._emitted_any_segment else text
+
+    async def _im_send(self, payload: dict[str, Any]) -> bool:
+        writer = self._im_writer
+        if writer is None:
+            return False
+        try:
+            await self._send(writer, payload)
+            return True
+        except (ConnectionError, OSError):
+            self._im_writer = None
+            self._im_active = False
+            return False
+
+    def _schedule_im(self, payload: dict[str, Any]) -> None:
+        loop = self._loop
+        if loop is None or loop.is_closed():
+            return
+        loop.call_soon_threadsafe(lambda: asyncio.create_task(self._im_send(payload)))
+
     def _on_audio_level(self, rms: float) -> None:
         self.mic_level = round(rms, 4)
         self._schedule_broadcast({"event": "level", "rms": self.mic_level})
@@ -255,6 +287,13 @@ class DictationDaemon:
             else:
                 self._call_on_loop(self._emit_queue.put_nowait, (engine, text))
 
+        if partial and self._im_ready() and self._partial_committed_count == 0:
+            # Shown in the field, and replaced at will: nothing is written before the sentence
+            # ends. (A sentence already begun by pasting goes on that way.)
+            self._schedule_broadcast({"event": "partial", "text": partial})
+            self._schedule_im({"event": "im_preedit", "text": self._spaced(partial)})
+            self._partial_prev_words = []
+            partial = ""
         if partial:
             self._schedule_broadcast({"event": "partial", "text": partial})
             words = partial.split()
@@ -398,7 +437,9 @@ class DictationDaemon:
         to_inject = f" {final_text}" if append_space else final_text
 
         injected_via = "none"
-        if self.auto_inject:
+        if self._im_ready() and await self._im_send({"event": "im_commit", "text": to_inject}):
+            injected_via = "input-method"
+        elif self.auto_inject:
             result = await asyncio.to_thread(self._injector.inject, to_inject)
             if result.ok:
                 injected_via = result.backend
@@ -427,6 +468,8 @@ class DictationDaemon:
     async def _finish_emitting(self) -> None:
         """Wait until every word is typed, then give the clipboard back."""
         await self._emit_queue.join()
+        if self._im_writer is not None:
+            await self._im_send({"event": "im_preedit", "text": ""})  # nothing left being composed
         await asyncio.to_thread(self._injector.end)
 
     async def _transcribe_segment(self, pcm: bytes) -> None:
@@ -769,6 +812,11 @@ class DictationDaemon:
                     await self._send(writer, {"ok": False, "error": f"Invalid JSON: {exc}"})
                     continue
                 req_id = req.get("id")
+                if req.get("cmd") == "input_method":
+                    # The input method says, at each change of focus, whether the field takes text
+                    self._im_writer = writer
+                    self._im_active = bool(req.get("active"))
+                    continue
                 try:
                     resp = await self.handle_request(req)
                 except Exception as exc:
@@ -780,6 +828,9 @@ class DictationDaemon:
             pass
         finally:
             self._clients.discard(writer)
+            if writer is self._im_writer:
+                self._im_writer = None
+                self._im_active = False
             try:
                 writer.close()
                 await writer.wait_closed()
