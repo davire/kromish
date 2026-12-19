@@ -62,7 +62,7 @@ PlasmoidItem {
 
     readonly property string statusSummary: {
         if (!dictation.connected) return i18n("Daemon offline")
-        if (root.isStarting) return i18n("Starting engine… (first run may download weights)")
+        if (root.isStarting) return i18n("Loading the engine… Speak when the microphone turns red.")
         if (root.isRecording) return i18n("Listening…")
         if (root.isTranscribing) return i18n("Finishing…")
         if (!root.hasCapture) return i18n("No microphone tool")
@@ -166,6 +166,34 @@ PlasmoidItem {
                         ctx.lineTo(14.5, 3.0)
                         ctx.stroke()
                     }
+                }
+            }
+
+            // The engine is loading (the first dictation, or one after a long pause): an arc turns
+            // around the microphone until it listens. Nothing is heard yet, and the colour alone
+            // would not say "wait".
+            Canvas {
+                id: loadingRing
+                anchors.fill: parent
+                visible: root.isStarting
+                readonly property color strokeColor: Kromish.Theme.primaryText
+                onStrokeColorChanged: requestPaint()
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    ctx.strokeStyle = strokeColor
+                    ctx.lineWidth = 2
+                    ctx.lineCap = "round"
+                    ctx.beginPath()
+                    ctx.arc(width / 2, height / 2, width / 2 - 3, 0, 0.6 * Math.PI, false)
+                    ctx.stroke()
+                }
+                RotationAnimator on rotation {
+                    running: loadingRing.visible
+                    from: 0
+                    to: 360
+                    duration: 900
+                    loops: Animation.Infinite
                 }
             }
 

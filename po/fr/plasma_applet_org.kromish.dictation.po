@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-19 10:57+0100\n"
+"POT-Creation-Date: 2026-12-19 11:11+0100\n"
 "PO-Revision-Date: 2026-12-18 21:20+0100\n"
 "Last-Translator: Kromish\n"
 "Language-Team: French\n"
@@ -228,10 +228,10 @@ msgstr "Écoute…"
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
 #, no-javascript-format
-msgid "No engine"
-msgstr "Aucun moteur"
+msgid "Loading the engine… Speak when the microphone turns red."
+msgstr "Chargement du moteur… Parlez quand le micro devient rouge."
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
 #, no-javascript-format
-msgid "Starting engine… (first run may download weights)"
-msgstr "Démarrage du moteur… (le 1er lancement peut télécharger le modèle)"
+msgid "No engine"
+msgstr "Aucun moteur"

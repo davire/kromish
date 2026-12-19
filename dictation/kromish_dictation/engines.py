@@ -212,6 +212,9 @@ class AsrEngine:
             raise RuntimeError(hint or f"Engine '{self.id}' is not installed")
         raise NotImplementedError
 
+    def prepare(self) -> None:
+        """Load what the first sentence would otherwise wait for (a server and its model)."""
+
     def close(self) -> None:
         """Release any persistent background server process."""
 
@@ -328,6 +331,10 @@ class SherpaParakeetEngine(AsrEngine):
                 time.sleep(0.15)
         self.close()
         raise RuntimeError("Timed out waiting for sherpa-onnx-offline-websocket-server to load model")
+
+    def prepare(self) -> None:
+        if self._find_server_bin():  # without it, a program is run for each sentence: nothing to load
+            self._ensure_server()
 
     def close(self) -> None:
         with self._lock:

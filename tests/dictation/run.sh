@@ -25,6 +25,13 @@ settle 15
 input move:566,468 rclick sleep:1 move:1300,800 # the right button on the microphone opens the view
 settle 10
 shot view_idle
+kill -USR2 "$daemon" # the engine loads: the microphone says so, with an arc that turns
+sleep 1
+shot icon_loading
+sleep 0.4
+shot icon_loading_later
+check "The microphone shows that the engine is loading" changed view_idle icon_loading 550,452,32,32 0.2
+check "The loading arc turns" changed icon_loading icon_loading_later 550,452,32,32 0.01
 kill -USR1 "$daemon"
 settle 10
 shot view_heard # "Heard (not typed…)": the final sentence, then the words still changing

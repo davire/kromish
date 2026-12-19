@@ -334,9 +334,13 @@ class FakeSentenceEngine(AsrEngine):
 
     def __init__(self) -> None:
         self.closed = 0
+        self.prepared = 0
 
     def check_availability(self) -> tuple[bool, str]:
         return True, ""
+
+    def prepare(self) -> None:
+        self.prepared += 1
 
     def transcribe(self, pcm16_bytes: bytes, language: str = "auto", prompt: str = "") -> str:
         return "phrase"
@@ -431,7 +435,15 @@ class TestEngineChoice(unittest.IsolatedAsyncioTestCase):
         sentences = FakeSentenceEngine()
         daemon = self.make_daemon([sentences])
         daemon.idle_unload_s = 0.05
+        states: list[str] = []
+
+        async def record(payload: dict) -> None:
+            states.append(payload.get("state", ""))
+
+        daemon.broadcast = record
         await daemon._start_recording()
+        self.assertEqual(sentences.prepared, 1, "the engine loads at the start, not at the first sentence")
+        self.assertEqual(states[:2], ["starting", "recording"], "the widget must show the loading")
         await daemon._stop_and_transcribe()
         self.assertEqual(sentences.closed, 0, "kept for the next dictation")
         await asyncio.sleep(0.2)

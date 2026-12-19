@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-19 10:57+0100\n"
+"POT-Creation-Date: 2026-12-19 11:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -207,7 +207,7 @@ msgstr ""
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml
 #, no-javascript-format
-msgid "Starting engine… (first run may download weights)"
+msgid "Loading the engine… Speak when the microphone turns red."
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.dictation/contents/ui/main.qml

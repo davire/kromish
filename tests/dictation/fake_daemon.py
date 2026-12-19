@@ -2,7 +2,7 @@
 """The dictation daemon with nothing real behind it, for the tests of the widget.
 
 No microphone, no speech engine, no keyboard: it only speaks the daemon's protocol on its socket.
-On SIGUSR1 it behaves as in the middle of a dictation that is not typed: a first sentence is final,
+On SIGUSR2 it behaves as an engine that is loading. On SIGUSR1 it behaves as in the middle of a dictation that is not typed: a first sentence is final,
 and the next words are still changing.
 """
 
@@ -76,6 +76,11 @@ async def main() -> None:
         await daemon.broadcast({"event": "status", **daemon.status_payload()})
         await daemon.broadcast({"event": "partial", "text": "ceci peut encore changer"})
 
+    async def loading() -> None:
+        daemon.state = "starting"
+        await daemon.broadcast({"event": "state", "state": daemon.state, "error": ""})
+
+    asyncio.get_running_loop().add_signal_handler(signal.SIGUSR2, lambda: asyncio.create_task(loading()))
     handle = daemon.handle_request
 
     async def logged(req: dict) -> dict:

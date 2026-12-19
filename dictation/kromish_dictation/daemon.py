@@ -544,12 +544,12 @@ class DictationDaemon:
             start_error = ""
             for candidate in candidates:
                 self._stream_engine = candidate if isinstance(candidate, StreamingAsrEngine) else None
-                if self._stream_engine is None:
-                    break  # it takes whole sentences: nothing to open now
+                # "starting" until the engine can hear: the widget shows it, so nobody speaks to a
+                # model still loading. An engine that takes whole sentences loads its server now too.
                 self.state = "starting"
                 await self.broadcast({"event": "state", "state": self.state, "error": start_error})
                 try:
-                    await asyncio.to_thread(self._stream_engine.start_stream)
+                    await asyncio.to_thread(self._stream_engine.start_stream if self._stream_engine else candidate.prepare)
                     break
                 except Exception as exc:
                     start_error = f"{candidate.name}: {exc}"
