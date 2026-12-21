@@ -2,7 +2,12 @@
 
 #include <QObject>
 #include <QQmlParserStatus>
+#include <QString>
+#include <QUrl>
 #include <QtQml/qqmlregistration.h>
+
+// Returns the local Freedesktop thumbnail PNG path for url if cached and not older than srcMtimeSec (or if srcMtimeSec <= 0).
+QString freedesktopThumbPath(const QUrl &url, qint64 srcMtimeSec);
 
 // Registers the "kromishthumb" QQuickAsyncImageProvider on the QML engine so QML Image
 // elements can load file thumbnails asynchronously on a background thread.

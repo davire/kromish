@@ -48,15 +48,19 @@ private:
         QString state = QStringLiteral("idle");
         QString error;
         QVariantList files;
+        QStringList photoDirs;
+        QStringList downloadDirs;
+        bool cacheLoaded = false;
         bool scanning = false;
         bool refreshing = false;
         qint64 lastScanMs = 0;
     };
     QHash<QString, ConnectivityInfo> m_connectivity;
-    QHash<QString, SftpInfo> m_sftp;
+    mutable QHash<QString, SftpInfo> m_sftp;
     QSet<QString> m_subscribed;
     QSet<QString> m_sftpSubscribed;
 
+    void ensureCacheLoaded(const QString &deviceId) const;
     void ensureSubscribed(const QString &deviceId);
     void ensureSftpSubscribed(const QString &deviceId);
     void fetchMountPointAndScan(const QString &deviceId);

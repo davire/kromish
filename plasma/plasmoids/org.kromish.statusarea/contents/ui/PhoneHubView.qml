@@ -330,6 +330,15 @@ Item {
                             color: Kromish.Theme.textSecondary
                         }
 
+                        Kirigami.Icon {
+                            visible: recentCol.sftpSt === "unavailable" && recentCol.files.length > 0
+                            Layout.preferredWidth: 14
+                            Layout.preferredHeight: 14
+                            source: "dialog-warning"
+                            isMask: true
+                            color: Kromish.Theme.attention
+                        }
+
                         Rectangle {
                             Layout.preferredWidth: Kromish.Theme.hit(24)
                             Layout.preferredHeight: Kromish.Theme.hit(24)
@@ -371,12 +380,12 @@ Item {
                         }
                     }
 
-                    // Mounting / Unavailable / Empty fallback card
+                    // Mounting / Unavailable / Empty fallback card (hidden while cached items are shown)
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 56
                         radius: 14
-                        visible: parent.sftpSt !== "ready" || parent.files.length === 0
+                        visible: parent.files.length === 0
                         color: Kromish.Theme.card
 
                         RowLayout {
@@ -432,11 +441,11 @@ Item {
                         }
                     }
 
-                    // Horizontal preview strip
+                    // Horizontal preview strip (stale-while-revalidate: stays visible while refreshing or offline)
                     ListView {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 94
-                        visible: parent.sftpSt === "ready" && parent.files.length > 0
+                        visible: parent.files.length > 0
                         orientation: ListView.Horizontal
                         spacing: 8
                         clip: true
@@ -476,9 +485,13 @@ Item {
                                     Image {
                                         anchors.fill: parent
                                         visible: Boolean(fileCard.modelData.isImage)
-                                        source: fileCard.modelData.isImage && thumbRegistrar.ready
+                                        source: {
+                                            if (!fileCard.modelData.isImage) return ""
+                                            if (fileCard.modelData.thumbUrl) return fileCard.modelData.thumbUrl
+                                            return thumbRegistrar.ready
                                                 ? ("image://kromishthumb/" + encodeURIComponent(fileCard.modelData.url))
                                                 : ""
+                                        }
                                         asynchronous: true
                                         fillMode: Image.PreserveAspectCrop
                                         sourceSize: Qt.size(156, 120)

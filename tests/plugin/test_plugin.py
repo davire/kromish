@@ -335,6 +335,10 @@ def test_phone(bus):
     check(steps[:1] == [["idle", "true", "0"]] and steps[-1:] == [["ready", "false", "1"]],
           "and until its recent files are read", steps)
     storage.remove_from_connection()
+    # Next run with the phone gone: cached entries stay visible while refreshing and after failing
+    steps = run_phone_probe("phone1")
+    check(steps[:1] == [["idle", "true", "1"]] and steps[-1:] == [["unavailable", "false", "1"]],
+          "cached recent files stay visible before and after an unreachable refresh", steps)
     del storage.name
 
 

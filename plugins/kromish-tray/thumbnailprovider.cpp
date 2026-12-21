@@ -11,6 +11,7 @@
 #include <QQuickAsyncImageProvider>
 #include <QQuickImageResponse>
 #include <QRunnable>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QThreadPool>
@@ -20,19 +21,32 @@ namespace {
 
 QImage loadFreedesktopCache(const QUrl &url, const QFileInfo &fi)
 {
-    const QByteArray hash = QCryptographicHash::hash(url.toEncoded(), QCryptographicHash::Md5).toHex();
-    const QString cacheRoot = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + QStringLiteral("/thumbnails");
-    const qint64 srcMtime = fi.lastModified().toSecsSinceEpoch();
+    const QString path = freedesktopThumbPath(url, fi.lastModified().toSecsSinceEpoch());
+    if (path.isEmpty()) return {};
+    QImage img(path);
+    return img.isNull() ? QImage{} : img;
+}
 
-    for (const char *sub : {"large", "normal"}) {
-        const QString path = QStringLiteral("%1/%2/%3.png").arg(cacheRoot, QLatin1String(sub), QLatin1String(hash));
-        QFileInfo thumbInfo(path);
-        if (thumbInfo.exists() && thumbInfo.lastModified().toSecsSinceEpoch() >= srcMtime) {
-            QImage img(path);
-            if (!img.isNull()) return img;
-        }
+void saveFreedesktopCache(const QUrl &url, const QImage &img, qint64 srcMtimeSec, int targetSide)
+{
+    if (img.isNull() || srcMtimeSec <= 0 || !url.isLocalFile()) return;
+    // Standard Freedesktop buckets: normal (<=128px) and large (<=256px)
+    const QString sub = targetSide <= 128 ? QStringLiteral("normal") : QStringLiteral("large");
+    const QString dirPath = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
+        + QStringLiteral("/thumbnails/") + sub;
+    if (!QDir().mkpath(dirPath)) return;
+
+    const QByteArray hash = QCryptographicHash::hash(url.toEncoded(), QCryptographicHash::Md5).toHex();
+    const QString outPath = QStringLiteral("%1/%2.png").arg(dirPath, QLatin1String(hash));
+
+    QImage tagged = img;
+    tagged.setText(QStringLiteral("Thumb::URI"), QString::fromLatin1(url.toEncoded()));
+    tagged.setText(QStringLiteral("Thumb::MTime"), QString::number(srcMtimeSec));
+
+    QSaveFile file(outPath);
+    if (file.open(QIODevice::WriteOnly) && tagged.save(&file, "PNG")) {
+        file.commit();
     }
-    return {};
 }
 
 QImage generateThumbnail(const QString &rawId, const QSize &requestedSize)
@@ -54,6 +68,7 @@ QImage generateThumbnail(const QString &rawId, const QSize &requestedSize)
                                           ? qMax(requestedSize.width(), requestedSize.height())
                                           : 256,
                                   512);
+    const qint64 srcMtimeSec = fi.lastModified().toSecsSinceEpoch();
 
     QMimeDatabase db;
     const QMimeType mime = db.mimeTypeForFile(localPath);
@@ -65,7 +80,11 @@ QImage generateThumbnail(const QString &rawId, const QSize &requestedSize)
         if (orig.isValid()) {
             reader.setScaledSize(orig.scaled(targetSide, targetSide, Qt::KeepAspectRatio));
         }
-        return reader.read();
+        QImage img = reader.read();
+        if (!img.isNull()) {
+            saveFreedesktopCache(url, img, srcMtimeSec, targetSide);
+        }
+        return img;
     }
 
     if (mime.inherits(QStringLiteral("application/pdf"))) {
@@ -86,7 +105,10 @@ QImage generateThumbnail(const QString &rawId, const QSize &requestedSize)
                 });
                 if (proc.waitForFinished(3000) && proc.exitCode() == 0) {
                     QImage img(prefix + QStringLiteral(".png"));
-                    if (!img.isNull()) return img;
+                    if (!img.isNull()) {
+                        saveFreedesktopCache(url, img, srcMtimeSec, targetSide);
+                        return img;
+                    }
                 }
             }
         }
@@ -144,6 +166,23 @@ public:
 };
 
 } // namespace
+
+QString freedesktopThumbPath(const QUrl &url, qint64 srcMtimeSec)
+{
+    if (!url.isValid() || !url.isLocalFile()) return {};
+    const QByteArray hash = QCryptographicHash::hash(url.toEncoded(), QCryptographicHash::Md5).toHex();
+    const QString cacheRoot = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation)
+        + QStringLiteral("/thumbnails");
+
+    for (const char *sub : {"large", "normal"}) {
+        const QString path = QStringLiteral("%1/%2/%3.png").arg(cacheRoot, QLatin1String(sub), QLatin1String(hash));
+        QFileInfo thumbInfo(path);
+        if (thumbInfo.exists() && (srcMtimeSec <= 0 || thumbInfo.lastModified().toSecsSinceEpoch() >= srcMtimeSec)) {
+            return path;
+        }
+    }
+    return {};
+}
 
 ThumbnailRegistrar::ThumbnailRegistrar(QObject *parent)
     : QObject(parent)
