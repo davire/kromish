@@ -23,6 +23,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             cmake g++ ninja-build pkg-config libdbusmenu-qt6-dev qt6-base-dev qt6-declarative-dev \
+            libwayland-dev wayland-protocols \
             qt6-declarative-dev-tools gettext dbus kwin-wayland kde-spectacle wl-clipboard curl \
             python3-dbus python3-gi python3-pil python3-polib
 

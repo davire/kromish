@@ -19,8 +19,12 @@ export KROMISH_QML="$TESTS/.build/qml"
 cmake -S "$REPO/plugins/kromish-tray" -B "$TESTS/.build/plugin" -G Ninja -DCMAKE_INSTALL_PREFIX="$KROMISH_QML" -Wno-dev >/dev/null 2>&1
 cmake --build "$TESTS/.build/plugin" >/dev/null
 cmake --install "$TESTS/.build/plugin" >/dev/null
-cmake -S "$REPO/input-method" -B "$TESTS/.build/input-method" -G Ninja -Wno-dev >/dev/null 2>&1
-cmake --build "$TESTS/.build/input-method" >/dev/null
+# Only the inputmethod test needs it, and it needs the Wayland headers: without them, say so and go on
+if cmake -S "$REPO/input-method" -B "$TESTS/.build/input-method" -G Ninja -Wno-dev > "$TESTS/.build/input-method.log" 2>&1; then
+    cmake --build "$TESTS/.build/input-method" >/dev/null
+else
+    echo "    The input method is not built (libwayland-dev, wayland-protocols?): see tests/.build/input-method.log"
+fi
 
 jobs=$(( $(nproc) / 2 ))
 [ "$jobs" -le 4 ] || jobs=4
