@@ -228,11 +228,28 @@ PlasmoidItem {
             return item
         }
 
+        // Drawn by this widget over the whole shelf, never reparented into Plasma's items: after a resume,
+        // such an item may keep a dangling window, and showing a child in it crashed plasmashell
         Rectangle {
-            parent: tasksContainer.Window.window ? tasksContainer.shelfItem() : tasksContainer
-            anchors.fill: parent
+            id: signalOutline
             z: 1000
             visible: root.signaledAppInFront
+            onVisibleChanged: if (visible) place()
+            function place() {
+                if (!tasksContainer.Window.window) return
+                const shelf = tasksContainer.shelfItem()
+                const corner = shelf.mapToItem(tasksContainer, 0, 0)
+                x = corner.x
+                y = corner.y
+                width = shelf.width
+                height = shelf.height
+            }
+            Connections {
+                target: tasksContainer
+                function onWidthChanged() { if (signalOutline.visible) signalOutline.place() }
+                function onXChanged() { if (signalOutline.visible) signalOutline.place() }
+                function onHeightChanged() { if (signalOutline.visible) signalOutline.place() }
+            }
             color: "transparent"
             radius: 16
             border.width: 3

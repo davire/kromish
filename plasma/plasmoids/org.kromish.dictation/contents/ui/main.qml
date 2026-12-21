@@ -26,7 +26,7 @@ PlasmoidItem {
     readonly property bool isReady: dictation.connected && dictation.engineAvailable && root.hasCapture
 
     // A dictation may follow: the corrector gets ready meanwhile (it takes a few seconds)
-    onExpandedChanged: if (expanded && dictation.connected) dictation.prepare()
+    onExpandedChanged: if (root.expanded && dictation.connected) dictation.prepare()
 
     Binding { target: Kromish.Theme; property: "isDark"; value: root.isDark }
     Binding { target: Kromish.Theme; property: "accentSoft"; value: trayModel.accentColor }

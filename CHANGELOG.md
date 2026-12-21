@@ -47,6 +47,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A few texts of the quick settings were in French whatever the language; the switch "Visible to everyone" sits at the end of its row again.
 - The dark theme switch goes back to the light theme: it now uses KDE's own switch, between Kromish Light and Kromish Dark.
 - The activity switcher closes when the shelf is clicked, like the other popups.
+- Plasma could crash when a signalled app came in front after the computer woke up: the red outline is now drawn by the task bar itself.
 
 ## [0.1.0] - 2026-12-18
 
