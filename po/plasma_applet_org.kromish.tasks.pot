@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Kromish\n"
 "Report-Msgid-Bugs-To: https://github.com/davire/kromish/issues\n"
-"POT-Creation-Date: 2026-12-18 18:00+0100\n"
+"POT-Creation-Date: 2026-12-21 08:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,21 +20,6 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.tasks/contents/config/config.qml
 #, no-javascript-format
 msgid "General"
-msgstr ""
-
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
-#, no-javascript-format
-msgid "CPU"
-msgstr ""
-
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
-#, no-javascript-format
-msgid "Measuring…"
-msgstr ""
-
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
-#, no-javascript-format
-msgid "Memory"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
@@ -109,6 +94,21 @@ msgstr ""
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
 #, no-javascript-format
+msgid "CPU"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
+msgid "Measuring…"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
+msgid "Memory"
+msgstr ""
+
+#: plasma/plasmoids/org.kromish.tasks/contents/ui/TaskInfoView.qml
+#, no-javascript-format
 msgid "%1 windows"
 msgstr ""
 
@@ -170,16 +170,6 @@ msgstr ""
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
 #, no-javascript-format
 msgid "Unpin from shelf"
-msgstr ""
-
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
-#, no-javascript-format
-msgid "Clear highlight"
-msgstr ""
-
-#: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml
-#, no-javascript-format
-msgid "Highlight in red"
 msgstr ""
 
 #: plasma/plasmoids/org.kromish.tasks/contents/ui/main.qml

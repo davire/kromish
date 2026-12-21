@@ -8,9 +8,6 @@
     <entry name="launchers" type="StringList">
       <default>applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:systemsettings.desktop</default>
     </entry>
-    <entry name="signaledApps" type="StringList">
-      <default></default>
-    </entry>
     <entry name="showAllActivities" type="Bool">
       <default>false</default>
     </entry>

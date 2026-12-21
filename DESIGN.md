@@ -79,9 +79,8 @@ Review this document at each development cycle to catch regressions, broken beha
 - **Keyboard Shortcuts (`Meta+1`..`Meta+9`, plus `Meta+&`, `Meta+é`, `Meta+"`, … when a French layout is configured)**: start a **new instance** by default; the settings can make them act as a click instead (show the window, or start the app).
   - They follow the **position** on the shelf. Positions of pinned apps are stable: they come from the pinned list and do not move when apps open or close. Unpinned apps come after them.
 - **What calls for the user**: an app asking for attention gets an **orange ring**; a click goes straight to the window concerned, on its desktop.
-- **Signalled apps**: *Signaler en rouge* in the context menu outlines the whole Shelf in red while that app is in front. Meant for what must not be confused, such as a production terminal.
 - **Right-Click Context Menu**:
-  - Single shared ChromeOS-styled `PlasmaCore.Dialog` popup (*Nouvelle fenêtre*, *Épingler / Retirer de l'étagère*, *Signaler en rouge*, *Informations*, *Fermer*), with deferred reopen (`40ms` timer) when switching between icons.
+  - Single shared ChromeOS-styled `PlasmaCore.Dialog` popup (*Nouvelle fenêtre*, *Épingler / Retirer de l'étagère*, *Informations*, *Fermer*), with deferred reopen (`40ms` timer) when switching between icons.
   - Clicking outside the popup **or anywhere on the bottom panel** closes the menu.
 - **Task Information Popup (*Informations*)**: windows with their virtual desktop, then CPU and private memory of the whole process tree (refreshed while open), uptime, PID, pin state, executable and launcher.
 - **App Name Tooltip**: hovering an icon shows the name of the app, and nothing else. No window previews. Hidden while dragging or when a menu is open.

@@ -137,25 +137,6 @@ PlasmoidItem {
         return 0
     }
 
-    // Apps the user wants to notice: the shelf is outlined in red while one of them is in front
-    function isSignaled(url) {
-        return (Plasmoid.configuration.signaledApps || []).indexOf(String(url)) !== -1
-    }
-
-    function toggleSignaled(url) {
-        var rest = []
-        var apps = Plasmoid.configuration.signaledApps || []
-        for (var i = 0; i < apps.length; i++) {
-            if (apps[i] !== String(url)) rest.push(apps[i])
-        }
-        Plasmoid.configuration.signaledApps = isSignaled(url) ? rest : rest.concat(String(url))
-    }
-
-    readonly property bool signaledAppInFront: {
-        var active = tasksModel.activeTask
-        return active.valid && isSignaled(tasksModel.data(active, TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon))
-    }
-
     function taskPid(row, modelPid) {
         if (modelPid > 0) return modelPid
         var task = tasksModel.index(row, 0)
@@ -220,41 +201,6 @@ PlasmoidItem {
         Layout.preferredHeight: 44
 
         Component.onCompleted: Qt.callLater(sortPinnedFirst)
-
-        // The whole shelf, beyond this widget: its outermost ancestor smaller than the panel window
-        function shelfItem() {
-            var item = tasksContainer
-            while (item.parent && item.parent.width < tasksContainer.Window.width) item = item.parent
-            return item
-        }
-
-        // Drawn by this widget over the whole shelf, never reparented into Plasma's items: after a resume,
-        // such an item may keep a dangling window, and showing a child in it crashed plasmashell
-        Rectangle {
-            id: signalOutline
-            z: 1000
-            visible: root.signaledAppInFront
-            onVisibleChanged: if (visible) place()
-            function place() {
-                if (!tasksContainer.Window.window) return
-                const shelf = tasksContainer.shelfItem()
-                const corner = shelf.mapToItem(tasksContainer, 0, 0)
-                x = corner.x
-                y = corner.y
-                width = shelf.width
-                height = shelf.height
-            }
-            Connections {
-                target: tasksContainer
-                function onWidthChanged() { if (signalOutline.visible) signalOutline.place() }
-                function onXChanged() { if (signalOutline.visible) signalOutline.place() }
-                function onHeightChanged() { if (signalOutline.visible) signalOutline.place() }
-            }
-            color: "transparent"
-            radius: 16
-            border.width: 3
-            border.color: "#D93025"
-        }
 
         Connections {
             target: root
@@ -670,13 +616,12 @@ PlasmoidItem {
         function labelOf(entry) {
             if (entry === "new") return i18n("New window")
             if (entry === "pin") return isLauncher ? i18n("Unpin from shelf") : i18n("Pin to shelf")
-            if (entry === "signal") return root.isSignaled(launcherUrl) ? i18n("Clear highlight") : i18n("Highlight in red")
             return entry === "info" ? i18n("Information") : i18n("Close")
         }
 
         function iconOf(entry) {
             if (entry === "pin") return isLauncher ? "window-unpin" : "window-pin"
-            return { new: "window-new", signal: "flag-red", info: "documentinfo", close: "window-close" }[entry]
+            return { new: "window-new", info: "documentinfo", close: "window-close" }[entry]
         }
 
         mainItem: Item {
@@ -685,7 +630,7 @@ PlasmoidItem {
             readonly property int bottomGap: 14
             readonly property bool hasHeader: ctxDialog.appName.length > 0
             readonly property int headerHeight: hasHeader ? 52 : 0
-            readonly property int visibleCount: (ctxDialog.isWindow ? 1 : 0) + (String(ctxDialog.launcherUrl).length > 0 ? 1 : 0) + 3
+            readonly property int visibleCount: (ctxDialog.isWindow ? 1 : 0) + 3
             readonly property int cardHeight: 12 + headerHeight + visibleCount * entryHeight + Math.max(0, visibleCount - 1) * 2 + (ctxDialog.isWindow ? 9 : 0)
             implicitWidth: 232
             implicitHeight: cardHeight + bottomGap
@@ -778,13 +723,13 @@ PlasmoidItem {
                     }
 
                     Repeater {
-                        model: ["new", "pin", "signal", "info", "close"]
+                        model: ["new", "pin", "info", "close"]
 
                         delegate: Item {
                             id: entryWrap
                             required property string modelData
                             readonly property bool isClose: modelData === "close"
-                            readonly property bool isVisible: (modelData !== "close" || ctxDialog.isWindow) && (modelData !== "signal" || String(ctxDialog.launcherUrl).length > 0)
+                            readonly property bool isVisible: modelData !== "close" || ctxDialog.isWindow
                             readonly property string label: ctxDialog.labelOf(modelData)
                             width: menuCol.width
                             height: isVisible ? (menuContent.entryHeight + (isClose ? 9 : 0)) : 0
@@ -845,8 +790,6 @@ PlasmoidItem {
                                             tasksModel.requestNewInstance(idx)
                                         } else if (entryWrap.modelData === "pin") {
                                             root.setPinned(ctxDialog.launcherUrl, !ctxDialog.isLauncher)
-                                        } else if (entryWrap.modelData === "signal") {
-                                            root.toggleSignaled(ctxDialog.launcherUrl)
                                         } else if (entryWrap.modelData === "info") {
                                             root.openTaskInfo(ctxDialog.visualParent, idx, ctxDialog.isLauncher)
                                         } else if (entryWrap.modelData === "close") {
